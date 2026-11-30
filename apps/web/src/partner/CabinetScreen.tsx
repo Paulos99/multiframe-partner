@@ -863,6 +863,7 @@ function OwnerCabinet({
         <TabPanel>
           <AnalyticsDashboard
             mode="partner"
+            onOpenLesson={(route) => openTrainerLesson(() => setTab('help'), route)}
             onOpenRoom={(id) => {
               const room = api.objects.find((item) => item.id === id);
               if (room?.projectId) navigateProject({ kind: 'room', projectId: room.projectId, roomId: id });
@@ -986,6 +987,7 @@ function SalesCabinet({
         <TabPanel>
           <AnalyticsDashboard
             mode="partner"
+            onOpenLesson={(route) => openTrainerLesson(() => setTab('help'), route)}
             onOpenRoom={(id) => {
               const room = api.objects.find((item) => item.id === id);
               if (room?.projectId) navigateProject({ kind: 'room', projectId: room.projectId, roomId: id });

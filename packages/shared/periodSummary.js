@@ -12,7 +12,7 @@
  * На маленькой выборке правило молчит; если не сработало ни одно — один вывод «мало данных».
  */
 
-import { computeClientJourney, groupJourneySteps } from './clientJourney.js';
+import { computeRoomFunnel, weeklySpark } from './roomFunnel.js';
 import { closedOutcomeRates, isRefused, refusalStats } from './refusal.js';
 
 export const SUMMARY_LIMITS = Object.freeze({
@@ -51,10 +51,10 @@ const STATUS_TITLES = {
 /** Что делать, если на этапе воронки теряется больше всего. */
 const STAGE_ACTIONS = {
   problemomer: 'Проходите Проблемомер с клиентом при первом контакте: он сразу слышит свою проблему и результат.',
-  calculator: 'Сразу после Проблемомера считайте смету в калькуляторе и отправляйте клиенту PDF.',
-  offer: 'Делайте предложение в тот же день, пока клиент помнит результат Проблемомера.',
-  measure_quote: 'Назначайте замер в течение двух дней и отправляйте КП сразу после замера.',
+  calc: 'Сразу после Проблемомера считайте смету в калькуляторе и отправляйте клиенту PDF.',
+  quote: 'Отправляйте КП в тот же день, пока клиент помнит расчёт.',
   install: 'Перезванивайте клиенту через 2–3 дня после КП: снимите сомнения и назначьте монтаж.',
+  completed: 'Доводите монтаж до фотоотчёта и закрывайте комнату, когда работа сдана.',
 };
 
 /** Что делать, если комнаты дольше всего стоят в статусе. */
@@ -244,15 +244,8 @@ export function periodMetrics({ rooms = [], events = [], users = [], from = null
   const eventList = (Array.isArray(events) ? events : []).filter((e) => e && typeof e === 'object');
   const nowMs = typeof now === 'number' ? now : ms(now instanceof Date ? now.toISOString() : now) ?? Date.now();
 
-  const journey = computeClientJourney({ rooms: roomList, events: eventList, users, from, to });
-  const { groups } = groupJourneySteps(journey.steps);
-  // Этап не может пройти меньше клиентов, чем следующий за ним: если шаг не отслеживался
-  // (например, «Поделился» в конце группы «Калькулятор»), берём число со следующего этапа.
-  const stages = groups.map((g) => ({ id: g.id, label: g.label, count: g.count }));
-  for (let i = stages.length - 2; i >= 0; i -= 1) {
-    const next = stages[i + 1].count;
-    if (next != null && (stages[i].count == null || stages[i].count < next)) stages[i].count = next;
-  }
+  const funnel = computeRoomFunnel({ rooms: roomList, events: eventList, from, to });
+  const stages = funnel.stages.map((stage) => ({ id: stage.id, label: stage.label, count: stage.count }));
 
   const created = roomList.filter((r) => inRange(r.createdAt || r.updatedAt, from, to));
   const reachedQuote = created.filter((r) => (STATUS_RANK[String(r.status || '')] ?? -1) >= STATUS_RANK.quote_sent).length;
@@ -364,7 +357,7 @@ function passRate(stages, index) {
   const prev = stages[index - 1]?.count;
   const cur = stages[index]?.count;
   if (prev == null || cur == null || !(prev > 0)) return null;
-  return Math.min(100, Math.round((cur / prev) * 100));
+  return Math.round((cur / prev) * 100);
 }
 
 /** Правило 1. Этап воронки, где теряем больше всего, и сравнение с прошлым периодом. */
@@ -649,7 +642,7 @@ function trend(cur, prev) {
  * Таблица партнёров и выводы по сети.
  * @param {{ orgs: Array<{ id: string, name: string, city?: string }>, rooms?: object[], events?: object[], from?: string|null, to?: string|null, now?: number|string }} input
  */
-export function buildPartnerComparison({ orgs = [], rooms = [], events = [], from = null, to = null, now = Date.now() } = {}) {
+export function buildPartnerComparison({ orgs = [], rooms = [], events = [], training = {}, from = null, to = null, now = Date.now() } = {}) {
   const L = SUMMARY_LIMITS;
   const nowMs = typeof now === 'number' ? now : ms(now) ?? Date.now();
   const endMs = Math.min(nowMs, ms(to) ?? nowMs);
@@ -660,6 +653,16 @@ export function buildPartnerComparison({ orgs = [], rooms = [], events = [], fro
     const cur = periodMetrics({ rooms: orgRooms, events: orgEvents, from, to, now });
     const prev = prevRange ? periodMetrics({ rooms: orgRooms, events: orgEvents, from: prevRange.from, to: prevRange.to, now }) : null;
     const lastMs = ms(cur.lastActiveAt);
+    const train = training ? training[org.id] : null;
+    const trainingPassed = train && typeof train.passed === 'number' ? train.passed : null;
+    const trainingTried = train && typeof train.tried === 'number' ? train.tried : null;
+    const trainingTotal = train && typeof train.staffTotal === 'number' ? train.staffTotal : null;
+    const inactiveDays = lastMs == null ? null : Math.floor((endMs - lastMs) / DAY_MS);
+    const needsHelp =
+      inactiveDays == null ||
+      inactiveDays >= L.inactiveDays ||
+      (cur.refusedPct != null && cur.refusedPct >= 40) ||
+      (trainingPassed != null && trainingTotal > 0 && trainingPassed / trainingTotal < 0.5);
     return {
       orgId: org.id,
       name: org.name || org.id,
@@ -673,10 +676,15 @@ export function buildPartnerComparison({ orgs = [], rooms = [], events = [], fro
       closed: cur.closed,
       refusedPct: cur.refusedPct,
       lastActiveAt: cur.lastActiveAt,
-      inactiveDays: lastMs == null ? null : Math.floor((endMs - lastMs) / DAY_MS),
+      inactiveDays,
       trendRooms: prev ? trend(cur.roomsCreated, prev.roomsCreated) : null,
       trendActivity: prev ? trend(cur.problemomer + cur.calculator, prev.problemomer + prev.calculator) : null,
       trendSales: prev ? trend(cur.salesSum, prev.salesSum) : null,
+      spark: weeklySpark(orgRooms, { orgId: org.id, end: to || new Date(nowMs).toISOString() }),
+      trainingPassed,
+      trainingTried,
+      trainingTotal,
+      status: needsHelp ? 'help' : 'growing',
     };
   });
   rows.sort((a, b) => b.salesSum - a.salesSum || b.rooms - a.rooms || b.problemomer - a.problemomer);

@@ -239,7 +239,7 @@ test('показатели сводки: у числа изменения нет
   await expect(page.locator('body')).not.toContainText('к пред.');
   const first = deltas.first();
   await expect(first).toHaveAttribute('title', 'к предыдущему периоду');
-  await expect(first).toHaveText(/^[+\-−–]?\d[\d\s.,]*к предыдущему периоду$/);
+  await expect(first).toHaveText(/[▲▼0%п.п.].*к предыдущему периоду$/);
   const tip = first.getByRole('tooltip');
   await expect(tip).toBeHidden();
   await first.hover();

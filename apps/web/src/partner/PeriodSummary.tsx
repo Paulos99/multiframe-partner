@@ -242,7 +242,30 @@ function TrendCell({ value, trend }: { value: string; trend: PartnerTrend }) {
 }
 
 /** Таблица сравнения партнёров у админа StP. Стрелки — к прошлому периоду той же длины. */
-export function PartnerComparisonTable({ rows }: { rows: PartnerComparisonRow[] }) {
+function MiniSpark({ points }: { points?: number[] }) {
+  const list = points?.length ? points : [0];
+  const max = Math.max(1, ...list);
+  const d = list
+    .map((value, index) => {
+      const x = list.length <= 1 ? 0 : (index / (list.length - 1)) * 64;
+      const y = 18 - (value / max) * 14;
+      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
+  return (
+    <svg width="68" height="20" viewBox="0 0 68 20" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+export function PartnerComparisonTable({
+  rows,
+  onOpen,
+}: {
+  rows: PartnerComparisonRow[];
+  onOpen?: (orgId: string) => void;
+}) {
   if (!rows.length) return <p className={styles.lead}>Партнёров пока нет</p>;
   return (
     <div className={styles.dashTableScroll} data-partner-comparison>
@@ -250,23 +273,36 @@ export function PartnerComparisonTable({ rows }: { rows: PartnerComparisonRow[] 
         <thead>
           <tr>
             <th>Партнёр</th>
+            <th>8 недель</th>
             <th>Комнаты</th>
             <th>Проблемомер</th>
             <th>До КП</th>
             <th>Завершено</th>
             <th>Сумма</th>
-            <th>Срок сделки, дн.</th>
-            <th>Отказы</th>
+            <th>Обучение</th>
+            <th>Статус</th>
             <th>Активность</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.orgId} data-partner-row={r.orgId}>
+            <tr
+              key={r.orgId}
+              data-partner-row={r.orgId}
+              onClick={onOpen ? () => onOpen(r.orgId) : undefined}
+              style={onOpen ? { cursor: 'pointer' } : undefined}
+            >
               <td data-label="Партнёр">
-                {r.name}
+                {onOpen ? (
+                  <button type="button" className={styles.ghost} onClick={() => onOpen(r.orgId)}>
+                    {r.name}
+                  </button>
+                ) : (
+                  r.name
+                )}
                 {r.city ? <span className={styles.hint}> · {r.city}</span> : null}
               </td>
+              <td data-label="8 недель"><MiniSpark points={r.spark} /></td>
               <td data-label="Комнаты">
                 <TrendCell value={String(r.rooms)} trend={r.trendRooms} />
               </td>
@@ -278,8 +314,11 @@ export function PartnerComparisonTable({ rows }: { rows: PartnerComparisonRow[] 
               <td data-label="Сумма">
                 <TrendCell value={formatRub(r.salesSum)} trend={r.trendSales} />
               </td>
-              <td data-label="Срок сделки, дн.">{daysText(r.avgCycleDays)}</td>
-              <td data-label="Отказы">{r.refusedPct == null ? '—' : `${r.refusedPct}%`}</td>
+              <td data-label="Обучение">
+                {r.trainingTotal ? `${r.trainingPassed ?? 0} из ${r.trainingTotal}` : '—'}
+                {r.trainingTried != null ? <span className={styles.hint}> · пробовали {r.trainingTried}</span> : null}
+              </td>
+              <td data-label="Статус">{r.status === 'help' ? 'Нужна помощь' : 'Растёт'}</td>
               <td data-label="Активность">{activityText(r)}</td>
             </tr>
           ))}

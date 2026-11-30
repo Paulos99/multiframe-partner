@@ -88,12 +88,18 @@ export type PartnerComparisonRow = {
   trendRooms: PartnerTrend;
   trendActivity: PartnerTrend;
   trendSales: PartnerTrend;
+  spark: number[];
+  trainingPassed: number | null;
+  trainingTried: number | null;
+  trainingTotal: number | null;
+  status: 'growing' | 'help';
 };
 
 export function buildPartnerComparison(input?: {
   orgs?: ReadonlyArray<{ id: string; name: string; city?: string }>;
   rooms?: ReadonlyArray<object> | null;
   events?: ReadonlyArray<object> | null;
+  training?: Record<string, { staffTotal?: number; passed?: number; tried?: number } | null>;
   from?: string | null;
   to?: string | null;
   now?: number | string;

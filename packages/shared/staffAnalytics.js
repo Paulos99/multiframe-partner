@@ -4,6 +4,7 @@
  */
 
 import { isRefused } from './refusal.js';
+import { seriesGrain } from './roomFunnel.js';
 
 const STATUS_RANK = {
   draft: 0,
@@ -73,11 +74,6 @@ function projectStageLabel(project) {
 function PROJECT_STATUS_FALLBACK(status) {
   if (status === 'done') return 'Завершён';
   return status || 'Проект';
-}
-
-function monthKey(iso) {
-  const match = /^(\d{4}-\d{2})/.exec(String(iso || ''));
-  return match ? match[1] : '';
 }
 
 export function monthLabelRu(key) {
@@ -161,13 +157,34 @@ export function buildStaffTopProjects({
  * Помесячные показатели сотрудника для линейного графика.
  * @returns {Array<{ key: string, label: string, quotes: number, measures: number, installs: number, sum: number, created: number, closed: number, refused: number, area: number }>}
  */
+function bucketKey(iso, grain) {
+  const raw = String(iso || '');
+  if (!/^\d{4}-\d{2}-\d{2}/.test(raw)) return '';
+  if (grain === 'month') return raw.slice(0, 7);
+  if (grain === 'day') return raw.slice(0, 10);
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return day.toISOString().slice(0, 10);
+}
+
+function bucketLabel(key, grain) {
+  if (grain === 'month') return monthLabelRu(key);
+  const parts = key.split('-');
+  const day = parts[2] || '';
+  const month = parts[1] || '';
+  return grain === 'week' ? `нед. ${day}.${month}` : `${day}.${month}`;
+}
+
 export function buildStaffMonthlySeries({ rooms = [], userId = null, from = null, to = null } = {}) {
+  const grain = seriesGrain(from, to);
   const map = new Map();
 
   function row(key) {
     const cur = map.get(key) || {
       key,
-      label: monthLabelRu(key),
+      label: bucketLabel(key, grain),
       quotes: 0,
       measures: 0,
       installs: 0,
@@ -185,7 +202,7 @@ export function buildStaffMonthlySeries({ rooms = [], userId = null, from = null
     if (!room || !roomMine(room, userId)) continue;
 
     const createdAt = String(room.createdAt || '');
-    const created = monthKey(createdAt);
+    const created = bucketKey(createdAt, grain);
     if (created && inRange(createdAt, from, to)) {
       row(created).created += 1;
     }
@@ -193,13 +210,13 @@ export function buildStaffMonthlySeries({ rooms = [], userId = null, from = null
     const measuredAt = String(room.measuredAt || room.updatedAt || '');
     const rank = STATUS_RANK[String(room.status || '')] ?? -1;
     if (rank >= STATUS_RANK.measured) {
-      const key = monthKey(measuredAt) || created;
+      const key = bucketKey(measuredAt, grain) || created;
       if (key && inRange(measuredAt || createdAt, from, to)) row(key).measures += 1;
     }
 
     const quoteAt = String(room.quoteSentAt || '');
     if (rank >= STATUS_RANK.quote_sent) {
-      const key = monthKey(quoteAt || measuredAt || createdAt);
+      const key = bucketKey(quoteAt || measuredAt || createdAt, grain);
       if (key && inRange(quoteAt || measuredAt || createdAt, from, to)) {
         const r = row(key);
         r.quotes += 1;
@@ -209,13 +226,13 @@ export function buildStaffMonthlySeries({ rooms = [], userId = null, from = null
 
     if (rank >= STATUS_RANK.install) {
       const installAt = String(room.updatedAt || '');
-      const key = monthKey(installAt || quoteAt || createdAt);
+      const key = bucketKey(installAt || quoteAt || createdAt, grain);
       if (key && inRange(installAt || createdAt, from, to)) row(key).installs += 1;
     }
 
     if (room.status === 'closed') {
       const closedAt = String((room.refusal && room.refusal.at) || room.updatedAt || '');
-      const key = monthKey(closedAt);
+      const key = bucketKey(closedAt, grain);
       if (key && inRange(closedAt, from, to)) {
         const r = row(key);
         r.closed += 1;

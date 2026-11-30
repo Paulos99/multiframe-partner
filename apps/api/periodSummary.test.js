@@ -211,8 +211,8 @@ test('самая большая потеря в воронке называет 
   const s = buildPeriodSummary({ rooms, events, users, from: FROM, to: TO, now: NOW });
   const d = s.conclusions.find((c) => c.id === 'biggest_drop');
   assert.ok(d);
-  assert.match(d.text, /перед этапом «Проблемомер»: доходит 30%/);
-  assert.match(d.action, /Проблемомер/);
+  assert.match(d.text, /перед этапом «КП отправлено»: доходит 0%/);
+  assert.match(d.action, /КП/);
 });
 
 test('всё время: без сравнения с прошлым периодом', () => {

@@ -77,7 +77,7 @@ async function tokenFor(login) {
 
 const at = new Date().toISOString();
 
-test('GET /analytics/drill: владелец видит компанию, менеджер — команду, полевые роли закрыты', async () => {
+test('GET /analytics/drill: владелец видит компанию, менеджер — только себя, полевые роли закрыты', async () => {
   assert.equal(
     (
       await seedEvents({
@@ -161,10 +161,9 @@ test('GET /analytics/drill: владелец видит компанию, мен
   assert.equal(sales.body.scope, 'team');
   assert.deepEqual(
     sales.body.ranking.map((row) => row.userId).sort(),
-    ['u_crew', 'u_measurer', 'u_sales'],
+    ['u_sales'],
   );
-  assert.equal(sales.body.detail.projects[0].name, 'Квартира Ленина');
-  assert.equal(sales.body.detail.projects[0].roomId, 'room1');
+  assert.equal(sales.body.detail, null);
 
   const hiddenOwner = await call('GET', '/analytics/drill', null, await tokenFor('sales.a'), {
     metric: 'staff',

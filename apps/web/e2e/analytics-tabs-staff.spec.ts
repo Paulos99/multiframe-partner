@@ -21,14 +21,12 @@ test.describe('analytics overview panes + team navigation + staff blocks', () =>
 
     const panes = page.locator('[data-overview-panes]');
     await expect(panes).toBeVisible({ timeout: 30000 });
-    await expect(page.getByRole('tab', { name: 'Показатели', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('[data-overview-pane="metrics"]')).toBeVisible();
+    await expect(page.locator('[data-owner-insights]')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Что сделать сегодня' })).toBeVisible();
     await expect(page.locator('[data-journey-funnel][data-funnel-compact]').first()).toBeVisible();
     await page.screenshot({ path: path.join(OUT, 'owner-metrics-desktop.png'), fullPage: false });
 
-    await page.getByRole('tab', { name: 'Сводка', exact: true }).click();
     await expect(page.locator('[data-period-summary]')).toBeVisible();
-    await expect(page.locator('[data-overview-pane="summary"]')).toBeVisible();
     await page.screenshot({ path: path.join(OUT, 'owner-summary-desktop.png'), fullPage: false });
 
     // Период сохраняется при уходе в сотрудников и возврате.
@@ -61,9 +59,8 @@ test.describe('analytics overview panes + team navigation + staff blocks', () =>
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('tab', { name: 'Обзор', exact: true }).click();
-    await page.getByRole('tab', { name: 'Показатели', exact: true }).click();
     await page.screenshot({ path: path.join(OUT, 'owner-metrics-mobile.png'), fullPage: false });
-    await page.getByRole('tab', { name: 'Сводка', exact: true }).click();
+    await page.locator('[data-period-summary]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(OUT, 'owner-summary-mobile.png'), fullPage: false });
   });
 

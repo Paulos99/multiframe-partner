@@ -120,16 +120,17 @@ export function groupJourneySteps(steps) {
     });
     const first = items[0] || null;
     const last = items[items.length - 1] || null;
+    // Шапка — первый шаг, у которого есть число. Пустой assign_measure не затирает этап «нет данных».
+    const head = items.find((step) => step.count != null) || first;
     return {
       id: g.id,
       label: g.label,
       stepIds: g.stepIds,
       unit: g.unit,
       steps: items,
-      // Шапка = вход в этап (первый шаг), а не финальный «Поделился».
-      count: first ? first.count : null,
+      count: head ? head.count : null,
       finalStepId: last ? last.id : null,
-      entryStepId: first ? first.id : null,
+      entryStepId: head ? head.id : null,
     };
   });
 

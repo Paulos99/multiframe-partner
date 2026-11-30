@@ -46,6 +46,8 @@ export type UserTrainingSummary = {
 export type CompanyTrainingSummary = {
   staffTotal: number;
   trained: number;
+  tried: number;
+  passed: number;
   avgShare: number | null;
   active7: number;
   active30: number;

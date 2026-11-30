@@ -188,7 +188,7 @@ for (const role of ['admin', 'owner', 'sales'] as const) {
     await enter(page, role);
     await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Динамика', exact: true })).toHaveCount(0);
-    for (const label of ['Средняя м²', 'Готовых расчётов', 'Площадь, м²', 'Панели']) {
+    for (const label of ['Средняя комната', 'Результатов всего', 'Посчитано м²', 'Панели']) {
       await expect(page.getByText(label, { exact: true })).toHaveCount(1);
     }
     for (const gone of ['Объём', 'По дням месяца', 'По месяцам']) {
@@ -196,7 +196,7 @@ for (const role of ['admin', 'owner', 'sales'] as const) {
     }
     await expect(page.getByText('Отправки', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Сумма м²', { exact: true })).toHaveCount(0);
-    const tile = page.getByRole('button', { name: /Площадь, м²/ }).first();
+    const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
     const periodBtn = page.getByRole('group', { name: 'Период аналитики' }).locator('button');
     let previousTile = '';
     let tileText = '';
@@ -209,7 +209,7 @@ for (const role of ['admin', 'owner', 'sales'] as const) {
     }).toBe(true);
     const periodText = await periodBtn.innerText();
     await tile.click();
-    const drill = page.getByRole('region', { name: 'Площадь, м²' });
+    const drill = page.getByRole('region', { name: 'Посчитано м²' });
     await expect(drill).toBeVisible();
     await expect(page).toHaveURL(/#analytics\/rating\/area/);
     await drill.getByRole('button', { name: 'Квартал', exact: true }).click();

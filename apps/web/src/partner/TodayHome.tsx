@@ -11,6 +11,7 @@ import { projectStatusLabel, roomProjectStatuses } from './projectDesk';
 import { usePartner } from './PartnerContext';
 import { groupRoomsByProjectStage, nearestFlat, openRoomsForRole } from './todayNearest';
 import { TodayTrainingCard } from './TodayTrainingCard';
+import { FieldWeekCard } from './RoleInsights';
 import { pendingRegistrations } from './registration';
 import { pendingStaffJoins } from './staffJoin';
 import type { TrainerRoute } from '../trainer/route';
@@ -192,6 +193,10 @@ export function TodayHome({
             </button>
           </div>
         </section>
+      ) : null}
+
+      {role === 'measurer' || role === 'crew' ? (
+        <FieldWeekCard rooms={api.objects} userId={user.id} role={role} />
       ) : null}
 
       {onOpenLesson ? <TodayTrainingCard onOpenLesson={onOpenLesson} /> : null}

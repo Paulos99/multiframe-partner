@@ -112,7 +112,8 @@ function Tags({ topics, empty = '—' }: { topics: WeakTopic[]; empty?: string }
 function CompanyTiles({ summary }: { summary: CompanyTrainingSummary }) {
   return (
     <ul className={ui.tiles} aria-label="Итоги обучения">
-      <Tile label="Прошли обучение" value={`${summary.trained} из ${summary.staffTotal}`} note="хотя бы один подход" />
+      <Tile label="Прошли обучение" value={`${summary.passed} из ${summary.staffTotal}`} note="уровень «Уверенный» или «Мастер»" />
+      <Tile label="Попробовали" value={`${summary.tried} из ${summary.staffTotal}`} note="хотя бы один подход" />
       <Tile label="Верно с первой попытки" value={percent(summary.avgShare)} note="в среднем по сотрудникам" />
       <Tile label="Занимались за 7 дней" value={String(summary.active7)} note={employeesWord(summary.active7)} />
       <Tile label="Занимались за 30 дней" value={String(summary.active30)} note={employeesWord(summary.active30)} />
