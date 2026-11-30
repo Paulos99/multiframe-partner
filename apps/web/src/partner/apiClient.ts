@@ -10,6 +10,7 @@ import type {
   SessionUser,
   UserRole,
 } from '../../../../packages/shared/partner';
+import type { OfferModelSnapshot } from '../../../../packages/shared/offerLink.js';
 import type { PhotoStage } from '../../../../packages/shared/roomPhotos.js';
 import type { RoomNote } from '../../../../packages/shared/roomNotes.js';
 import type {
@@ -773,6 +774,74 @@ export async function apiPublicRoom(token: string, signal?: AbortSignal): Promis
     signal,
   });
   return data.share.photos ? { ...data.share, photos: data.share.photos.map(withUrls) } : data.share;
+}
+
+/** Ссылка на коммерческое предложение проекта: токен видят те, кто может её выдать. */
+export interface OfferLinkState {
+  enabled: boolean;
+  token: string | null;
+  disabled?: boolean;
+  updatedAt?: string;
+  openedAt: string | null;
+  lastOpenedAt: string | null;
+  decision: 'accepted' | 'question' | null;
+  decisionAt: string | null;
+  comment: string;
+  suggestStatus: 'measure' | 'proposal' | 'install' | null;
+  roomCount?: number;
+  total?: number;
+}
+
+/** Публичная страница предложения. Внутренних полей партнёра здесь нет. */
+export interface PublicOffer {
+  updatedAt?: string;
+  stage: 'measure' | 'proposal' | 'contract' | 'install' | 'done';
+  stages: { id: PublicOffer['stage']; label: string }[];
+  decision: 'accepted' | 'question' | null;
+  decisionAt: string | null;
+  comment: string;
+  model: OfferModelSnapshot;
+}
+
+export async function apiGetOfferLink(projectId: string): Promise<OfferLinkState> {
+  const data = await request<{ link: OfferLinkState }>(`/projects/${encodeURIComponent(projectId)}/offer`);
+  return data.link;
+}
+
+/** Создаёт ссылку или обновляет снимок. Отключённую не оживляет, пока renew не true. */
+export async function apiCreateOfferLink(projectId: string, renew = false): Promise<OfferLinkState> {
+  const data = await request<{ link: OfferLinkState }>(`/projects/${encodeURIComponent(projectId)}/offer`, {
+    method: 'POST',
+    body: JSON.stringify(renew ? { renew: true } : {}),
+  });
+  return data.link;
+}
+
+export async function apiDisableOfferLink(projectId: string): Promise<OfferLinkState> {
+  const data = await request<{ link: OfferLinkState }>(`/projects/${encodeURIComponent(projectId)}/offer`, {
+    method: 'DELETE',
+  });
+  return data.link;
+}
+
+export async function apiPublicOffer(token: string, signal?: AbortSignal): Promise<PublicOffer> {
+  const data = await request<{ offer: PublicOffer }>(`/public/offers/${encodeURIComponent(token)}`, {
+    token: null,
+    signal,
+  });
+  return data.offer;
+}
+
+export async function apiDecideOffer(
+  token: string,
+  body: { decision: 'accepted' | 'question'; comment?: string },
+): Promise<PublicOffer> {
+  const data = await request<{ offer: PublicOffer }>(`/public/offers/${encodeURIComponent(token)}`, {
+    method: 'POST',
+    token: null,
+    body: JSON.stringify(body),
+  });
+  return data.offer;
 }
 
 /* —— Обучение в аналитике (см. apps/api/training.js) —— */

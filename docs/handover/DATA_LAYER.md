@@ -45,6 +45,7 @@
   "projects":   [ { id, orgId, name, clientName, clientPhone, address, city, createdAt, updatedAt, createdBy } ],
   "activity":   [ ... ],   (только старые записи; новые пишутся в activity-log.json)
   "roomShares": [ { id: "shr_<id комнаты>", token, enabled, snapshot, createdAt, updatedAt } ],
+  "offerShares": [ { id: "ofr_<id проекта>", token, enabled, snapshot, openedAt, decision, comment, createdAt, updatedAt } ],
   "materials":  [ папки и файлы методических материалов ]
 }
 ```

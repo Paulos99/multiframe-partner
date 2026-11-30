@@ -3,6 +3,7 @@
  * Эффект MultiFrame показывается один раз на объект и считается теми же функциями,
  * что страница результата Проблемомера (deriveSimulation, reverb), без дБ.
  */
+import type { OfferModelSnapshot, OfferRoomSnapshot } from '../../../../../packages/shared/offerLink.js';
 import type { JobObject, OrgSettings, Project } from '../../../../../packages/shared/partner';
 import { HYBRID_CLASS_LABELS, HOUSE_TYPE_OPTIONS, type ClassLabel, type RoomAnswers, type SessionState } from '../../state/types';
 import { withDerived } from '../../state/session';
@@ -186,6 +187,71 @@ export function buildKpModel(input: {
 
 export function classLabel(cls: ClassLabel): string {
   return HYBRID_CLASS_LABELS[cls];
+}
+
+function offerSession(room: OfferRoomSnapshot): SessionState {
+  return kpSession({
+    roomName: room.title,
+    room: {
+      areaM2: room.areaM2,
+      roomType: typeof room.answers.roomType === 'string' ? room.answers.roomType : null,
+      answers: room.answers,
+    },
+  });
+}
+
+function offerHasSlab(room: OfferRoomSnapshot): boolean {
+  const answers = room.answers;
+  return Boolean(answers && (answers.slabType || answers.houseType || answers.objectStage));
+}
+
+/** Та же модель, что у PDF коммерческого предложения, из публичного снимка без внутренних полей. */
+export function kpModelFromOffer(offer: OfferModelSnapshot): KpModel {
+  const rooms: KpRoomLine[] = offer.rooms.map((room) => ({
+    id: room.id,
+    title: room.title,
+    areaM2: room.areaM2,
+    panels: room.panels,
+    dowels: room.dowels,
+    installCost: room.installCost,
+    subtotal: room.subtotal,
+  }));
+  const effectRoom = offer.rooms.find(offerHasSlab) || offer.rooms[0];
+  const session = effectRoom ? offerSession(effectRoom) : null;
+  const effect = session ? effectFromSession(session) : null;
+  const differs = Boolean(
+    effectRoom &&
+      effect &&
+      offer.rooms.some((room) => {
+        if (room === effectRoom || !offerHasSlab(room)) return false;
+        const other = effectFromSession(offerSession(room));
+        return (
+          !!other &&
+          (other.impactPct !== effect.impactPct || other.airPct !== effect.airPct || other.echoPct !== effect.echoPct)
+        );
+      }),
+  );
+  return {
+    number: offer.number,
+    dateLabel: offer.dateLabel,
+    clientName: offer.clientName,
+    address: offer.address,
+    companyName: offer.companyName,
+    manager: offer.manager ? { name: offer.manager.name, phone: offer.manager.phone || '' } : null,
+    rooms,
+    areaM2: Math.round(rooms.reduce((sum, room) => sum + room.areaM2, 0) * 10) / 10,
+    houseLabel: houseLabel(session?.answers.room ?? null),
+    slabLabel: slabLabel(session?.answers.room ?? null),
+    ceilingLabel: 'Натяжной',
+    effectRoomId: effectRoom?.id ?? null,
+    effectAnswers: session?.answers.room ?? null,
+    effect,
+    effectNote: differs && effectRoom ? `В комнатах перекрытие отличается — эффект показан для комнаты «${effectRoom.title}».` : '',
+    prices: offer.prices,
+    totals: offer.totals,
+    demo: false,
+    stamp: '',
+  };
 }
 
 /**
