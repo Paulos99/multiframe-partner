@@ -227,6 +227,7 @@ export function recentAttempts(attempts, limit = 20) {
 export function summarizeCompanyTraining(userSummaries, nowMs = Date.now()) {
   const staffTotal = userSummaries.length;
   const trained = userSummaries.filter((s) => s.sets > 0);
+  const passedLevel = trained.filter((s) => s.level?.id === 'basic' || s.level?.id === 'pro');
   const shares = trained.map((s) => s.levelShare).filter((v) => typeof v === 'number');
   const within = (days) =>
     userSummaries.filter((s) => s.lastActivityAt && nowMs - Date.parse(s.lastActivityAt) <= days * DAY_MS).length;
@@ -242,7 +243,11 @@ export function summarizeCompanyTraining(userSummaries, nowMs = Date.now()) {
   const lastActivityAt = userSummaries.map((s) => s.lastActivityAt).filter(Boolean).sort().pop() || null;
   return {
     staffTotal,
+    /** Попробовали: был хотя бы один подход. Старое поле trained значит то же самое. */
     trained: trained.length,
+    tried: trained.length,
+    /** Прошли: уровень «Уверенный» или «Мастер», то есть доля верных с первой попытки от 75%. */
+    passed: passedLevel.length,
     avgShare: shares.length ? round(shares.reduce((s, v) => s + v, 0) / shares.length, 3) : null,
     active7: within(7),
     active30: within(30),

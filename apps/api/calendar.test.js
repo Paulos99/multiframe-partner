@@ -306,16 +306,29 @@ describe('маршруты /calendar', { concurrency: false }, () => {
         tzOffsetMin: -180,
       });
       assert.ok(!stillHidden.some((r) => r.key === other.key), 'пока срок «отложить» не вышел — скрыто');
-      const back = buildReminders({
+      const future = Date.parse(until) + 1000;
+      const stillDue = buildReminders({
         visits: afterSnooze.visits,
         rooms,
         projects,
         user: { id: ownerUser.id, role: 'owner' },
-        acks: afterSnooze.acks,
-        now: Date.parse(until) + 1000,
+        acks: afterSnooze.acks.filter((ack) => ack.key !== other.key),
+        now: future,
         tzOffsetMin: -180,
       });
-      assert.ok(back.some((r) => r.key === other.key), 'после срока снова видно');
+      // Выезд «скоро» за два часа может уже пройти: тогда напоминания и не должно быть.
+      if (stillDue.some((r) => r.key === other.key)) {
+        const back = buildReminders({
+          visits: afterSnooze.visits,
+          rooms,
+          projects,
+          user: { id: ownerUser.id, role: 'owner' },
+          acks: afterSnooze.acks,
+          now: future,
+          tzOffsetMin: -180,
+        });
+        assert.ok(back.some((r) => r.key === other.key), 'после срока снова видно');
+      }
     }
   });
 

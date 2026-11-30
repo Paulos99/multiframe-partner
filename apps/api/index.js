@@ -86,6 +86,7 @@ import { computeAnalyticsFunnel } from '../../packages/shared/funnel.js';
 import { parseBody, schemas } from './validation.js';
 import { buildStaffDrill } from '../../packages/shared/staffDrill.js';
 import { buildPartnerComparison, buildPeriodSummary } from '../../packages/shared/periodSummary.js';
+import { scopeForSales } from '../../packages/shared/roomFunnel.js';
 import { buildPartnerRatingForPlatform } from './partnerRating.js';
 import { groupOrphanRooms } from '../../packages/shared/groupProjects.js';
 import { estimateForRole } from '../../packages/shared/projectAccess.js';
@@ -3295,20 +3296,24 @@ async function handleRequest(event = {}) {
         }
       }
       const platform = auth.platform;
-      const events = await eventsForAnalytics();
+      const loadedEvents = await eventsForAnalytics();
+      const salesScope = role === 'sales' ? scopeForSales(auth.user, { rooms: platform.objects || [], events: loadedEvents, users: platform.users || [] }) : null;
+      const events = salesScope ? salesScope.events : loadedEvents;
+      const drillObjects = salesScope ? salesScope.rooms : platform.objects || [];
+      const drillUsers = (salesScope ? salesScope.users : platform.users || []).map((user) => ({
+        id: user.id,
+        login: user.login,
+        displayName: user.displayName,
+        role: normalizeRole(user.role),
+        orgId: user.orgId,
+      }));
       const demoOrg = (platform.orgs || []).some((org) => org.id === 'org_demo' || org.id === 'org_demo_spb');
       const focusDemo = !orgId || orgId === 'org_demo' || orgId === 'org_demo_spb';
       const drill = buildStaffDrill({
         viewer: { id: auth.user.id, role, orgId: auth.user.orgId },
-        users: (platform.users || []).map((user) => ({
-          id: user.id,
-          login: user.login,
-          displayName: user.displayName,
-          role: normalizeRole(user.role),
-          orgId: user.orgId,
-        })),
+        users: drillUsers,
         events,
-        objects: platform.objects || [],
+        objects: drillObjects,
         projects: platform.projects || [],
         metric: query.metric,
         period: query.period,
@@ -3348,10 +3353,17 @@ async function handleRequest(event = {}) {
       const query = getQuery(event);
       const orgId = network ? query.orgId || null : auth.user.orgId;
       if (!network && !orgId) return json(403, { message: 'Аналитика недоступна' });
-      const events = await eventsForAnalytics();
+      const loadedEvents = await eventsForAnalytics();
+      const salesScope = role === 'sales'
+        ? scopeForSales(auth.user, { rooms: auth.platform.objects || [], events: loadedEvents, users: auth.platform.users || [] })
+        : null;
+      const summaryPlatform = salesScope
+        ? { ...auth.platform, objects: salesScope.rooms, users: salesScope.users }
+        : auth.platform;
+      const events = salesScope ? salesScope.events : loadedEvents;
       return json(
         200,
-        buildAnalyticsSummary(auth.platform, events, {
+        buildAnalyticsSummary(summaryPlatform, events, {
           orgId,
           from: query.from || null,
           to: query.to || null,
@@ -3404,8 +3416,12 @@ async function handleRequest(event = {}) {
         }
       }
       const platform = auth.platform;
-      const events = await eventsForAnalytics();
-      const staffDir = platform.users
+      const loadedEvents = await eventsForAnalytics();
+      const salesScope = role === 'sales'
+        ? scopeForSales(auth.user, { rooms: platform.objects || [], events: loadedEvents, users: platform.users || [] })
+        : null;
+      const events = salesScope ? salesScope.events : loadedEvents;
+      const staffDir = (salesScope ? salesScope.users : platform.users)
         .filter((u) => STAFF_ROLES.includes(normalizeRole(u.role)))
         .map((u) => ({
           userId: u.id,

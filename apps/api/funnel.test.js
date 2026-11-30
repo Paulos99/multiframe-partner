@@ -329,9 +329,10 @@ test('скриншот Павла: в строках остановившиес�
   assert.deepEqual(funnelStopPercents([10, 5, 5]), ['50%', '0%', '50%']);
   assert.deepEqual(fromTypeScript.funnelStopPercents([10, 5, 5]), ['50%', '0%', '50%']);
   const ui = readFileSync(new URL('../web/src/partner/AnalyticsDashboard.tsx', import.meta.url), 'utf8');
+  const insights = readFileSync(new URL('../web/src/partner/RoleInsights.tsx', import.meta.url), 'utf8');
   const journeyUi = readFileSync(new URL('../web/src/partner/JourneyFunnel.tsx', import.meta.url), 'utf8');
   assert.match(ui, /JourneyFunnel/);
-  assert.match(ui, /Отказы, %/);
+  assert.match(insights, /Почему отказываются/);
   assert.match(journeyUi, /formatCount/);
   for (const old of ['Только открыл', 'Посчитал, без PDF', 'Скачал PDF, не поделился', 'funnelStopCounts(']) {
     assert.equal(ui.includes(old), false, old);

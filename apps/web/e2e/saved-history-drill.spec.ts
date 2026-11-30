@@ -106,7 +106,7 @@ test('сохранённая история: плитки и рейтинг из
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
   await expect(page.getByText('Сохранённая история · 1–27 октября 2026')).toBeVisible();
   const panelsTile = page.getByRole('button', { name: /^Панели/ }).first();
-  const areaTile = page.getByRole('button', { name: /Площадь, м²/ }).first();
+  const areaTile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   await expect.poll(async () => tileNumber(await panelsTile.innerText())).toBe(5206);
   await expect.poll(async () => tileNumber(await areaTile.innerText())).toBe(2403);
   await page.screenshot({
@@ -184,8 +184,8 @@ test('сохранённая история: плитки и рейтинг из
   // Без ?debug=1 служебного абзаца нет, у рейтинга площади главное число своё, с единицей.
   await page.goto('/?demo=1');
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  await page.getByRole('button', { name: /Площадь, м²/ }).first().click();
-  const plain = page.getByRole('region', { name: 'Площадь, м²' });
+  await page.getByRole('button', { name: /Посчитано м²/ }).first().click();
+  const plain = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(plain).toBeVisible();
   await expect(page.getByTestId('why-zero')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('Почему 0');

@@ -17,10 +17,10 @@ const METRIC_LABELS: Record<string, string> = {
   problemomer: 'Проблемомер',
   calculator: 'Калькулятор',
   pdf: 'PDF',
-  area: 'Площадь, м²',
+  area: 'Посчитано м²',
   panels: 'Панели',
-  avg: 'Средняя м²',
-  done: 'Готовых расчётов',
+  avg: 'Средняя комната',
+  done: 'Результатов всего',
 };
 
 const NO_DATA_TEXT = 'За период нет данных по этому показателю';

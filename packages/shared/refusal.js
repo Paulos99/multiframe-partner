@@ -103,14 +103,29 @@ export function refusalStats(rooms, { from = null, to = null } = {}) {
  * Границы from/to — по моменту отказа (refusal.at) или updatedAt, как в refusalStats.
  * @returns {{ closed: number, refused: number, completed: number, refusedPct: number | null, completedPct: number | null }}
  */
+function closeStamp(room) {
+  if (room?.refusal?.at) return String(room.refusal.at);
+  const hist = Array.isArray(room?.history) ? room.history : [];
+  const close = hist
+    .filter((entry) => entry && entry.action === 'status' && /→closed$/.test(String(entry.detail || '')))
+    .map((entry) => entry.at)
+    .filter(Boolean)
+    .sort()
+    .pop();
+  if (close) return String(close);
+  return String(room?.updatedAt || '');
+}
+
 export function closedOutcomeRates(rooms, { from = null, to = null } = {}) {
   let closed = 0;
   let refused = 0;
   for (const room of Array.isArray(rooms) ? rooms : []) {
     if (!room || room.status !== 'closed') continue;
-    const at = String((room.refusal && room.refusal.at) || room.updatedAt || '');
-    if (from && at && at < from) continue;
-    if (to && at && at > to) continue;
+    const at = closeStamp(room);
+    // Без даты закрытия комнату нельзя отнести ни к одному периоду.
+    if ((from || to) && !at) continue;
+    if (from && at < from) continue;
+    if (to && at > to) continue;
     closed += 1;
     if (isRefused(room)) refused += 1;
   }

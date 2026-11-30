@@ -269,6 +269,10 @@ function makeObject(
     clientSummary: `${spec.clientName} · ${spec.area} м² · ${spec.address}`,
     history,
     refusal,
+    photoCounts:
+      (spec.status === 'install' || spec.status === 'closed') && !refusal
+        ? { before: 1, progress: 1, after: spec.status === 'closed' ? 1 : 0 }
+        : { before: 0, progress: 0, after: 0 },
   };
 }
 

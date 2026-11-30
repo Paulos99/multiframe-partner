@@ -14,6 +14,7 @@ import {
   buildStaffTopProjects,
 } from '../../../../packages/shared/staffAnalytics';
 import { formatRub } from '../../../../packages/shared/periodSummary';
+import { seriesGrain } from '../../../../packages/shared/roomFunnel.js';
 import { JourneyFunnel } from './JourneyFunnel';
 import { StaffMonthlyChart } from './StaffMonthlyChart';
 import styles from './partner.module.css';
@@ -138,7 +139,10 @@ export function StaffPersonalAnalytics({
 
       {showSalesBlocks ? (
         <>
-          <StaffMonthlyChart series={monthly} title="По месяцам" />
+          <StaffMonthlyChart
+            series={monthly}
+            title={seriesGrain(from, to) === 'day' ? 'По дням' : seriesGrain(from, to) === 'week' ? 'По неделям' : 'По месяцам'}
+          />
 
           <h3 className={styles.dashSub}>Топ-7 проектов за период</h3>
           {topProjects.length ? (

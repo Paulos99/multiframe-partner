@@ -1,5 +1,5 @@
 import { Skeleton } from './Skeleton';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type {
   AnalyticsBreakdownItem,
   AnalyticsDashboard as DashData,
@@ -43,16 +43,19 @@ import { JournalDownload } from './JournalDownload';
 import { spansMoreThanTwoMonths } from './periodSpan';
 import pill from '../ui/SlidingPill.module.css';
 import { useSlidingPill } from '../ui/useSlidingPill';
-import { AnimatedNumber, useGrow, useStaggerIn } from '../ui/gsapMotion';
+import { useGrow, useStaggerIn } from '../ui/gsapMotion';
 import { PeriodCalendar } from './PeriodCalendar';
 import { PhotoCases } from './photos/PhotoCases';
 import { usePartner } from './PartnerContext';
 import { StaffDrillDrawer } from './StaffDrillDrawer';
-import { closedOutcomeRates, refusalStats } from '../../../../packages/shared/refusal.js';
+import { refusalStats } from '../../../../packages/shared/refusal.js';
 import { computeClientJourney } from '../../../../packages/shared/clientJourney';
 import { TrainingCompanyPage, TrainingTab, TrainingUserPage } from './TrainingAnalytics';
 import { ROLE_LABELS, normalizeRole } from '../../../../packages/shared/partner';
-import { JourneyFunnel, KpiPctCard } from './JourneyFunnel';
+import { JourneyFunnel } from './JourneyFunnel';
+import { AdminInsights, AdminTools, ManagerInsights, OwnerInsights } from './RoleInsights';
+import { companyActivity, tileAreaBreakdown } from '../../../../packages/shared/roomFunnel.js';
+import type { TrainerRoute } from '../trainer/route';
 import { StaffPersonalAnalytics } from './StaffPersonalAnalytics';
 import { listStaffForOrg } from './localStore';
 import { PartnerComparisonTable, PeriodSummaryBlock, usePeriodSummary } from './PeriodSummary';
@@ -108,21 +111,6 @@ function formatNum(n: number): string {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
 }
 
-function deltaText(current: number, prev: number | null | undefined): string | null {
-  if (prev == null) return null;
-  const d = current - prev;
-  if (d === 0) return '0';
-  return d > 0 ? `+${formatNum(d)}` : formatNum(d);
-}
-
-function deltaClass(current: number, prev: number | null | undefined): string {
-  if (prev == null) return '';
-  const d = current - prev;
-  if (d > 0) return styles.kpiUp;
-  if (d < 0) return styles.kpiDown;
-  return styles.kpiFlat;
-}
-
 function labelKey(
   key: string,
   kind: 'room' | 'house' | 'stage' | 'mode' | 'comfort' | 'raw',
@@ -159,84 +147,6 @@ function actionLabel(action: string): string {
   if (action === 'pdf') return 'PDF';
   if (action === 'share') return 'шаринг';
   return action;
-}
-
-const DELTA_HINT = 'к предыдущему периоду';
-
-function KpiCard({
-  label,
-  value,
-  prev,
-  showDelta,
-  pressed,
-  onSelect,
-}: {
-  label: string;
-  value: number;
-  prev?: number | null;
-  showDelta: boolean;
-  pressed: boolean;
-  onSelect?: () => void;
-}) {
-  const delta = showDelta ? deltaText(value, prev) : null;
-  const tipId = useId();
-  // Подсказка показывается при наведении, фокусе и касании; на телефоне гаснет сама.
-  const [tapped, setTapped] = useState(false);
-  useEffect(() => {
-    if (!tapped) return undefined;
-    const timer = window.setTimeout(() => setTapped(false), 3000);
-    return () => window.clearTimeout(timer);
-  }, [tapped]);
-  const deltaNode =
-    delta != null ? (
-      <span
-        className={`${styles.kpiDelta} ${deltaClass(value, prev)} ${tapped ? styles.kpiDeltaOpen : ''}`}
-        title={DELTA_HINT}
-        aria-describedby={tipId}
-        data-testid="kpi-delta"
-        onClick={(event) => {
-          // Касание числа только показывает подсказку; переход по карточке — касание вне числа.
-          event.stopPropagation();
-          setTapped(true);
-        }}
-        {...(onSelect ? {} : { tabIndex: 0, onFocus: () => setTapped(true), onBlur: () => setTapped(false) })}
-      >
-        {delta}
-        <span id={tipId} role="tooltip" className={styles.kpiTip}>
-          {DELTA_HINT}
-        </span>
-      </span>
-    ) : (
-      <span className={styles.kpiDelta} aria-hidden>
-        {'\u00a0'}
-      </span>
-    );
-  if (!onSelect) {
-    return (
-      <div className={styles.kpi}>
-        <span className={styles.kpiLabel}>{label}</span>
-        <strong>
-          <AnimatedNumber value={value} format={formatNum} />
-        </strong>
-        {deltaNode}
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className={styles.kpi}
-      aria-pressed={pressed}
-      onClick={onSelect}
-      onBlur={() => setTapped(false)}
-    >
-      <span className={styles.kpiLabel}>{label}</span>
-      <strong>
-          <AnimatedNumber value={value} format={formatNum} />
-        </strong>
-      {deltaNode}
-    </button>
-  );
 }
 
 type SliceRow = { label: string; total: number };
@@ -393,17 +303,6 @@ function AnimatedDashTitle({ title }: { title: string }) {
   );
 }
 
-function KpiRow({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  // Карточки показателей выезжают со ступенькой; после «Загрузка…» (смена периода и фильтров) ряд монтируется заново.
-  useStaggerIn(ref, ':scope > *', 'enter', { y: 16, stagger: 0.05, duration: 0.5 });
-  return (
-    <div className={styles.kpiRow} ref={ref} data-motion-own data-analytics-kpi-row>
-      {children}
-    </div>
-  );
-}
-
 /** Раздел аналитики: содержимое мягко проявляется при переключении вкладки. */
 function DashSection({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -447,15 +346,15 @@ function SectionTabs({
 
 const NO_ROWS: ReadonlyArray<object> = [];
 
-const DRILL_METRICS = new Set(['staff', 'problemomer', 'calculator', 'pdf', 'area', 'panels', 'avg', 'done']);
-
 export function AnalyticsDashboard({
   mode,
   onOpenRoom,
+  onOpenLesson,
   initialSection = 'overview',
 }: {
   mode: 'admin' | 'partner';
   onOpenRoom?: (roomId: string) => void;
+  onOpenLesson?: (route: TrainerRoute) => void;
   /** С какого раздела открыть экран. Менеджер StP с доступом к сети начинает с рейтинга. */
   initialSection?: AnalyticsTab;
 }) {
@@ -472,18 +371,6 @@ export function AnalyticsDashboard({
   const [model, setModel] = useState<AnalyticsTileModel | null>(null);
   const [loading, setLoading] = useState(true);
   const focusStaffId = route.page === 'team-user' ? route.userId : null;
-  const [overviewPane, setOverviewPane] = useState<'metrics' | 'summary'>(() => {
-    if (typeof window === 'undefined') return 'metrics';
-    const state = window.history.state;
-    const pane = state && typeof state === 'object' ? (state as { mfOverviewPane?: unknown }).mfOverviewPane : null;
-    return pane === 'summary' ? 'summary' : 'metrics';
-  });
-  function openOverviewPane(pane: 'metrics' | 'summary') {
-    setOverviewPane(pane);
-    if (typeof window === 'undefined') return;
-    const prev = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
-    window.history.replaceState({ ...prev, mfOverviewPane: pane }, '', window.location.href);
-  }
   const data = model?.dash ?? null;
 
   const partnersList = useMemo(
@@ -526,7 +413,7 @@ export function AnalyticsDashboard({
     ...(mode === 'admin' ? [{ id: 'rating' as const, label: 'Рейтинг' }] : []),
     { id: 'portrait', label: 'Комнаты' },
     ...(mode === 'admin' ? [{ id: 'companies' as const, label: 'Компании' }] : []),
-    ...(stpNetwork ? [] : [{ id: 'team' as const, label: mode === 'admin' ? 'Сотрудники сети' : 'Сотрудники' }]),
+    ...((user.role === 'sales' || stpNetwork) ? [] : [{ id: 'team' as const, label: mode === 'admin' ? 'Сотрудники сети' : 'Сотрудники' }]),
     ...(canTraining && !stpNetwork ? [{ id: 'training' as const, label: 'Обучение' }] : []),
     ...(mode === 'admin' && !stpNetwork ? [{ id: 'photos' as const, label: 'Фото отчёты' }] : []),
     // «Журнал» только у админа StP; в «Аналитике команды» вкладку убрали.
@@ -563,7 +450,7 @@ export function AnalyticsDashboard({
   const minHeightRef = useRef(0);
   const [minHeightPx, setMinHeightPx] = useState(0);
   const prevSectionRef = useRef(section);
-  const pageTitle = analyticsSectionTitle(section, mode);
+  const pageTitle = user.role === 'sales' && section === 'overview' ? 'Моя аналитика' : analyticsSectionTitle(section, mode);
   const showPeriodFilters = section !== 'photos' && section !== 'training';
 
   useEffect(() => {
@@ -675,19 +562,23 @@ export function AnalyticsDashboard({
   }, [panelPeriod, mode, user.orgId, focusOrg, model]);
 
   const inactivePartners = useMemo(() => {
-    if (mode !== 'admin' || !data) return [];
-    const activeIds = new Set(
-      data.partners.map((p) => p.orgId).filter((id): id is string => Boolean(id)),
-    );
-    const activeNames = new Set(data.partners.map((p) => p.companyName));
-    return partnersList.filter((p) => {
-      const orgId = p.user.orgId || '';
-      const name = p.org?.settings.companyName || p.user.displayName;
-      if (orgId && activeIds.has(orgId)) return false;
-      if (activeNames.has(name)) return false;
-      return true;
+    if (mode !== 'admin' || !model) return [];
+    const orgs = partnersList
+      .filter((row) => Boolean(row.user.orgId))
+      .map((row) => ({
+        id: row.user.orgId as string,
+        name: row.org?.settings.companyName || row.user.displayName,
+        city: row.org?.settings.city || '',
+      }));
+    const activity = companyActivity({
+      orgs,
+      rooms: model.objects,
+      events: model.events,
+      from: rangeFromYmd(fromYmd, toYmd).from,
+      to: rangeFromYmd(fromYmd, toYmd).to,
     });
-  }, [mode, data, partnersList]);
+    return activity.inactive;
+  }, [mode, model, partnersList, fromYmd, toYmd]);
 
   const summaryOrgs = useMemo(
     () =>
@@ -780,20 +671,13 @@ export function AnalyticsDashboard({
     }));
     return { total: stats.total, items };
   })();
-  const outcomeRates = closedOutcomeRates((model?.objects || []) as never, rangeFromYmd(fromYmd, toYmd));
-  const companyJourney = computeClientJourney({
-    rooms: (model?.objects || []) as never,
-    events: (model?.events || []) as never,
-    users: (model?.users || []) as never,
-    from: rangeFromYmd(fromYmd, toYmd).from,
-    to: rangeFromYmd(fromYmd, toYmd).to,
-  });
   const staffPeople = (() => {
-    const mapMember = (member: { id: string; displayName?: string; login: string; role: string }) => ({
+    const mapMember = (member: { id: string; displayName?: string; login: string; role: string; orgId?: string | null }) => ({
       id: member.id,
       displayName: member.displayName || member.login,
       login: member.login,
       role: normalizeRole(member.role),
+      orgId: member.orgId || null,
     });
     if (mode === 'admin') {
       const orgIds = focusOrg
@@ -802,12 +686,12 @@ export function AnalyticsDashboard({
             .map((row) => (row.org && 'id' in row.org ? String(row.org.id) : ''))
             .filter(Boolean);
       const seen = new Set<string>();
-      const list: Array<{ id: string; displayName: string; login: string; role: ReturnType<typeof normalizeRole> }> = [];
+      const list: Array<{ id: string; displayName: string; login: string; role: ReturnType<typeof normalizeRole>; orgId: string | null }> = [];
       for (const orgId of orgIds) {
         for (const member of listStaffForOrg(orgId)) {
           if (seen.has(member.id)) continue;
           seen.add(member.id);
-          list.push(mapMember(member));
+          list.push({ ...mapMember(member), orgId: member.orgId || orgId });
         }
       }
       return list;
@@ -820,13 +704,13 @@ export function AnalyticsDashboard({
         displayName: user.displayName,
         login: user.login,
         role: 'owner' as const,
+        orgId: user.orgId || null,
       });
     }
     return list;
   })();
   const tilePanels = dash.kpi.panels;
   const tileArea = dash.kpi.areaM2;
-  const showDelta = Boolean(dash.kpiPrev);
   const prev: AnalyticsKpi | null = dash.kpiPrev;
 
 
@@ -909,6 +793,17 @@ export function AnalyticsDashboard({
             return (
               <>
                 <h3 className={styles.dashSub}>Путь клиента</h3>
+                {route.metric === 'area' ? (
+                  <p className={styles.hint}>
+                    Как на плитке: {tileArea} м², комнат{' '}
+                    {tileAreaBreakdown(model.events, model.objects, {
+                      from: rangeFromYmd(bounds.fromYmd, bounds.toYmd).from,
+                      to: rangeFromYmd(bounds.fromYmd, bounds.toYmd).to,
+                      orgId: mode === 'partner' ? user.orgId : focusOrg || null,
+                    }).roomCount}
+                    .
+                  </p>
+                ) : null}
                 <JourneyFunnel
                   title="Общая воронка"
                   steps={computeClientJourney({
@@ -943,98 +838,79 @@ export function AnalyticsDashboard({
 
       {section === 'overview' ? (
         <DashSection>
-          <div className={styles.overviewPanes} role="tablist" aria-label="Разделы обзора" data-overview-panes>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={overviewPane === 'metrics'}
-              className={overviewPane === 'metrics' ? styles.overviewPaneActive : styles.overviewPane}
-              onClick={() => openOverviewPane('metrics')}
-            >
-              Показатели
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={overviewPane === 'summary'}
-              className={overviewPane === 'summary' ? styles.overviewPaneActive : styles.overviewPane}
-              onClick={() => openOverviewPane('summary')}
-            >
-              Сводка
-            </button>
-          </div>
-
-          <div hidden={overviewPane !== 'summary'} data-overview-pane="summary">
-            {!loading && periodSummary ? (
-              <PeriodSummaryBlock
-                view={periodSummary}
-                periodLabel={formatPeriodLabel(fromYmd, toYmd)}
-                mode={mode}
-                onOpenPartners={mode === 'admin' ? () => openSection('companies') : undefined}
-              />
-            ) : loading ? (
-              <Skeleton kind="rows" count={4} label="Загрузка сводки" />
-            ) : (
-              <p className={styles.lead}>Пока нет сводки за период</p>
-            )}
-          </div>
-
-          <div hidden={overviewPane !== 'metrics'} data-overview-pane="metrics">
+          <div data-overview-panes data-overview-pane="metrics">
             {loading ? (
-              <div className={styles.kpiRow} aria-busy="true" data-motion-own>
-                {Array.from({ length: mode === 'admin' ? 9 : 8 }, (_, index) => (
+              <div className={styles.kpiRow} aria-busy="true">
+                {Array.from({ length: 4 }, (_, index) => (
                   <Skeleton key={index} kind="cards" count={1} label="Загрузка показателя" />
                 ))}
               </div>
-            ) : (
-            <KpiRow>
-              {(
-                [
-                  ...(mode === 'admin'
-                    ? [{ id: 'partners', label: 'Активные компании', value: dash.kpi.activePartners, prev: prev?.activePartners, showDelta }]
-                    : []),
-                  { id: 'staff', label: 'Сотрудники', value: dash.kpi.executors, prev: prev?.executors, showDelta },
-                  { id: 'problemomer', label: 'Проблемомер', value: dash.kpi.problemomerResults, prev: prev?.problemomerResults, showDelta },
-                  { id: 'calculator', label: 'Калькулятор', value: dash.kpi.calculatorDone, prev: prev?.calculatorDone, showDelta },
-                  { id: 'pdf', label: 'PDF', value: dash.kpi.pdf, prev: prev?.pdf, showDelta },
-                  { id: 'area', label: 'Площадь, м²', value: tileArea, prev: prev?.areaM2, showDelta },
-                  { id: 'panels', label: 'Панели', value: tilePanels, prev: prev?.panels, showDelta },
-                  { id: 'avg', label: 'Средняя м²', value: dash.volume.areaM2Avg, prev: null, showDelta: false },
-                  { id: 'done', label: 'Готовых расчётов', value: dash.volume.completedCount, prev: null, showDelta: false },
-                ] as Array<{ id: string; label: string; value: number; prev?: number | null; showDelta: boolean }>
-              ).map((tile) => (
-                <KpiCard
-                  key={tile.id}
-                  label={tile.label}
-                  value={tile.value}
-                  prev={tile.prev}
-                  showDelta={tile.showDelta}
-                  pressed={false}
-                  onSelect={
-                    DRILL_METRICS.has(tile.id)
-                      ? () =>
-                          goAnalytics(
-                            { page: 'rating', metric: tile.id, role: null, userId: null, period: null },
-                            'push',
-                          )
-                      : undefined
+            ) : user.role === 'sales' ? (
+              <ManagerInsights
+                rooms={(model?.objects || []) as never}
+                companyRooms={(model?.objects || []) as never}
+                events={(model?.events || []) as never}
+                userId={user.id}
+                from={rangeFromYmd(fromYmd, toYmd).from}
+                to={rangeFromYmd(fromYmd, toYmd).to}
+                kpi={{ ...dash.kpi, areaM2: tileArea, panels: tilePanels }}
+                kpiPrev={prev}
+                onOpenRoom={onOpenRoom}
+                onOpenLesson={onOpenLesson}
+                onDrill={(metric) =>
+                  goAnalytics({ page: 'rating', metric, role: null, userId: null, period: null }, 'push')
+                }
+              />
+            ) : mode === 'admin' ? (
+              <>
+                <AdminInsights
+                  orgs={summaryOrgs}
+                  rooms={(model?.objects || []) as never}
+                  events={(model?.events || []) as never}
+                  people={staffPeople}
+                  from={rangeFromYmd(fromYmd, toYmd).from}
+                  to={rangeFromYmd(fromYmd, toYmd).to}
+                  onOpenPartner={(orgId) => {
+                    setAnalyticsFocusOrg(orgId);
+                    openSection('overview');
+                  }}
+                />
+                <AdminTools
+                  kpi={{ ...dash.kpi, areaM2: tileArea, panels: tilePanels }}
+                  kpiPrev={prev}
+                  rooms={(model?.objects || []) as never}
+                  from={rangeFromYmd(fromYmd, toYmd).from}
+                  to={rangeFromYmd(fromYmd, toYmd).to}
+                  onDrill={(metric) =>
+                    goAnalytics({ page: 'rating', metric, role: null, userId: null, period: null }, 'push')
                   }
                 />
-              ))}
-            </KpiRow>
+              </>
+            ) : (
+              <OwnerInsights
+                rooms={(model?.objects || []) as never}
+                events={(model?.events || []) as never}
+                people={staffPeople}
+                from={rangeFromYmd(fromYmd, toYmd).from}
+                to={rangeFromYmd(fromYmd, toYmd).to}
+                kpi={{ ...dash.kpi, areaM2: tileArea, panels: tilePanels }}
+                kpiPrev={prev ? { ...prev, areaM2: prev.areaM2, panels: prev.panels } : null}
+                onOpenRoom={onOpenRoom}
+                onOpenLesson={onOpenLesson}
+                onDrill={(metric) =>
+                  goAnalytics({ page: 'rating', metric, role: null, userId: null, period: null }, 'push')
+                }
+              />
             )}
-            <div className={styles.kpiRow} data-outcome-kpis>
-              <KpiPctCard label="Отказы, %" pct={outcomeRates.refusedPct} />
-              <KpiPctCard label="Доведено до монтажа, %" pct={outcomeRates.completedPct} />
-            </div>
-            <JourneyFunnel
-              title="Путь клиента"
-              steps={companyJourney.steps}
-              refusalReasons={companyJourney.refusalReasons}
-              hint="Считаем, сколько дошло до каждого этапа за период. Процент — от предыдущего этапа и от начала. «Не дошли…» — сколько выбыло между этапами. Нажмите этап, чтобы увидеть шаги."
-            />
-            <p className={styles.hint}>Нажмите показатель выше — откроются динамика и детализация.</p>
           </div>
+          {!loading && periodSummary && user.role !== 'sales' ? (
+            <PeriodSummaryBlock
+              view={periodSummary}
+              periodLabel={formatPeriodLabel(fromYmd, toYmd)}
+              mode={mode}
+              onOpenPartners={mode === 'admin' ? () => openSection('companies') : undefined}
+            />
+          ) : null}
         </DashSection>
       ) : null}
 
@@ -1096,7 +972,13 @@ export function AnalyticsDashboard({
             {formatPeriodLabel(fromYmd, toYmd)} · стрелки — к прошлому периоду той же длины. «До КП» — доля комнат периода,
             дошедших до КП; «Сумма» — по завершённым комнатам.
           </p>
-          <PartnerComparisonTable rows={periodSummary?.partners?.rows ?? []} />
+          <PartnerComparisonTable
+            rows={periodSummary?.partners?.rows ?? []}
+            onOpen={(orgId) => {
+              setAnalyticsFocusOrg(orgId);
+              openSection('overview');
+            }}
+          />
           <h3 className={styles.dashSub}>Работа с инструментами</h3>
           <div className={styles.dashTableScroll}>
             <table className={styles.dashTable}>
@@ -1139,9 +1021,9 @@ export function AnalyticsDashboard({
               <h3 className={styles.dashSub}>Без активности за период</h3>
               <ul className={styles.inactiveList}>
                 {inactivePartners.map((p) => (
-                  <li key={p.user.id}>
-                    {p.org?.settings.companyName || p.user.displayName}
-                    <span className={styles.hint}> · {p.user.login}</span>
+                  <li key={p.orgId}>
+                    {p.name}
+                    {p.city ? <span className={styles.hint}> · {p.city}</span> : null}
                   </li>
                 ))}
               </ul>

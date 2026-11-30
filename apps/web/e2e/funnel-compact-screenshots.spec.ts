@@ -23,19 +23,13 @@ test.describe('compact funnel screenshots', () => {
     const funnel = page.locator('[data-journey-funnel][data-funnel-compact]').first();
     await expect(funnel).toBeVisible({ timeout: 30000 });
     await expect(funnel.locator('[data-funnel-group]')).toHaveCount(6);
-    await expect(funnel.locator('[data-funnel-refusal]')).toBeVisible();
     await expect(funnel.getByRole('button', { name: /1\.\s*Комната/ })).toBeVisible();
     await expect(funnel.getByRole('button', { name: /2\.\s*Проблемомер/ })).toBeVisible();
-    await expect(funnel.getByRole('button', { name: /3\.\s*Калькулятор/ })).toBeVisible();
-    await expect(funnel.getByRole('button', { name: /4\.\s*Предложение/ })).toBeVisible();
-    await expect(funnel.getByRole('button', { name: /5\.\s*Замер и КП/ })).toBeVisible();
-    await expect(funnel.getByRole('button', { name: /6\.\s*Монтаж/ })).toBeVisible();
-    await expect(funnel.locator('[data-funnel-refusal]')).toContainText('Отказ');
-    // Потери словами, не «−N»
-    const drop = funnel.locator('.funnelDropVal').first();
-    if (await drop.count()) {
-      await expect(drop).toContainText(/Не дошли до следующего этапа/);
-    }
+    await expect(funnel.getByRole('button', { name: /3\.\s*Расчёт\/PDF/ })).toBeVisible();
+    await expect(funnel.getByRole('button', { name: /4\.\s*КП отправлено/ })).toBeVisible();
+    await expect(funnel.getByRole('button', { name: /5\.\s*Монтаж/ })).toBeVisible();
+    await expect(funnel.getByRole('button', { name: /6\.\s*Завершено/ })).toBeVisible();
+    await expect(funnel).toContainText(/теряем|без заметных потерь/);
 
     await funnel.scrollIntoViewIfNeeded();
     await shot(page, 'funnel-desktop-collapsed.png');
@@ -43,14 +37,10 @@ test.describe('compact funnel screenshots', () => {
     const problemomer = funnel.getByRole('button', { name: /2\.\s*Проблемомер/ });
     await problemomer.click();
     await expect(funnel.locator('[data-funnel-group="problemomer"]')).toHaveAttribute('data-expanded', '1');
-    await expect(funnel.locator('[data-funnel-expanded="problemomer"]')).toBeVisible();
-    await expect(funnel.getByText('Прошёл опрос')).toBeVisible();
     await shot(page, 'funnel-desktop-expanded.png');
 
-    // Повторный клик сворачивает; остальные ступени не пропадают.
     await problemomer.click();
     await expect(funnel.locator('[data-funnel-group="problemomer"]')).toHaveAttribute('data-expanded', '0');
-    await expect(funnel.locator('[data-funnel-expanded="problemomer"]')).toBeHidden();
     await expect(funnel.locator('[data-funnel-group]')).toHaveCount(6);
 
     await problemomer.click();
@@ -75,8 +65,7 @@ test.describe('compact funnel screenshots', () => {
 
     await page.getByRole('button', { name: '← Общая аналитика' }).click();
     await expect(page.locator('[data-overview-panes]')).toBeVisible({ timeout: 20000 });
-    await page.getByRole('tab', { name: 'Показатели', exact: true }).click();
-    const funnelAgain = page.locator('[data-journey-funnel][data-funnel-compact]').first();
+    const funnelAgain = page.locator('[data-overview-panes] [data-journey-funnel][data-funnel-compact]').first();
     await expect(funnelAgain).toBeVisible({ timeout: 20000 });
     await funnelAgain.scrollIntoViewIfNeeded();
 

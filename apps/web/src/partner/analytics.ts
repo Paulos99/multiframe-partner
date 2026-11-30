@@ -9,6 +9,7 @@ import type {
 import { aggregateAnalyticsDashboard, isStaffRole, isStpManagerRole, networkAdminScope } from '../../../../packages/shared/partner';
 import type { PartnerComparisonRow, SummaryConclusion } from '../../../../packages/shared/periodSummary';
 import { buildStaffDrill, type DrillPeriod, type StaffDrillResult } from '../../../../packages/shared/staffDrill.js';
+import { scopeForSales } from '../../../../packages/shared/roomFunnel.js';
 import { getAnalyticsSessionId } from '../analytics/sessionId';
 import { cacheAnalyticsEvents, loadCachedAnalyticsEvents, rememberCalculation } from './offlineDb';
 import { isDemoModeEnabled } from './demoMode';
@@ -221,11 +222,16 @@ export function composeCabinetAnalytics(input: {
     usersById.set(user.id, { ...prev, ...user, role: (user.role || prev?.role || 'sales') as UserRole } as typeof prev & object);
   }
   const users = [...usersById.values()];
-  const rooms = resolveCompanyRooms(input.objects, orgId);
+  const roomsAll = resolveCompanyRooms(input.objects, orgId);
+  const salesScoped = session?.role === 'sales'
+    ? scopeForSales(session, { rooms: roomsAll, events: input.events, users })
+    : null;
+  const rooms = (salesScoped ? salesScoped.rooms : roomsAll) as typeof roomsAll;
+  const sourceEvents = (salesScoped ? salesScoped.events : input.events) as AnalyticsEvent[];
   const projects = input.projects?.length
     ? input.projects
     : ((db.projects || []) as unknown as Array<Record<string, unknown>>);
-  const directoryUsers = demo ? db.users : users;
+  const directoryUsers = (salesScoped ? salesScoped.users : demo ? db.users : users) as typeof users;
   const executorDirectory = directoryUsers
     .filter((user) => isStaffRole(user.role as UserRole))
     .map((user) => ({
@@ -235,7 +241,7 @@ export function composeCabinetAnalytics(input: {
       orgId: user.orgId,
       role: user.role,
     }));
-  const dash = aggregateAnalyticsDashboard(input.events, {
+  const dash = aggregateAnalyticsDashboard(sourceEvents, {
     source: 'local',
     from: input.from,
     to: input.to,
@@ -253,8 +259,8 @@ export function composeCabinetAnalytics(input: {
       role: session?.role || (input.mode === 'admin' ? 'admin' : 'owner'),
       orgId: session?.orgId || orgId,
     },
-    users,
-    events: input.events as unknown as Array<Record<string, unknown>>,
+    users: (salesScoped ? salesScoped.users : users) as typeof users,
+    events: sourceEvents as unknown as Array<Record<string, unknown>>,
     objects: rooms,
     projects,
     metric: input.metric || 'staff',
