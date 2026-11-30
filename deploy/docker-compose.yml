@@ -1,8 +1,10 @@
-# Запуск: ./deploy/release.sh vX.Y.Z   (или вручную: docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build)
+# Рабочий сервис владельца: ./deploy/release.sh vX.Y.Z скачивает образы метки и запускает их (без сборки).
+# Свой сервер: BUILD_LOCAL=1 ./deploy/release.sh vX.Y.Z — собирает здесь, в образ попадают VITE_* из deploy/.env.
 # Секреты берутся из deploy/.env (файл не в репозитории, права 600).
 name: multiframe-cabinet
 services:
   api:
+    image: ${API_IMAGE:-ghcr.io/paulos99/multiframe-partner-api}:${BUILD_ID:-local}
     build:
       context: ..
       dockerfile: deploy/Dockerfile.api
@@ -24,6 +26,7 @@ services:
     cap_drop:
       - ALL
   web:
+    image: ${WEB_IMAGE:-ghcr.io/paulos99/multiframe-partner-web}:${BUILD_ID:-local}
     build:
       context: ..
       dockerfile: deploy/Dockerfile.web
