@@ -41,19 +41,20 @@ import { isDemoModeEnabled } from './demoMode';
 import { calcModeLabel } from './calcModeLabel';
 import { JournalDownload } from './JournalDownload';
 import { spansMoreThanTwoMonths } from './periodSpan';
-import pill from '../ui/SlidingPill.module.css';
-import { useSlidingPill } from '../ui/useSlidingPill';
-import { useGrow, useStaggerIn } from '../ui/gsapMotion';
+import { AnimatedNumber, useGrow, useStaggerIn } from '../ui/gsapMotion';
+import { Segmented } from '../ui/Segmented';
 import { PeriodCalendar } from './PeriodCalendar';
 import { PhotoCases } from './photos/PhotoCases';
 import { usePartner } from './PartnerContext';
 import { StaffDrillDrawer } from './StaffDrillDrawer';
+import { previousRange } from '../../../../packages/shared/periodSummary';
 import { refusalStats } from '../../../../packages/shared/refusal.js';
 import { computeClientJourney } from '../../../../packages/shared/clientJourney';
 import { TrainingCompanyPage, TrainingTab, TrainingUserPage } from './TrainingAnalytics';
 import { ROLE_LABELS, normalizeRole } from '../../../../packages/shared/partner';
 import { JourneyFunnel } from './JourneyFunnel';
-import { AdminInsights, AdminTools, ManagerInsights, OwnerInsights } from './RoleInsights';
+import { AdminTools } from './RoleInsights';
+import { AnalyticsOverview } from './AnalyticsOverview';
 import { companyActivity, tileAreaBreakdown } from '../../../../packages/shared/roomFunnel.js';
 import type { TrainerRoute } from '../trainer/route';
 import { StaffPersonalAnalytics } from './StaffPersonalAnalytics';
@@ -263,7 +264,7 @@ function BreakdownList({
               <div className={styles.breakdownMeta}>
                 <span>{labelKey(item.key, kind)}</span>
                 <span>
-                  {item.count} · {item.share}%
+                  <AnimatedNumber value={item.count} /> · {item.share}%
                 </span>
               </div>
               <div className={styles.breakdownTrack}>
@@ -280,7 +281,7 @@ function BreakdownList({
   );
 }
 
-type AnalyticsTab = 'overview' | 'rating' | 'portrait' | 'companies' | 'team' | 'training' | 'photos' | 'objects';
+type AnalyticsTab = 'overview' | 'rating' | 'portrait' | 'companies' | 'team' | 'training' | 'photos' | 'objects' | 'refusals';
 
 /** Плавная смена заголовка раздела; без анимации при prefers-reduced-motion. */
 function AnimatedDashTitle({ title }: { title: string }) {
@@ -303,43 +304,13 @@ function AnimatedDashTitle({ title }: { title: string }) {
   );
 }
 
-/** Раздел аналитики: содержимое мягко проявляется при переключении вкладки. */
-function DashSection({ children }: { children: ReactNode }) {
+/** Раздел аналитики: содержимое мягко проявляется при входе и смене периода. */
+function DashSection({ children, motionKey }: { children: ReactNode; motionKey: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  useStaggerIn(ref, ':scope > :not([data-motion-own])', 'enter', { y: 12, stagger: 0.07, duration: 0.45 });
+  useStaggerIn(ref, ':scope > :not([data-motion-own])', motionKey, { y: 12, stagger: 0.07, duration: 0.45 });
   return (
     <div className={styles.dashSection} ref={ref}>
       {children}
-    </div>
-  );
-}
-
-/** Вкладки разделов: выбранную подсвечивает плавно переезжающая подложка. */
-function SectionTabs({
-  tabs,
-  section,
-  onOpen,
-}: {
-  tabs: ReadonlyArray<{ id: AnalyticsTab; label: string }>;
-  section: AnalyticsTab;
-  onOpen: (id: AnalyticsTab) => void;
-}) {
-  const { boxRef, pillRef } = useSlidingPill(section, tabs.map((t) => t.id).join(','));
-  return (
-    <div className={styles.tabs} role="tablist" aria-label="Разделы аналитики" ref={boxRef}>
-      <span ref={pillRef} className={`${pill.pill} ${styles.tabPill}`} aria-hidden="true" />
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          aria-selected={section === t.id}
-          className={section === t.id ? styles.tabActive : styles.tab}
-          onClick={() => onOpen(t.id)}
-        >
-          {t.label}
-        </button>
-      ))}
     </div>
   );
 }
@@ -381,6 +352,9 @@ export function AnalyticsDashboard({
   useEffect(() => {
     if (mode !== 'admin' && (section === 'companies' || section === 'rating')) setSection('overview');
   }, [mode, section]);
+  useEffect(() => {
+    if (user.role !== 'sales' && section === 'refusals') setSection('overview');
+  }, [user.role, section]);
 
   // Обучение видят владелец (свою компанию) и администратор (все компании); остальным вкладки нет.
   const canTraining = mode === 'admin' || normalizeRole(user.role) === 'owner';
@@ -408,17 +382,22 @@ export function AnalyticsDashboard({
   }, [route.page]);
   // Менеджер StP с доступом к сети видит рейтинг и карточку партнёра. Фото, журнал и обучение сети ему не открыты.
   const stpNetwork = mode === 'admin' && user.role === 'stp_manager';
-  const sectionTabs: Array<{ id: AnalyticsTab; label: string }> = [
-    { id: 'overview', label: 'Обзор' },
-    ...(mode === 'admin' ? [{ id: 'rating' as const, label: 'Рейтинг' }] : []),
-    { id: 'portrait', label: 'Комнаты' },
-    ...(mode === 'admin' ? [{ id: 'companies' as const, label: 'Компании' }] : []),
-    ...((user.role === 'sales' || stpNetwork) ? [] : [{ id: 'team' as const, label: mode === 'admin' ? 'Сотрудники сети' : 'Сотрудники' }]),
-    ...(canTraining && !stpNetwork ? [{ id: 'training' as const, label: 'Обучение' }] : []),
-    ...(mode === 'admin' && !stpNetwork ? [{ id: 'photos' as const, label: 'Фото отчёты' }] : []),
-    // «Журнал» только у админа StP; в «Аналитике команды» вкладку убрали.
-    ...(mode === 'admin' && !stpNetwork ? [{ id: 'objects' as const, label: 'Журнал' }] : []),
-  ];
+  const sectionTabs: Array<{ id: AnalyticsTab; label: string }> = user.role === 'sales'
+    ? [
+        { id: 'overview', label: 'Обзор' },
+        { id: 'portrait', label: 'Мои комнаты' },
+        { id: 'refusals', label: 'Отказы' },
+      ]
+    : [
+        { id: 'overview', label: 'Обзор' },
+        ...(mode === 'admin' ? [{ id: 'companies' as const, label: 'Компании' }] : []),
+        { id: 'portrait', label: 'Комнаты' },
+        ...(stpNetwork ? [] : [{ id: 'team' as const, label: mode === 'admin' ? 'Сотрудники сети' : 'Сотрудники' }]),
+        ...(canTraining && !stpNetwork ? [{ id: 'training' as const, label: 'Обучение' }] : []),
+        ...(mode === 'admin' && !stpNetwork ? [{ id: 'photos' as const, label: 'Фото отчёты' }] : []),
+        ...(mode === 'admin' && !stpNetwork ? [{ id: 'objects' as const, label: 'Журнал' }] : []),
+        ...(mode === 'admin' ? [{ id: 'rating' as const, label: 'Рейтинг' }] : []),
+      ];
   function openSection(id: AnalyticsTab) {
     if (id === 'photos') {
       if (route.page !== 'photos') goAnalytics({ ...OVERVIEW_LOCATION, page: 'photos' }, 'push');
@@ -433,7 +412,16 @@ export function AnalyticsDashboard({
     }
     setSection(id);
   }
-  const sectionTabBar = <SectionTabs tabs={sectionTabs} section={section} onOpen={openSection} />;
+  const sectionTabBar = (
+    <Segmented
+      label="Разделы аналитики"
+      mode="tab"
+      value={section}
+      items={sectionTabs}
+      onChange={(id) => openSection(id as AnalyticsTab)}
+    />
+  );
+  const paneKey = `${section}|${fromYmd}|${toYmd}|${focusOrg}`;
 
   const staffKey = api.partnerListStaff().map((member) => member.id).join('|');
   const filtersKey = analyticsFiltersKey({
@@ -450,7 +438,17 @@ export function AnalyticsDashboard({
   const minHeightRef = useRef(0);
   const [minHeightPx, setMinHeightPx] = useState(0);
   const prevSectionRef = useRef(section);
-  const pageTitle = user.role === 'sales' && section === 'overview' ? 'Моя аналитика' : analyticsSectionTitle(section, mode);
+  const pageTitle = section === 'overview'
+    ? user.role === 'sales'
+      ? 'Моя аналитика'
+      : mode === 'admin'
+        ? 'Аналитика сети'
+        : 'Аналитика компании'
+    : section === 'refusals'
+      ? 'Отказы'
+      : section === 'portrait' && user.role === 'sales'
+        ? 'Мои комнаты'
+        : analyticsSectionTitle(section, mode);
   const showPeriodFilters = section !== 'photos' && section !== 'training';
 
   useEffect(() => {
@@ -712,6 +710,36 @@ export function AnalyticsDashboard({
   const tilePanels = dash.kpi.panels;
   const tileArea = dash.kpi.areaM2;
   const prev: AnalyticsKpi | null = dash.kpiPrev;
+  const periodRange = rangeFromYmd(fromYmd, toYmd);
+  const prevWindow = previousRange(periodRange.from, periodRange.to);
+  const isoToYmd = (iso: string) => {
+    const date = new Date(iso);
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  };
+  const compareNote = prevWindow
+    ? `сравниваем с ${formatPeriodLabel(isoToYmd(prevWindow.from), isoToYmd(prevWindow.to))}`
+    : null;
+  const sourceText = dash.source === 'api'
+    ? 'Данные с сервера'
+    : isDemoModeEnabled() || user.orgId === 'org_demo' || user.orgId === 'org_demo_spb' || focusOrg === 'org_demo' || focusOrg === 'org_demo_spb'
+      ? 'Сохранённая история'
+      : 'Только этот браузер, сервер недоступен';
+  const ruNoun = (count: number, one: string, few: string, many: string) => {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+    return many;
+  };
+  const overviewSource = dash.source === 'api' ? 'Данные с сервера' : 'Сохранённая история';
+  const staffNoun = ruNoun(staffPeople.length, 'сотрудник', 'сотрудника', 'сотрудников');
+  const overviewLead = user.role === 'sales'
+    ? 'Только ваши клиенты · средняя по компании пунктиром'
+    : mode === 'admin'
+      ? `${overviewSource} · ${summaryOrgs.length} ${ruNoun(summaryOrgs.length, 'компания', 'компании', 'компаний')} · ${staffPeople.length} ${staffNoun}`
+      : `${overviewSource} · ${staffPeople.length} ${staffNoun}`;
 
 
   return (
@@ -729,12 +757,7 @@ export function AnalyticsDashboard({
           <AnimatedDashTitle title={pageTitle} />
           {showPeriodFilters ? (
             <p className={styles.lead}>
-              {dash.source === 'api'
-                ? 'Данные с сервера'
-                : user.orgId === 'org_demo' || user.orgId === 'org_demo_spb' || focusOrg === 'org_demo' || focusOrg === 'org_demo_spb'
-                  ? 'Сохранённая история'
-                  : 'Только этот браузер, сервер недоступен'}
-              {` · ${formatPeriodLabel(fromYmd, toYmd)}`}
+              {section === 'overview' ? overviewLead : `${sourceText} · ${formatPeriodLabel(fromYmd, toYmd)}`}
             </p>
           ) : null}
         </div>
@@ -744,6 +767,7 @@ export function AnalyticsDashboard({
             <PeriodCalendar
               fromYmd={fromYmd}
               toYmd={toYmd}
+              note={compareNote}
               onChange={(from, to) => setAnalyticsPeriod(from, to)}
               triggerClassName={styles.dashPeriodTrigger}
             />
@@ -757,7 +781,7 @@ export function AnalyticsDashboard({
         </p>
       ) : null}
 
-      {mode === 'admin' && showPeriodFilters && section !== 'rating' && partnersList.length ? (
+      {mode === 'admin' && showPeriodFilters && section !== 'rating' && (section !== 'overview' || focusOrg) && partnersList.length ? (
         <label className={styles.field}>
           Партнёр
           <select value={focusOrg} onChange={(e) => setAnalyticsFocusOrg(e.target.value)}>
@@ -837,7 +861,7 @@ export function AnalyticsDashboard({
       {sectionTabBar}
 
       {section === 'overview' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <div data-overview-panes data-overview-pane="metrics">
             {loading ? (
               <div className={styles.kpiRow} aria-busy="true">
@@ -845,77 +869,55 @@ export function AnalyticsDashboard({
                   <Skeleton key={index} kind="cards" count={1} label="Загрузка показателя" />
                 ))}
               </div>
-            ) : user.role === 'sales' ? (
-              <ManagerInsights
+            ) : (
+              <AnalyticsOverview
+                variant={user.role === 'sales' ? 'mine' : mode === 'admin' ? 'network' : 'company'}
                 rooms={(model?.objects || []) as never}
-                companyRooms={(model?.objects || []) as never}
                 events={(model?.events || []) as never}
+                people={staffPeople}
+                orgs={summaryOrgs}
                 userId={user.id}
-                from={rangeFromYmd(fromYmd, toYmd).from}
-                to={rangeFromYmd(fromYmd, toYmd).to}
-                kpi={{ ...dash.kpi, areaM2: tileArea, panels: tilePanels }}
-                kpiPrev={prev}
+                from={periodRange.from}
+                to={periodRange.to}
                 onOpenRoom={onOpenRoom}
+                onOpenPartner={(orgId) => {
+                  setAnalyticsFocusOrg(orgId);
+                  openSection('overview');
+                }}
                 onOpenLesson={onOpenLesson}
                 onDrill={(metric) =>
                   goAnalytics({ page: 'rating', metric, role: null, userId: null, period: null }, 'push')
                 }
-              />
-            ) : mode === 'admin' ? (
-              <>
-                <AdminInsights
-                  orgs={summaryOrgs}
-                  rooms={(model?.objects || []) as never}
-                  events={(model?.events || []) as never}
-                  people={staffPeople}
-                  from={rangeFromYmd(fromYmd, toYmd).from}
-                  to={rangeFromYmd(fromYmd, toYmd).to}
-                  onOpenPartner={(orgId) => {
-                    setAnalyticsFocusOrg(orgId);
-                    openSection('overview');
-                  }}
-                />
-                <AdminTools
-                  kpi={{ ...dash.kpi, areaM2: tileArea, panels: tilePanels }}
-                  kpiPrev={prev}
-                  rooms={(model?.objects || []) as never}
-                  from={rangeFromYmd(fromYmd, toYmd).from}
-                  to={rangeFromYmd(fromYmd, toYmd).to}
-                  onDrill={(metric) =>
-                    goAnalytics({ page: 'rating', metric, role: null, userId: null, period: null }, 'push')
-                  }
-                />
-              </>
-            ) : (
-              <OwnerInsights
-                rooms={(model?.objects || []) as never}
-                events={(model?.events || []) as never}
-                people={staffPeople}
-                from={rangeFromYmd(fromYmd, toYmd).from}
-                to={rangeFromYmd(fromYmd, toYmd).to}
-                kpi={{ ...dash.kpi, areaM2: tileArea, panels: tilePanels }}
-                kpiPrev={prev ? { ...prev, areaM2: prev.areaM2, panels: prev.panels } : null}
-                onOpenRoom={onOpenRoom}
-                onOpenLesson={onOpenLesson}
-                onDrill={(metric) =>
-                  goAnalytics({ page: 'rating', metric, role: null, userId: null, period: null }, 'push')
+                extra={
+                  <>
+                    <AdminTools
+                      kpi={{ ...dash.kpi, areaM2: tileArea, panels: tilePanels }}
+                      kpiPrev={prev}
+                      rooms={(model?.objects || []) as never}
+                      from={periodRange.from}
+                      to={periodRange.to}
+                      onDrill={(metric) =>
+                        goAnalytics({ page: 'rating', metric, role: null, userId: null, period: null }, 'push')
+                      }
+                    />
+                    {periodSummary && user.role !== 'sales' ? (
+                      <PeriodSummaryBlock
+                        view={periodSummary}
+                        periodLabel={formatPeriodLabel(fromYmd, toYmd)}
+                        mode={mode}
+                        onOpenPartners={mode === 'admin' ? () => openSection('companies') : undefined}
+                      />
+                    ) : null}
+                  </>
                 }
               />
             )}
           </div>
-          {!loading && periodSummary && user.role !== 'sales' ? (
-            <PeriodSummaryBlock
-              view={periodSummary}
-              periodLabel={formatPeriodLabel(fromYmd, toYmd)}
-              mode={mode}
-              onOpenPartners={mode === 'admin' ? () => openSection('companies') : undefined}
-            />
-          ) : null}
         </DashSection>
       ) : null}
 
       {section === 'portrait' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <div className={styles.breakdownGrid}>
             <BreakdownList title="Тип комнаты" items={dash.breakdowns.roomType} kind="room" />
             <BreakdownList title="Тип дома" items={dash.breakdowns.houseType} kind="house" />
@@ -952,8 +954,14 @@ export function AnalyticsDashboard({
         </DashSection>
       ) : null}
 
+      {section === 'refusals' ? (
+        <DashSection motionKey={paneKey}>
+          <BreakdownList title={`Отказы клиентов: ${refusals.total}`} items={refusals.items} kind="raw" />
+        </DashSection>
+      ) : null}
+
       {section === 'rating' && mode === 'admin' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <PartnerRating
             from={rangeFromYmd(fromYmd, toYmd).from}
             to={rangeFromYmd(fromYmd, toYmd).to}
@@ -966,7 +974,7 @@ export function AnalyticsDashboard({
       ) : null}
 
       {section === 'companies' && mode === 'admin' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <h3 className={styles.dashSub}>Сравнение партнёров</h3>
           <p className={styles.hint}>
             {formatPeriodLabel(fromYmd, toYmd)} · стрелки — к прошлому периоду той же длины. «До КП» — доля комнат периода,
@@ -987,7 +995,7 @@ export function AnalyticsDashboard({
                   <th>Компания</th>
                   <th>Город</th>
                   <th>Входы</th>
-                  <th>PM</th>
+                  <th>Пробл.</th>
                   <th>Кальк.</th>
                   <th>PDF</th>
                   <th>Шаринг</th>
@@ -1002,7 +1010,7 @@ export function AnalyticsDashboard({
                     <td data-label="Компания">{p.companyName}</td>
                     <td data-label="Город">{p.city || '—'}</td>
                     <td data-label="Входы">{p.logins}</td>
-                    <td data-label="PM">{p.problemomer}</td>
+                    <td data-label="Пробл.">{p.problemomer}</td>
                     <td data-label="Кальк.">{p.calculator}</td>
                     <td data-label="PDF">{p.pdf}</td>
                     <td data-label="Шаринг">{p.shares}</td>
@@ -1033,7 +1041,7 @@ export function AnalyticsDashboard({
       ) : null}
 
       {section === 'team' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           {focusStaffId ? (
             (() => {
               const person = staffPeople.find((row) => row.id === focusStaffId);
@@ -1109,7 +1117,7 @@ export function AnalyticsDashboard({
 
       {section === 'photos' && mode === 'admin' ? (
         <div className={styles.dashPane} data-analytics-pane="photos">
-          <DashSection>
+            <DashSection motionKey={paneKey}>
             <PhotoCases embedded />
           </DashSection>
         </div>
@@ -1117,7 +1125,7 @@ export function AnalyticsDashboard({
 
       {section === 'objects' ? (
         <div className={styles.dashPane} data-analytics-pane="objects">
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <JournalDownload
             mode={mode}
             fromYmd={fromYmd}

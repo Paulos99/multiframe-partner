@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAnalyticsDetails } from './analytics-details';
 
 const HISTORY_RESET = 'mf_partner_history_reset_v2';
 const VERSION = 'mf_partner_demo_analytics_version';
@@ -130,6 +131,7 @@ test('схема до заморозки: владелец видит роли, 
   expect(await page.evaluate((key) => localStorage.getItem(key), ANALYTICS)).toBe(migrated);
 
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   let settled = '';
   await expect.poll(async () => {
@@ -259,6 +261,7 @@ test('короткий архив остаётся в хранилище, а м�
   expect(await page.evaluate((key) => localStorage.getItem(key), ANALYTICS)).toBe(migrated.raw);
 
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   let settled = '';
   await expect.poll(async () => {
@@ -365,6 +368,7 @@ test('менеджер из старой истории видит топ про
   await page.goto('/');
   await expect(page.getByRole('complementary', { name: 'Разделы кабинета' })).toBeVisible();
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   await page.getByRole('button', { name: /Посчитано м²/ }).first().click();
   const drill = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(drill.getByText('Моя команда')).toBeVisible();
@@ -457,6 +461,7 @@ test('сервер: реальные события с чужими id попа�
 
   await enter('ui.owner');
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   await expect.poll(async () => tileNumber(await tile.innerText())).toBe(31);
   await tile.click();
@@ -499,6 +504,7 @@ test('сервер: реальные события с чужими id попа�
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
   await enter('ui.sales');
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   await page.getByRole('button', { name: /Посчитано м²/ }).first().click();
   const team = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(team.getByText('Моя команда')).toBeVisible();
@@ -631,6 +637,7 @@ test('накопленное хранилище: старые id, без всп�
   await page.goto('/');
   await expect(page.getByRole('complementary', { name: 'Разделы кабинета' })).toBeVisible();
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   await expect(tile).toBeVisible();
   const firstTile = await tile.innerText();
@@ -679,7 +686,11 @@ test('накопленное хранилище: старые id, без всп�
   await page.reload();
   await expect(page.getByRole('complementary', { name: 'Разделы кабинета' })).toBeVisible();
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  await expect(page.getByRole('group', { name: 'Период аналитики' }).getByRole('button')).toHaveText(saved);
+  // В кнопке периода две строки (период и «сравниваем с …»): сравниваем текст без учёта переносов.
+  const norm = (text: string) => text.replace(/\s+/g, ' ').trim();
+  await expect
+    .poll(async () => norm(await page.getByRole('group', { name: 'Период аналитики' }).getByRole('button').innerText()))
+    .toBe(norm(saved));
 });
 
 test('вход владельца через интерфейс: монтажники и топ проектов с доски', async ({ page }) => {
@@ -701,6 +712,7 @@ test('вход владельца через интерфейс: монтажн�
   await signIn('partner1', 'demo1234');
 
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   await page.getByRole('button', { name: /Панели/ }).first().click();
   const panels = page.getByRole('region', { name: 'Панели' });
   await panels.getByRole('tab', { name: 'Монтажники' }).click();

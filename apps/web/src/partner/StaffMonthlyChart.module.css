@@ -23,38 +23,6 @@
   color: var(--cab-ink);
 }
 
-.metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.metric,
-.metricActive {
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--cab-border);
-  background: var(--cab-subtle);
-  color: var(--cab-ink-soft, #2a3a32);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.metricActive {
-  border-color: color-mix(in srgb, var(--cab-accent) 55%, var(--cab-border));
-  background: color-mix(in srgb, var(--cab-accent) 16%, var(--cab-card));
-  color: var(--cab-accent-text, #146246);
-}
-
-.metric:focus-visible,
-.metricActive:focus-visible {
-  outline: 2px solid var(--cab-accent);
-  outline-offset: 2px;
-}
-
 .chartBox {
   position: relative;
   width: 100%;
@@ -91,6 +59,8 @@
 }
 
 .area {
+  fill: var(--cab-accent);
+  opacity: 0.12;
   animation: fade-in 0.5s ease both;
 }
 
@@ -158,7 +128,7 @@
     opacity: 0;
   }
   to {
-    opacity: 1;
+    opacity: 0.12;
   }
 }
 
@@ -167,11 +137,6 @@
     padding: 12px;
   }
 
-  .metric,
-  .metricActive {
-    padding: 6px 10px;
-    font-size: 0.78rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

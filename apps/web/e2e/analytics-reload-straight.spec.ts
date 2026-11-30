@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAnalyticsDetails } from './analytics-details';
 
 const HISTORY_RESET = 'mf_partner_history_reset_v2';
 const ANALYTICS = 'mf_partner_analytics_v1';
@@ -169,6 +170,7 @@ test('сессия уже активна: reload, сразу Аналитика,
   await expect(page.locator('[data-room-id]')).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   await expect(page.getByText(/Сохранённая история/)).toBeVisible();
   const panelsTile = page.getByRole('button', { name: /^Панели/ }).first();
   const areaTile = page.getByRole('button', { name: /Посчитано м²/ }).first();

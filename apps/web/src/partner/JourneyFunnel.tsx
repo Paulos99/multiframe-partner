@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { JourneyStep } from '../../../../packages/shared/clientJourney';
 import { groupJourneySteps } from '../../../../packages/shared/clientJourney';
-import { useGrow, useStaggerIn } from '../ui/gsapMotion';
+import { AnimatedNumber, useGrow, useStaggerIn } from '../ui/gsapMotion';
 import styles from './partner.module.css';
 
 const DEFAULT_HINT =
@@ -48,7 +48,7 @@ const NestedStep = memo(function NestedStep({
       <div className={styles.funnelNestedHead}>
         <span className={styles.funnelNestedLabel}>{step.label}</span>
         <span className={styles.funnelNestedNums}>
-          <strong className={styles.funnelCountStrong}>{formatCount(step.count)}</strong>
+          <strong className={styles.funnelCountStrong}>{step.count == null ? formatCount(step.count) : <AnimatedNumber value={step.count} />}</strong>
           {pct ? <span className={styles.funnelPctTiny}>{pct}</span> : null}
         </span>
       </div>
@@ -112,7 +112,7 @@ const FunnelStage = memo(function FunnelStage({
           {label}
         </span>
         <span className={styles.funnelStageNums}>
-          <strong className={styles.funnelCountStrong}>{formatCount(count)}</strong>
+          <strong className={styles.funnelCountStrong}>{count == null ? formatCount(count) : <AnimatedNumber value={count} />}</strong>
         </span>
       </span>
       {conv ? <span className={styles.funnelConv}>{conv}</span> : null}

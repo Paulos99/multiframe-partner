@@ -85,21 +85,49 @@ export function usePeriodSummary(input: {
   return local;
 }
 
-function ConclusionList({ items, kind }: { items: SummaryConclusion[]; kind: string }) {
+function ConclusionItem({ item }: { item: SummaryConclusion }) {
   return (
-    <ol className={styles.summaryList} data-summary-list={kind}>
-      {items.map((c) => (
-        <li key={c.id} className={styles.summaryItem} data-conclusion={c.id} data-tone={c.tone}>
-          <span className={styles.summaryTone} data-tone={c.tone}>
-            {TONE_LABEL[c.tone]}
-          </span>
-          <p className={styles.summaryText}>{c.text}</p>
-          <p className={styles.summaryAction}>
-            <strong>Что сделать:</strong> {c.action}
-          </p>
-        </li>
-      ))}
-    </ol>
+    <li className={styles.summaryItem} data-conclusion={item.id} data-tone={item.tone}>
+      <span className={styles.summaryTone} data-tone={item.tone}>
+        {TONE_LABEL[item.tone]}
+      </span>
+      <p className={styles.summaryText}>{item.text}</p>
+      <p className={styles.summaryAction}>
+        <strong>Что сделать:</strong> {item.action}
+      </p>
+    </li>
+  );
+}
+
+/** Первые три вывода на виду, остальные под «Показать ещё». Текст всех пунктов остаётся в странице. */
+function ConclusionList({ items, kind }: { items: SummaryConclusion[]; kind: string }) {
+  const [open, setOpen] = useState(false);
+  const head = items.slice(0, 3);
+  const rest = items.slice(3);
+  return (
+    <div data-summary-list={kind}>
+      <ol className={styles.summaryList}>
+        {head.map((item) => (
+          <ConclusionItem key={item.id} item={item} />
+        ))}
+      </ol>
+      {rest.length ? (
+        <div className={styles.fold} data-open={open ? '1' : '0'}>
+          <div className={styles.foldInner}>
+            <ol className={styles.summaryList}>
+              {rest.map((item) => (
+                <ConclusionItem key={item.id} item={item} />
+              ))}
+            </ol>
+          </div>
+        </div>
+      ) : null}
+      {rest.length ? (
+        <button type="button" className={styles.moreBtn} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          {open ? 'Свернуть' : 'Показать ещё'}
+        </button>
+      ) : null}
+    </div>
   );
 }
 

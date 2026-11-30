@@ -3,6 +3,8 @@ import { formatRub } from '../../../../packages/shared/periodSummary.js';
 import { sortPartnerRows, type PartnerRatingCall, type PartnerRatingRow, type PartnerRatingSortKey } from '../../../../packages/shared/partnerRating.js';
 import { Skeleton } from './Skeleton';
 import { loadPartnerRating, type PartnerRating } from './partnerRating';
+import { AnimatedNumber } from '../ui/gsapMotion';
+import { Segmented } from '../ui/Segmented';
 import styles from './PartnerRating.module.css';
 
 const SORTS: Array<{ key: PartnerRatingSortKey; label: string }> = [
@@ -37,12 +39,14 @@ function barWidth(value: number | null, max: number): string {
 
 function Metric({
   label,
-  value,
+  amount,
+  format,
   note,
   width,
 }: {
   label: string;
-  value: string;
+  amount: number | null;
+  format: (n: number) => string;
   note: string;
   width: string;
 }) {
@@ -50,7 +54,9 @@ function Metric({
     <div className={styles.metric}>
       <div className={styles.metricTop}>
         <span className={styles.metricLabel}>{label}</span>
-        <span className={styles.metricValue}>{value}</span>
+        <span className={styles.metricValue}>
+          {amount == null ? '—' : <AnimatedNumber value={amount} format={format} />}
+        </span>
       </div>
       <span className={styles.metricNote}>{note}</span>
       <div className={styles.track} aria-hidden="true">
@@ -87,17 +93,19 @@ function CompanyRow({
         </span>
       </span>
       <span className={styles.metrics}>
-        <Metric label="м²" value={formatArea(row.areaM2)} note="договоры и закрытые" width={barWidth(row.areaM2, maxArea)} />
-        <Metric label="Сумма" value={formatRub(row.sumRub)} note="за период" width={barWidth(row.sumRub, maxSum)} />
+        <Metric label="м²" amount={row.areaM2} format={formatArea} note="договоры и закрытые" width={barWidth(row.areaM2, maxArea)} />
+        <Metric label="Сумма" amount={row.sumRub} format={formatRub} note="за период" width={barWidth(row.sumRub, maxSum)} />
         <Metric
           label="Конверсия"
-          value={formatPct(row.conversionPct)}
+          amount={row.conversionPct}
+          format={formatPct}
           note={row.measured ? `${row.contracts} из ${row.measured}` : 'нет замеров'}
           width={barWidth(row.conversionPct, 100)}
         />
         <Metric
           label="Обучение"
-          value={formatPct(row.trainedPct)}
+          amount={row.trainedPct}
+          format={(n) => formatPct(n)}
           note={row.staffTotal != null ? `${row.passed ?? 0} из ${row.staffTotal}` : 'нет данных'}
           width={barWidth(row.trainedPct, 100)}
         />
@@ -184,7 +192,7 @@ export function PartnerRating({
     return (
       <div className={styles.errorBox} role="alert">
         <p>{error}</p>
-        <button type="button" className={styles.sortBtn} onClick={() => setAttempt((value) => value + 1)}>
+        <button type="button" className={styles.retry} onClick={() => setAttempt((value) => value + 1)}>
           Повторить
         </button>
       </div>
@@ -215,24 +223,17 @@ export function PartnerRating({
         )}
       </section>
 
-      <div className={styles.sort} role="group" aria-label="Сортировка рейтинга">
-        {SORTS.map((item) => {
-          const active = sortKey === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              className={active ? styles.sortBtnActive : styles.sortBtn}
-              aria-pressed={active}
-              data-sort={item.key}
-              onClick={() => chooseSort(item.key)}
-            >
-              {item.label}
-              {active ? (sortDir === 'asc' ? ' ↑' : ' ↓') : ''}
-            </button>
-          );
-        })}
-      </div>
+      <Segmented
+        label="Сортировка рейтинга"
+        mode="toggle"
+        value={sortKey}
+        items={SORTS.map((item) => ({
+          id: item.key,
+          mark: item.key,
+          label: item.key === sortKey ? `${item.label}${sortDir === 'asc' ? ' ↑' : ' ↓'}` : item.label,
+        }))}
+        onChange={(id) => chooseSort(id as PartnerRatingSortKey)}
+      />
 
       {sorted.length ? (
         <div className={styles.list}>

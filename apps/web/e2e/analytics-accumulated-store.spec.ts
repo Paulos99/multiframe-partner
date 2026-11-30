@@ -5,6 +5,7 @@ import {
   buildLocalDemoOrgs,
   buildLocalDemoUsers,
 } from '../src/partner/demoSeed';
+import { openAnalyticsDetails } from './analytics-details';
 
 const HISTORY_RESET = 'mf_partner_history_reset_v2';
 const ANALYTICS = 'mf_partner_analytics_v1';
@@ -84,6 +85,7 @@ test('накопленное хранилище: сессия, v5 и истор�
   await expect(page.locator('[data-room-id]')).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   await expect(page.getByText(/Сохранённая история/)).toBeVisible();
   const panelsTile = page.getByRole('button', { name: /^Панели/ }).first();
   const areaTile = page.getByRole('button', { name: /Посчитано м²/ }).first();
