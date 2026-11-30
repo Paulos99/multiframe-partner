@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildLocalDemoObjects, buildLocalDemoOrgs, DEMO_KP_ANSWERS } from '../demoSeed';
-import { buildKpModel, kpShareToken, kpStamp } from './kpModel';
+import { buildKpModel, kpModelFromOffer, kpShareToken, kpStamp } from './kpModel';
 import { buildKpHtml } from './kpHtml';
 import { encodeRoomAnswers, sessionFromShareToken } from '../../state/shareLink';
 import { deriveSimulation } from '../../state/simulation';
@@ -90,6 +90,34 @@ describe('Коммерческое предложение', () => {
     expect(kpStamp([...rooms].reverse())).toBe(before);
     const demoDoc = rooms.flatMap((r) => r.documents || []).find((d) => d.kind === 'offer');
     expect(demoDoc?.stamp).toBe(before);
+  });
+
+  it('страница клиента считает эффект и сумму так же, как коммерческое предложение', () => {
+    const snapshot = {
+      number: model.number,
+      dateLabel: model.dateLabel,
+      clientName: model.clientName,
+      address: model.address,
+      companyName: model.companyName,
+      manager: model.manager,
+      rooms: model.rooms.map((room, index) => ({
+        id: `r${index + 1}`,
+        title: room.title,
+        areaM2: room.areaM2,
+        panels: room.panels,
+        dowels: room.dowels,
+        installCost: room.installCost,
+        subtotal: room.subtotal,
+        answers: { ...(model.effectAnswers || {}) },
+      })),
+      prices: model.prices,
+      totals: model.totals,
+    };
+    const fromOffer = kpModelFromOffer(snapshot);
+    expect(fromOffer.totals).toEqual(model.totals);
+    expect(fromOffer.effect).toEqual(model.effect);
+    expect(JSON.stringify(fromOffer)).not.toMatch(/дБ/);
+    expect(fromOffer.rooms.map((room) => room.title)).toEqual(model.rooms.map((room) => room.title));
   });
 
   it('разное перекрытие в комнатах — пометка под эффектом', () => {

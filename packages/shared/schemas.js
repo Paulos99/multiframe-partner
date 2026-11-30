@@ -1,3 +1,5 @@
+import { OFFER_COMMENT_MAX } from './offerLink.js';
+
 /**
  * Схемы проверки критичных запросов API (вход, пользователи, проекты, комнаты, материалы).
  *
@@ -333,6 +335,27 @@ export function createSchemas(z) {
     return { ...raw, roles: parsed.roles, section };
   });
 
+  /** POST /public/offers/<токен>: согласие или короткий вопрос клиента. */
+  const offerDecision = body().transform((raw, ctx) => {
+    const decision = raw.decision === 'accepted' || raw.decision === 'question' ? raw.decision : '';
+    if (!decision) {
+      issue(ctx, 'Выберите «Согласен» или «Есть вопрос»');
+      return z.NEVER;
+    }
+    const comment = String(raw.comment ?? '')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .trim();
+    if (comment.length > OFFER_COMMENT_MAX) {
+      issue(ctx, 'Комментарий слишком длинный');
+      return z.NEVER;
+    }
+    if (decision === 'question' && comment.length < 2) {
+      issue(ctx, 'Напишите вопрос');
+      return z.NEVER;
+    }
+    return { decision, comment: decision === 'accepted' ? '' : comment };
+  });
+
   return {
     loginRequest,
     partnerCreate,
@@ -352,6 +375,7 @@ export function createSchemas(z) {
     materialMultipartRef,
     materialMultipartParts,
     materialAccess,
+    offerDecision,
   };
 }
 

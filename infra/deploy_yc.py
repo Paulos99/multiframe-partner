@@ -70,6 +70,8 @@ GATEWAY_PATHS = (
     "/calendar/{visitId}",
     "/objects/{objectId}/share",
     "/public/rooms/{token}",
+    "/projects/{projectId}/offer",
+    "/public/offers/{token}",
     "/objects/{objectId}/photos",
     "/objects/{objectId}/photos/{photoId}",
     "/objects/{objectId}/notes",

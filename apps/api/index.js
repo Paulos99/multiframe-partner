@@ -46,6 +46,7 @@ import {
   saveStoredDocument,
 } from './platformStore.js';
 import { handleRoomShare } from './roomShare.js';
+import { handleOfferShare } from './offerShare.js';
 import {
   decideRegistration,
   newRegistration,
@@ -1671,6 +1672,20 @@ async function handleRequest(event = {}) {
       pushActivity,
     });
     if (roomShareResponse) return roomShareResponse;
+
+    const offerShareResponse = await handleOfferShare({
+      path,
+      method,
+      requireAuth: () => requireAuth(event),
+      loadPlatform,
+      json,
+      getBody: () => getBody(event),
+      savePlatform,
+      objectVisibleTo,
+      pushActivity,
+      clientIp: clientIp(event) || 'unknown',
+    });
+    if (offerShareResponse) return offerShareResponse;
 
     const trainingResponse = await handleTraining({
       path,

@@ -1,0 +1,68 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--cab-border, #e4e7eb);
+  border-radius: 16px;
+  background: var(--cab-card, #fff);
+  min-width: 0;
+}
+
+.panel h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.lead,
+.hint,
+.status {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cab-muted, #4e5d56);
+}
+
+.status {
+  color: inherit;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--cab-border, #e4e7eb);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.error {
+  margin: 0;
+  color: var(--cab-danger, #b42318);
+}
+
+.panel :focus-visible {
+  outline: 2px solid var(--cab-accent, var(--accent-color, #01644f));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
