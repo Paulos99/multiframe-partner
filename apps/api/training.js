@@ -45,6 +45,12 @@ function docSpec(orgId) {
   };
 }
 
+/** Документ обучения компании. Нет файла — пустой журнал, демо-записи подмешиваются при чтении. */
+export async function readTrainingDocument(orgId) {
+  if (!ORG_ID_RE.test(String(orgId || ''))) return emptyTrainingDoc();
+  return loadStoredDocument(docSpec(orgId));
+}
+
 export async function handleTraining({ path, method, requireAuth, getQuery, json, getBody, normalizeRole, now = () => Date.now() }) {
   const m = /\/training\/(sync|me|org|companies|user)(?:\/([^/]+))?$/.exec(path);
   if (!m) return null;

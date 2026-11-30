@@ -143,6 +143,23 @@ export function companyTrainingSummary({ org, staff, doc, nowMs }) {
   return { id: org.id, name: orgName(org), city: org.settings?.city || '', summary: summarizeCompanyTraining(summaries, nowMs) };
 }
 
+/**
+ * Сколько сотрудников прошло обучение или тренажёр.
+ * Прошёл — есть хотя бы один подход тренажёра или открытый материал.
+ * Демо-компании получают свои показательные записи через trainingRecordsFor.
+ */
+export function trainingProgress(staff, doc, nowMs = Date.now()) {
+  let passed = 0;
+  let last = null;
+  for (const user of staff || []) {
+    const records = trainingRecordsFor(doc || emptyTrainingDoc(), user, nowMs);
+    const summary = summarizeUserTraining(records.attempts, records.materials);
+    if (summary.sets > 0 || summary.materialsOpened > 0) passed += 1;
+    if (summary.lastActivityAt && (!last || summary.lastActivityAt > last)) last = summary.lastActivityAt;
+  }
+  return { staffTotal: (staff || []).length, passed, lastActivityAt: last };
+}
+
 export function viewTrainingUser({ user, role, org, doc, nowMs }) {
   const r = userSummary(doc, user, nowMs);
   return {

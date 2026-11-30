@@ -139,6 +139,26 @@ test('материалы: размер файла, ключ и части', () =
   assert.deepEqual(pass(schemas.materialMultipartParts, { partNumbers: ['1', 2, 2] }).partNumbers, [1, 2]);
 });
 
+test('портфолио: скрытие и обложка, пустой запрос отклонён', () => {
+  assert.deepEqual(pass(schemas.portfolioPatch, { hidden: false, coverPhotoId: null }), { hidden: false, coverPhotoId: null });
+  assert.equal(pass(schemas.portfolioPatch, { coverPhotoId: 'ph_abc' }).coverPhotoId, 'ph_abc');
+  assert.equal(fail(schemas.portfolioPatch, {}).message, 'Нечего сохранять');
+  assert.equal(fail(schemas.portfolioPatch, { hidden: 'да' }).message, 'Укажите, скрыть комнату или показать');
+  assert.equal(fail(schemas.portfolioPatch, { coverPhotoId: 'кадр' }).message, 'Некорректная обложка');
+  assert.equal(fail(schemas.portfolioPatch, null).message, 'Некорректный запрос');
+});
+
+test('согласие на КП: нужен выбор, вопрос не короче двух знаков, длинный комментарий не проходит', () => {
+  assert.equal(pass(schemas.offerDecision, { decision: 'accepted', comment: 'не сохранится' }).comment, '');
+  assert.equal(pass(schemas.offerDecision, { decision: 'question', comment: '  Когда монтаж?  ' }).comment, 'Когда монтаж?');
+  assert.equal(fail(schemas.offerDecision, { decision: 'later' }).message, 'Выберите «Согласен» или «Есть вопрос»');
+  assert.equal(fail(schemas.offerDecision, { decision: 'question', comment: ' ? ' }).message, 'Напишите вопрос');
+  assert.equal(
+    fail(schemas.offerDecision, { decision: 'question', comment: 'а'.repeat(401) }).message,
+    'Комментарий слишком длинный',
+  );
+});
+
 test('parseBody бросает ошибку со статусом и русским текстом', () => {
   assert.throws(
     () => parseBody(schemas.materialMultipartStart, { size: MATERIAL_DIRECT_MAX_BYTES + 1 }),

@@ -12,6 +12,7 @@ import {
   lastSyncLine,
   newClientId,
   orderQueue,
+  fieldConnectionNotice,
   pendingSummary,
   photoQueueBlock,
   plural,
@@ -76,6 +77,20 @@ test('склонения', () => {
   assert.equal(plural(11, 'объект', 'объекта', 'объектов'), 'объектов');
   assert.equal(plural(22, 'объект', 'объекта', 'объектов'), 'объекта');
   assert.equal(pendingSummary({ rooms: 1, projects: 0, notes: 2, photos: 3, documents: 0 }), '3 фото, 1 комната, 2 заметки');
+});
+
+test('плашка связи: нет сети — сохраним позже, после отправки — всё отправлено', () => {
+  const offline = fieldConnectionNotice({ online: false, pending: 0, justSent: false });
+  assert.equal(offline?.text, 'Нет связи — сохраним и отправим позже');
+  assert.equal(offline?.count, 0);
+  const waiting = fieldConnectionNotice({ online: false, pending: 3, justSent: false });
+  assert.equal(waiting?.text, 'Нет связи — сохраним и отправим позже');
+  assert.equal(waiting?.count, 3);
+  assert.equal(fieldConnectionNotice({ online: true, pending: 2, justSent: false }), null);
+  const sent = fieldConnectionNotice({ online: true, pending: 0, justSent: true });
+  assert.equal(sent?.text, 'Всё отправлено');
+  assert.equal(sent?.count, 0);
+  assert.equal(fieldConnectionNotice({ online: true, pending: 1, justSent: true }), null);
 });
 
 test('индикатор: «Нет связи», «Ждёт отправки», «Всё отправлено»', () => {

@@ -21,12 +21,14 @@ import { isAwaitingJoin } from './partner/staffJoin';
 import { ActivationScreen } from './partner/ActivationScreen';
 import { ACTIVATED_MESSAGE, activationTokenFromSearch } from './partner/activation';
 import { CabinetScreen } from './partner/CabinetScreen';
-import { SyncStatus } from './partner/SyncStatus';
+import { FieldConnectionBanner, SyncStatus } from './partner/SyncStatus';
 import { applyStoredTheme } from './app-shell/theme';
 import styles from './partner/partner.module.css';
 import { ChevronLeftIcon, MoreIcon } from './icons';
 import { SharedRoomPage } from './screens/Shared/SharedRoomPage';
+import { ClientOfferPage } from './screens/Shared/ClientOfferPage';
 import { isClientLinkHash, parseClientLinkHash } from './partner/clientLink';
+import { isOfferLinkHash, parseOfferLinkHash } from './partner/offerLink';
 
 type Route = 'cabinet' | 'problemomer' | 'calculator';
 
@@ -368,6 +370,9 @@ function PartnerShell() {
       {route === 'calculator' ? (
         <div className={styles.toolHost}>
           {chrome}
+          <div className={styles.toolNotice}>
+            <FieldConnectionBanner />
+          </div>
           <div className={styles.toolBody}>
             {calcSrc ? (
               <iframe
@@ -389,6 +394,9 @@ function PartnerShell() {
       ) : (
         <div className={styles.toolHost}>
           {chrome}
+          <div className={styles.toolNotice}>
+            <FieldConnectionBanner />
+          </div>
           <div className={styles.toolBody}>
             <div className={styles.toolFill}>
               <SmoothScroll>
@@ -413,20 +421,22 @@ function PartnerShell() {
   );
 }
 
-function useClientLinkToken(): { open: boolean; token: string | null } {
+function useHashToken(openHash: (hash: string) => boolean, parse: (hash: string) => string | null): { open: boolean; token: string | null } {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
     const onHash = () => setHash(window.location.hash);
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  return { open: isClientLinkHash(hash), token: parseClientLinkHash(hash) };
+  return { open: openHash(hash), token: parse(hash) };
 }
 
 export default function App() {
-  const clientLink = useClientLinkToken();
-  // Страница клиента живёт отдельно от кабинета: без входа, без данных компании.
+  const clientLink = useHashToken(isClientLinkHash, parseClientLinkHash);
+  const offerLink = useHashToken(isOfferLinkHash, parseOfferLinkHash);
+  // Страницы клиента живут отдельно от кабинета: без входа и без внутренних данных.
   if (clientLink.open) return <SharedRoomPage token={clientLink.token} />;
+  if (offerLink.open) return <ClientOfferPage token={offerLink.token} />;
   return (
     <PartnerProvider>
       <PartnerShell />

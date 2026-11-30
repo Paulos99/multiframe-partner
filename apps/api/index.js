@@ -46,6 +46,7 @@ import {
   saveStoredDocument,
 } from './platformStore.js';
 import { handleRoomShare } from './roomShare.js';
+import { handleOfferShare } from './offerShare.js';
 import {
   decideRegistration,
   newRegistration,
@@ -77,6 +78,7 @@ import {
 } from './staffJoin.js';
 import { handleTraining } from './training.js';
 import { handleRoomPhotos, photoCountsForObject, removePhotoFiles, clientReport } from './roomPhotos.js';
+import { handlePortfolio } from './portfolio.js';
 import { handleCalendar } from './calendar.js';
 import { handleFeedback } from './feedback.js';
 import { applyObjectProjectFields, ensureProjectForNewObject, handleProjects } from './projects.js';
@@ -85,9 +87,11 @@ import { parseBody, schemas } from './validation.js';
 import { buildStaffDrill } from '../../packages/shared/staffDrill.js';
 import { buildPartnerComparison, buildPeriodSummary } from '../../packages/shared/periodSummary.js';
 import { scopeForSales } from '../../packages/shared/roomFunnel.js';
+import { buildPartnerRatingForPlatform } from './partnerRating.js';
 import { groupOrphanRooms } from '../../packages/shared/groupProjects.js';
 import { estimateForRole } from '../../packages/shared/projectAccess.js';
 import { ROOM_STAGE_LABELS, canChangeRoomStage, isStageConflict } from '../../packages/shared/roomStage.js';
+import { keptVersionDetail, versionsDiffer } from '../../packages/shared/conflictKeep.js';
 import { NOTES_PER_ROOM_MAX, cleanNoteText, isClientId, noteRows } from '../../packages/shared/roomNotes.js';
 import { cleanClientPhone, phoneRoomStatusAllowed, roleSeesClientPhone } from '../../packages/shared/clientPhone.js';
 import { cleanRefusal } from '../../packages/shared/refusal.js';
@@ -97,6 +101,7 @@ import {
   STP_ORG_ID,
   STP_ORG_NAME,
   isStpManager,
+  seesPartnerNetwork,
   stpManagerMayCall,
 } from '../../packages/shared/rolePermissions.js';
 import {
@@ -217,6 +222,7 @@ function publicUser(user, org) {
     ...(role === 'owner' && publicRegistration(org) ? { registration: publicRegistration(org) } : {}),
     // Обучающее видео роли при первом входе: пока человек его не открыл (на любом устройстве).
     ...(welcomeVideoPending(user, role) ? { welcomeVideoPending: true } : {}),
+    ...(role === STP_MANAGER_ROLE && user.networkAccess === true ? { networkAccess: true } : {}),
     avatarUrl: null,
   };
 }
@@ -844,9 +850,10 @@ function objectVisibleTo(user, obj) {
 /** Расчёт целиком (с ценами) видят все роли: правило estimateForRole в packages/shared/projectAccess.js. */
 function publicObject(obj, role) {
   // Список фото с ключами бакета наружу не уходит: только число по этапам, которые видит роль.
-  const { photos: _photos, photoReport: _photoReport, ...rest } = obj;
+  const { photos: _photos, photoReport: _photoReport, portfolio: _portfolio, ...rest } = obj;
   void _photos;
   void _photoReport;
+  void _portfolio;
   return {
     ...rest,
     // Телефон клиента: только владелец, менеджер, замерщик и монтажник, и только с этапа «Замер».
@@ -888,16 +895,18 @@ function historyEvent(actor, at, action, detail) {
 }
 
 function skippedHistory(existing, body, actor) {
-  const snap = {
-    updatedAt: body?.updatedAt || null,
-    status: body?.status || null,
-    clientName: body?.clientName || null,
-    address: body?.address || null,
-    areaM2: body?.room?.areaM2 ?? null,
-  };
   return [
-    historyEvent(actor, new Date().toISOString(), 'conflict_kept_server', JSON.stringify(snap).slice(0, 400)),
+    historyEvent(actor, new Date().toISOString(), 'conflict_kept_server', keptVersionDetail(body)),
     ...(existing.history || []),
+  ].slice(0, 50);
+}
+
+/** Свежая запись принята: прежние площадь, название и имя остаются в истории. */
+function withPriorVersion(history, existing, body, actor, at) {
+  if (!versionsDiffer(existing, body)) return history;
+  return [
+    historyEvent(actor, at, 'prior_version', keptVersionDetail(existing)),
+    ...history,
   ].slice(0, 50);
 }
 
@@ -961,6 +970,8 @@ function normalizeObjectInput(body, existing, actor, org, platform) {
     // Фото — только через /objects/:id/photos. Обычный PATCH их не затирает.
     ...(Array.isArray(existing?.photos) ? { photos: existing.photos } : {}),
     ...(existing?.photoReport ? { photoReport: existing.photoReport } : {}),
+    // Настройки портфолио правит только PATCH /portfolio. Обычное сохранение комнаты их не стирает.
+    ...(existing?.portfolio && typeof existing.portfolio === 'object' ? { portfolio: existing.portfolio } : {}),
     // Заметки — только через POST /objects/:id/notes.
     ...(Array.isArray(existing?.notes) ? { notes: existing.notes } : {}),
     ...(refusal ? { refusal } : {}),
@@ -1673,6 +1684,20 @@ async function handleRequest(event = {}) {
     });
     if (roomShareResponse) return roomShareResponse;
 
+    const offerShareResponse = await handleOfferShare({
+      path,
+      method,
+      requireAuth: () => requireAuth(event),
+      loadPlatform,
+      json,
+      getBody: () => getBody(event),
+      savePlatform,
+      objectVisibleTo,
+      pushActivity,
+      clientIp: clientIp(event) || 'unknown',
+    });
+    if (offerShareResponse) return offerShareResponse;
+
     const trainingResponse = await handleTraining({
       path,
       method,
@@ -1683,6 +1708,19 @@ async function handleRequest(event = {}) {
       normalizeRole,
     });
     if (trainingResponse) return trainingResponse;
+    const portfolioResponse = await handlePortfolio({
+      path,
+      method,
+      requireAuth: () => requireAuth(event),
+      loadPlatform,
+      getBody: () => getBody(event),
+      getQuery: () => getQuery(event),
+      savePlatform,
+      json,
+      ...storageCtx,
+    });
+    if (portfolioResponse) return portfolioResponse;
+
     const roomPhotosResponse = await handleRoomPhotos({
       ...storageCtx,
       path,
@@ -2158,7 +2196,7 @@ async function handleRequest(event = {}) {
     /* —— Admin partners —— */
     if (method === 'GET' && path.endsWith('/admin/partners')) {
       const { platform, user } = await requireAuth(event, { readonly: true });
-      assertRole(user, ['admin']);
+      if (!seesPartnerNetwork(user)) return json(403, { message: 'Недостаточно прав' });
       const owners = platform.users.filter((u) => normalizeRole(u.role) === 'owner');
       const logins = await lastLoginIndex(platform);
       const orgsById = new Map((platform.orgs || []).map((o) => [o.id, o]));
@@ -3035,6 +3073,7 @@ async function handleRequest(event = {}) {
             ...(existing.history || []),
           ].slice(0, 50);
         }
+        obj.history = withPriorVersion(obj.history, existing, body, user, obj.updatedAt);
         obj = withRefusalHistory(obj, existing, user);
         platform.objects[existingIdx] = obj;
       } else {
@@ -3117,6 +3156,7 @@ async function handleRequest(event = {}) {
           ...(existing.history || []),
         ].slice(0, 50);
       }
+      next.history = withPriorVersion(next.history, existing, body, user, next.updatedAt);
       const stored = withRefusalHistory(next, existing, user);
       platform.objects[idx] = stored;
       await savePlatform(platform);
@@ -3243,11 +3283,12 @@ async function handleRequest(event = {}) {
     if (method === 'GET' && path.endsWith('/analytics/drill')) {
       const auth = await requireAuth(event);
       const role = auth.user.role;
-      if (!['admin', 'owner', 'sales'].includes(role)) {
+      const network = seesPartnerNetwork(auth.user);
+      if (!network && !['owner', 'sales'].includes(role)) {
         return json(403, { message: 'Аналитика недоступна' });
       }
       const query = getQuery(event);
-      let orgId = role === 'admin' ? query.orgId || null : auth.user.orgId;
+      let orgId = network ? query.orgId || null : auth.user.orgId;
       if (role === 'admin') {
         const key = header(event, 'X-Analytics-Key');
         if (key && !safeEqual(key, ANALYTICS_ADMIN_KEY())) {
@@ -3285,16 +3326,33 @@ async function handleRequest(event = {}) {
       return json(200, drill);
     }
 
+    if (method === 'GET' && path.endsWith('/analytics/partner-rating')) {
+      const auth = await requireAuth(event, { readonly: true });
+      if (!seesPartnerNetwork(auth.user)) return json(403, { message: 'Рейтинг партнёров недоступен' });
+      const query = getQuery(event);
+      const events = await eventsForAnalytics();
+      const logins = await lastLoginIndex(auth.platform);
+      return json(
+        200,
+        await buildPartnerRatingForPlatform(auth.platform, events, logins, {
+          from: query.from || null,
+          to: query.to || null,
+        }),
+      );
+    }
+
     if (method === 'GET' && path.endsWith('/analytics/summary')) {
-      // Только вход по токену. Владелец и менеджер видят свою компанию, админ StP — всю сеть или выбранного партнёра.
+      // Только вход по токену. Владелец и менеджер видят свою компанию.
+      // Админ StP и менеджер StP с доступом к сети — всю сеть или выбранного партнёра.
       const auth = await requireAuth(event);
       const role = normalizeRole(auth.user.role);
-      if (!['admin', 'owner', 'sales'].includes(role)) {
+      const network = seesPartnerNetwork(auth.user);
+      if (!network && !['owner', 'sales'].includes(role)) {
         return json(403, { message: 'Аналитика недоступна' });
       }
       const query = getQuery(event);
-      const orgId = role === 'admin' ? query.orgId || null : auth.user.orgId;
-      if (role !== 'admin' && !orgId) return json(403, { message: 'Аналитика недоступна' });
+      const orgId = network ? query.orgId || null : auth.user.orgId;
+      if (!network && !orgId) return json(403, { message: 'Аналитика недоступна' });
       const loadedEvents = await eventsForAnalytics();
       const salesScope = role === 'sales'
         ? scopeForSales(auth.user, { rooms: auth.platform.objects || [], events: loadedEvents, users: auth.platform.users || [] })
@@ -3309,7 +3367,7 @@ async function handleRequest(event = {}) {
           orgId,
           from: query.from || null,
           to: query.to || null,
-          withPartners: role === 'admin',
+          withPartners: network,
         }),
       );
     }
@@ -3344,13 +3402,14 @@ async function handleRequest(event = {}) {
       }
 
       const role = auth.user.role;
+      const network = seesPartnerNetwork(auth.user);
       let orgId = query.orgId || null;
-      if (role !== 'admin') {
+      if (!network) {
         if (!['owner', 'sales'].includes(role)) {
           return json(403, { message: 'Аналитика недоступна' });
         }
         orgId = auth.user.orgId;
-      } else {
+      } else if (role === 'admin') {
         const key = header(event, 'X-Analytics-Key');
         if (key && !safeEqual(key, ANALYTICS_ADMIN_KEY())) {
           return json(403, { message: 'Admin key required' });
@@ -3375,7 +3434,7 @@ async function handleRequest(event = {}) {
         source: 'api',
         from: query.from || null,
         to: query.to || null,
-        orgId: role === 'admin' && !query.orgId ? null : orgId,
+        orgId: network && !query.orgId ? null : orgId,
         partnerCount: platform.users.filter((u) => normalizeRole(u.role) === 'owner').length,
         executorCount: staffDir.filter((e) => !orgId || e.orgId === orgId).length,
         executorDirectory: staffDir,

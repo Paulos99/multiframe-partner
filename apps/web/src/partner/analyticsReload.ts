@@ -44,6 +44,8 @@ export function analyticsSectionTitle(section: string, mode: 'admin' | 'partner'
       return 'Обучение';
     case 'companies':
       return 'Компании';
+    case 'rating':
+      return 'Рейтинг партнёров';
     case 'portrait':
       return 'Комнаты';
     default:

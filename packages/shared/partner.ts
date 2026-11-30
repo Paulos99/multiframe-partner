@@ -169,6 +169,8 @@ export type SessionUser = {
   } | null;
   /** Первый вход: показать окно с обучающим видео роли. Сервер снимает флаг после POST /me/welcome-video. */
   welcomeVideoPending?: boolean;
+  /** Менеджер StP с доступом к сети партнёров. Остальным ролям поле не приходит. */
+  networkAccess?: boolean;
 };
 
 /** @deprecated links replaced by staff login/password accounts */

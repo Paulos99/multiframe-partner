@@ -59,6 +59,7 @@ import type { TrainerRoute } from '../trainer/route';
 import { StaffPersonalAnalytics } from './StaffPersonalAnalytics';
 import { listStaffForOrg } from './localStore';
 import { PartnerComparisonTable, PeriodSummaryBlock, usePeriodSummary } from './PeriodSummary';
+import { PartnerRating } from './PartnerRating';
 import { analyticsFiltersKey, analyticsSectionTitle, shouldFlashAnalyticsReload } from './analyticsReload';
 import { AnimatePresence, m, usePrefersReducedMotion } from './motionBits';
 import styles from './partner.module.css';
@@ -279,7 +280,7 @@ function BreakdownList({
   );
 }
 
-type AnalyticsTab = 'overview' | 'portrait' | 'companies' | 'team' | 'training' | 'photos' | 'objects';
+type AnalyticsTab = 'overview' | 'rating' | 'portrait' | 'companies' | 'team' | 'training' | 'photos' | 'objects';
 
 /** Плавная смена заголовка раздела; без анимации при prefers-reduced-motion. */
 function AnimatedDashTitle({ title }: { title: string }) {
@@ -349,10 +350,13 @@ export function AnalyticsDashboard({
   mode,
   onOpenRoom,
   onOpenLesson,
+  initialSection = 'overview',
 }: {
   mode: 'admin' | 'partner';
   onOpenRoom?: (roomId: string) => void;
   onOpenLesson?: (route: TrainerRoute) => void;
+  /** С какого раздела открыть экран. Менеджер StP с доступом к сети начинает с рейтинга. */
+  initialSection?: AnalyticsTab;
 }) {
   const api = usePartner();
   const user = api.user!;
@@ -361,7 +365,7 @@ export function AnalyticsDashboard({
   const fromYmd = period.fromYmd;
   const toYmd = period.toYmd;
   const route = useAnalyticsRoute();
-  const [section, setSection] = useState<AnalyticsTab>('overview');
+  const [section, setSection] = useState<AnalyticsTab>(initialSection);
   const panelPeriod = route.page === 'overview' ? null : route.period;
   const [panelData, setPanelData] = useState<{ period: DrillPeriod; dash: DashData } | null>(null);
   const [model, setModel] = useState<AnalyticsTileModel | null>(null);
@@ -375,7 +379,7 @@ export function AnalyticsDashboard({
   );
 
   useEffect(() => {
-    if (mode !== 'admin' && section === 'companies') setSection('overview');
+    if (mode !== 'admin' && (section === 'companies' || section === 'rating')) setSection('overview');
   }, [mode, section]);
 
   // Обучение видят владелец (свою компанию) и администратор (все компании); остальным вкладки нет.
@@ -402,15 +406,18 @@ export function AnalyticsDashboard({
   useEffect(() => {
     if (route.page === 'team' || route.page === 'team-user') setSection('team');
   }, [route.page]);
+  // Менеджер StP с доступом к сети видит рейтинг и карточку партнёра. Фото, журнал и обучение сети ему не открыты.
+  const stpNetwork = mode === 'admin' && user.role === 'stp_manager';
   const sectionTabs: Array<{ id: AnalyticsTab; label: string }> = [
     { id: 'overview', label: 'Обзор' },
+    ...(mode === 'admin' ? [{ id: 'rating' as const, label: 'Рейтинг' }] : []),
     { id: 'portrait', label: 'Комнаты' },
     ...(mode === 'admin' ? [{ id: 'companies' as const, label: 'Компании' }] : []),
-    ...(user.role === 'sales' ? [] : [{ id: 'team' as const, label: mode === 'admin' ? 'Сотрудники сети' : 'Сотрудники' }]),
-    ...(canTraining ? [{ id: 'training' as const, label: 'Обучение' }] : []),
-    ...(mode === 'admin' ? [{ id: 'photos' as const, label: 'Фото отчёты' }] : []),
+    ...((user.role === 'sales' || stpNetwork) ? [] : [{ id: 'team' as const, label: mode === 'admin' ? 'Сотрудники сети' : 'Сотрудники' }]),
+    ...(canTraining && !stpNetwork ? [{ id: 'training' as const, label: 'Обучение' }] : []),
+    ...(mode === 'admin' && !stpNetwork ? [{ id: 'photos' as const, label: 'Фото отчёты' }] : []),
     // «Журнал» только у админа StP; в «Аналитике команды» вкладку убрали.
-    ...(mode === 'admin' ? [{ id: 'objects' as const, label: 'Журнал' }] : []),
+    ...(mode === 'admin' && !stpNetwork ? [{ id: 'objects' as const, label: 'Журнал' }] : []),
   ];
   function openSection(id: AnalyticsTab) {
     if (id === 'photos') {
@@ -750,7 +757,7 @@ export function AnalyticsDashboard({
         </p>
       ) : null}
 
-      {mode === 'admin' && showPeriodFilters && partnersList.length ? (
+      {mode === 'admin' && showPeriodFilters && section !== 'rating' && partnersList.length ? (
         <label className={styles.field}>
           Партнёр
           <select value={focusOrg} onChange={(e) => setAnalyticsFocusOrg(e.target.value)}>
@@ -942,6 +949,19 @@ export function AnalyticsDashboard({
               kind="raw"
             />
           </div>
+        </DashSection>
+      ) : null}
+
+      {section === 'rating' && mode === 'admin' ? (
+        <DashSection>
+          <PartnerRating
+            from={rangeFromYmd(fromYmd, toYmd).from}
+            to={rangeFromYmd(fromYmd, toYmd).to}
+            onOpenPartner={(orgId) => {
+              setAnalyticsFocusOrg(orgId);
+              openSection('overview');
+            }}
+          />
         </DashSection>
       ) : null}
 

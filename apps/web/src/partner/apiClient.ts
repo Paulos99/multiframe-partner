@@ -10,6 +10,7 @@ import type {
   SessionUser,
   UserRole,
 } from '../../../../packages/shared/partner';
+import type { OfferModelSnapshot } from '../../../../packages/shared/offerLink.js';
 import type { PhotoStage } from '../../../../packages/shared/roomPhotos.js';
 import type { RoomNote } from '../../../../packages/shared/roomNotes.js';
 import type {
@@ -775,6 +776,74 @@ export async function apiPublicRoom(token: string, signal?: AbortSignal): Promis
   return data.share.photos ? { ...data.share, photos: data.share.photos.map(withUrls) } : data.share;
 }
 
+/** Ссылка на коммерческое предложение проекта: токен видят те, кто может её выдать. */
+export interface OfferLinkState {
+  enabled: boolean;
+  token: string | null;
+  disabled?: boolean;
+  updatedAt?: string;
+  openedAt: string | null;
+  lastOpenedAt: string | null;
+  decision: 'accepted' | 'question' | null;
+  decisionAt: string | null;
+  comment: string;
+  suggestStatus: 'measure' | 'proposal' | 'install' | null;
+  roomCount?: number;
+  total?: number;
+}
+
+/** Публичная страница предложения. Внутренних полей партнёра здесь нет. */
+export interface PublicOffer {
+  updatedAt?: string;
+  stage: 'measure' | 'proposal' | 'contract' | 'install' | 'done';
+  stages: { id: PublicOffer['stage']; label: string }[];
+  decision: 'accepted' | 'question' | null;
+  decisionAt: string | null;
+  comment: string;
+  model: OfferModelSnapshot;
+}
+
+export async function apiGetOfferLink(projectId: string): Promise<OfferLinkState> {
+  const data = await request<{ link: OfferLinkState }>(`/projects/${encodeURIComponent(projectId)}/offer`);
+  return data.link;
+}
+
+/** Создаёт ссылку или обновляет снимок. Отключённую не оживляет, пока renew не true. */
+export async function apiCreateOfferLink(projectId: string, renew = false): Promise<OfferLinkState> {
+  const data = await request<{ link: OfferLinkState }>(`/projects/${encodeURIComponent(projectId)}/offer`, {
+    method: 'POST',
+    body: JSON.stringify(renew ? { renew: true } : {}),
+  });
+  return data.link;
+}
+
+export async function apiDisableOfferLink(projectId: string): Promise<OfferLinkState> {
+  const data = await request<{ link: OfferLinkState }>(`/projects/${encodeURIComponent(projectId)}/offer`, {
+    method: 'DELETE',
+  });
+  return data.link;
+}
+
+export async function apiPublicOffer(token: string, signal?: AbortSignal): Promise<PublicOffer> {
+  const data = await request<{ offer: PublicOffer }>(`/public/offers/${encodeURIComponent(token)}`, {
+    token: null,
+    signal,
+  });
+  return data.offer;
+}
+
+export async function apiDecideOffer(
+  token: string,
+  body: { decision: 'accepted' | 'question'; comment?: string },
+): Promise<PublicOffer> {
+  const data = await request<{ offer: PublicOffer }>(`/public/offers/${encodeURIComponent(token)}`, {
+    method: 'POST',
+    token: null,
+    body: JSON.stringify(body),
+  });
+  return data.offer;
+}
+
 /* —— Обучение в аналитике (см. apps/api/training.js) —— */
 
 export async function apiTrainingSync(body: { attempts: unknown[]; materials: unknown[] }): Promise<TrainingSyncAck> {
@@ -957,6 +1026,85 @@ export async function apiListPhotoCases(
   return {
     ...data,
     cases: data.cases.map((item) => ({ ...item, coverUrl: item.coverUrl ? resolvePhotoUrl(item.coverUrl) : null })),
+  };
+}
+
+export type PortfolioPhoto = {
+  id: string;
+  stage: 'before' | 'after';
+  url: string;
+  thumbUrl: string;
+  createdAt: string;
+  width?: number | null;
+  height?: number | null;
+};
+
+/** Карточка портфолио для владельца и менеджера. Цен, телефона и адреса здесь нет. */
+export type PortfolioCard = {
+  id: string;
+  projectId: string | null;
+  projectName: string;
+  roomName: string;
+  city: string;
+  areaM2: number | null;
+  roomType: string;
+  roomTypeLabel: string;
+  hidden: boolean;
+  coverPhotoId: string | null;
+  coverUrl: string | null;
+  before: PortfolioPhoto[];
+  after: PortfolioPhoto[];
+};
+
+/** Карточка показа клиенту: без имени клиента, телефона и точного адреса. */
+export type PortfolioShowCard = {
+  id: string;
+  title: string;
+  roomName: string;
+  city: string;
+  areaM2: number | null;
+  roomTypeLabel: string;
+  coverPhotoId: string | null;
+  before: PortfolioPhoto[];
+  after: PortfolioPhoto[];
+};
+
+function mapPortfolioPhoto<T extends PortfolioPhoto>(photo: T): T {
+  return withUrls(photo);
+}
+
+export async function apiListPortfolio(signal?: AbortSignal): Promise<PortfolioCard[]> {
+  const data = await request<{ items: PortfolioCard[] }>('/portfolio', { signal });
+  return data.items.map((item) => ({
+    ...item,
+    coverUrl: item.coverUrl ? resolvePhotoUrl(item.coverUrl) : null,
+    before: item.before.map(mapPortfolioPhoto),
+    after: item.after.map(mapPortfolioPhoto),
+  }));
+}
+
+export async function apiListPortfolioShow(signal?: AbortSignal): Promise<PortfolioShowCard[]> {
+  const data = await request<{ items: PortfolioShowCard[] }>('/portfolio?view=client', { signal });
+  return data.items.map((item) => ({
+    ...item,
+    before: item.before.map(mapPortfolioPhoto),
+    after: item.after.map(mapPortfolioPhoto),
+  }));
+}
+
+export async function apiPatchPortfolio(
+  roomId: string,
+  body: { hidden?: boolean; coverPhotoId?: string | null },
+): Promise<PortfolioCard> {
+  const data = await request<{ item: PortfolioCard }>(`/portfolio/${encodeURIComponent(roomId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+  return {
+    ...data.item,
+    coverUrl: data.item.coverUrl ? resolvePhotoUrl(data.item.coverUrl) : null,
+    before: data.item.before.map(mapPortfolioPhoto),
+    after: data.item.after.map(mapPortfolioPhoto),
   };
 }
 

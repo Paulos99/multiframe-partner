@@ -33,6 +33,10 @@ export type { TrainingCompanyRow, TrainingOrgView, TrainingUserView };
 
 const LOCAL_KEY = 'mf_training_local_v1';
 
+export function readLocalTrainingDocs(): Record<string, TrainingDoc> {
+  return readLocal();
+}
+
 function readLocal(): Record<string, TrainingDoc> {
   try {
     const parsed = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}') as Record<string, unknown>;

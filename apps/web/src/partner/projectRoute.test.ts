@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   companyHash,
+  portfolioShowing,
   isCalendarHash,
   isLegacyStaffList,
   parseCompanyHash,
@@ -50,6 +51,12 @@ test('раздел «Компания»: вкладки в адресе и ст�
   assert.equal(parseCompanyHash('#company/about'), 'about');
   assert.equal(parseCompanyHash('#company'), 'about');
   assert.equal(parseCompanyHash('#company/unknown'), 'about');
+  assert.equal(parseCompanyHash('#company/portfolio'), 'portfolio');
+  assert.equal(parseCompanyHash('#company/portfolio/show'), 'portfolio');
+  assert.equal(companyHash('portfolio'), '#company/portfolio');
+  assert.equal(portfolioShowing('#company/portfolio'), null);
+  assert.equal(portfolioShowing('#company/portfolio/show'), '');
+  assert.equal(portfolioShowing('#company/portfolio/show/room%201'), 'room 1');
   assert.equal(parseCompanyHash('#staff/ui_sales'), null);
   assert.equal(parseCompanyHash('#project/p1/overview'), null);
   assert.equal(parseCompanyHash(''), null);

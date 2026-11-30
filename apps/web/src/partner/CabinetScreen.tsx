@@ -23,7 +23,7 @@ import { CompanySection } from './CompanySection';
 import { generatePassword, usePartner } from './PartnerContext';
 import { ActivationLinkButton } from './ActivationLinkButton';
 import { canIssueLinks } from './activation';
-import { StageConflictDialog, SyncBanner, SyncStatus } from './SyncStatus';
+import { FieldConnectionBanner, StageConflictDialog, SyncBanner, SyncStatus } from './SyncStatus';
 import { TodayHome } from './TodayHome';
 import { ToolsPanel } from './ToolsPanel';
 import { StpAdminsAdmin } from './StpAdminsAdmin';
@@ -175,6 +175,7 @@ function TabPanel({ children }: { children: ReactNode }) {
 function FrameBody({ children }: { children: ReactNode }) {
   return (
     <div className={`${styles.shellWide} ${styles.framed}`}>
+      <FieldConnectionBanner />
       <SyncBanner />
       <StageConflictDialog />
       {children}
@@ -1106,26 +1107,38 @@ function FieldCabinet({
 }
 
 /**
- * Кабинет менеджера StP: только «Обучение» (материалы и тренажёр) и «Инструменты» (клиентские версии).
- * Проектов, комнат, команды, цен партнёров и аналитики здесь нет, сервер их этой роли тоже не отдаёт.
+ * Кабинет менеджера StP: «Обучение» и «Инструменты».
+ * Рейтинг партнёров — только если сервер прислал доступ к сети (networkAccess).
  */
 function StpManagerCabinet() {
   const api = usePartner();
   const user = api.user!;
-  const [view, setView] = useState<'help' | 'tools'>(() => (consumeReturnToTools() ? 'tools' : 'help'));
+  const network = user.networkAccess === true;
+  const [view, setView] = useState<'help' | 'tools' | 'analytics'>(() => (consumeReturnToTools() ? 'tools' : 'help'));
   return (
     <CabinetChrome
       title="StP · MultiFrame"
-      lead="Обучение и инструменты менеджера"
+      lead={network ? 'Обучение, инструменты и рейтинг партнёров' : 'Обучение и инструменты менеджера'}
       items={[
         { id: 'help', label: 'Обучение', active: view === 'help', onSelect: () => setView('help') },
         { id: 'tools', label: 'Инструменты', active: view === 'tools', onSelect: () => setView('tools') },
+        ...(network
+          ? [{ id: 'analytics', label: 'Рейтинг', active: view === 'analytics', onSelect: () => setView('analytics') }]
+          : []),
       ]}
       extra={<InstallAppButton />}
       profile={profileOf(user, api.logout)}
     >
       <FrameBody>
-        <TabPanel>{view === 'tools' ? <StpToolsPanel /> : <HelpTrainingPanel role="stp_manager" />}</TabPanel>
+        <TabPanel>
+          {view === 'tools' ? (
+            <StpToolsPanel />
+          ) : view === 'analytics' ? (
+            <AnalyticsDashboard mode="admin" initialSection="rating" />
+          ) : (
+            <HelpTrainingPanel role="stp_manager" />
+          )}
+        </TabPanel>
       </FrameBody>
     </CabinetChrome>
   );

@@ -1,3 +1,5 @@
+import { OFFER_COMMENT_MAX } from './offerLink.js';
+
 /**
  * Схемы проверки критичных запросов API (вход, пользователи, проекты, комнаты, материалы).
  *
@@ -322,6 +324,33 @@ export function createSchemas(z) {
     return { ...raw, partNumbers: numbers };
   });
 
+  /** PATCH /portfolio/:id — скрыть комнату и/или выбрать обложку. Хотя бы одно поле. */
+  const portfolioPatch = body().transform((raw, ctx) => {
+    const next = {};
+    if (has(raw, 'hidden')) {
+      if (typeof raw.hidden !== 'boolean') {
+        issue(ctx, 'Укажите, скрыть комнату или показать');
+        return z.NEVER;
+      }
+      next.hidden = raw.hidden;
+    }
+    if (has(raw, 'coverPhotoId')) {
+      if (raw.coverPhotoId === null) {
+        next.coverPhotoId = null;
+      } else if (typeof raw.coverPhotoId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(raw.coverPhotoId)) {
+        next.coverPhotoId = raw.coverPhotoId;
+      } else {
+        issue(ctx, 'Некорректная обложка');
+        return z.NEVER;
+      }
+    }
+    if (!has(next, 'hidden') && !has(next, 'coverPhotoId')) {
+      issue(ctx, 'Нечего сохранять');
+      return z.NEVER;
+    }
+    return next;
+  });
+
   /** Роли видимости материала (POST папки и файла, PATCH материала, регистрация загрузки). */
   const materialAccess = body().transform((raw, ctx) => {
     const parsed = parseMaterialRoles(raw.roles);
@@ -331,6 +360,27 @@ export function createSchemas(z) {
     }
     const section = raw.section === 'video' ? 'video' : null;
     return { ...raw, roles: parsed.roles, section };
+  });
+
+  /** POST /public/offers/<токен>: согласие или короткий вопрос клиента. */
+  const offerDecision = body().transform((raw, ctx) => {
+    const decision = raw.decision === 'accepted' || raw.decision === 'question' ? raw.decision : '';
+    if (!decision) {
+      issue(ctx, 'Выберите «Согласен» или «Есть вопрос»');
+      return z.NEVER;
+    }
+    const comment = String(raw.comment ?? '')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .trim();
+    if (comment.length > OFFER_COMMENT_MAX) {
+      issue(ctx, 'Комментарий слишком длинный');
+      return z.NEVER;
+    }
+    if (decision === 'question' && comment.length < 2) {
+      issue(ctx, 'Напишите вопрос');
+      return z.NEVER;
+    }
+    return { decision, comment: decision === 'accepted' ? '' : comment };
   });
 
   return {
@@ -348,10 +398,12 @@ export function createSchemas(z) {
     partnerCityUpdate,
     objectInput,
     projectInput,
+    portfolioPatch,
     materialMultipartStart,
     materialMultipartRef,
     materialMultipartParts,
     materialAccess,
+    offerDecision,
   };
 }
 

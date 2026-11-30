@@ -25,6 +25,8 @@ import { answersFromStoredRoom, roomStubFromLabel } from './roomLink';
 import { createInitialSession, withDerived } from '../state/session';
 import { renderAcousticProfilePdf } from '../state/reportPdf';
 import { ensureClientLinkUrl } from './clientLink';
+import { apiCreateOfferLink, apiGetOfferLink } from './apiClient';
+import { canCreateOfferLink, offerLinkUrl } from './offerLink';
 import { isDocStale } from './docStale';
 import { formatRub } from './estimate';
 import { loadLocalDocBytes } from './localStore';
@@ -496,6 +498,32 @@ export function ObjectsPanel({
     setDocBusy(doc.id);
     setErr(null);
     try {
+      if (doc.kind === 'offer') {
+        const projectId = doc.projectId || obj.projectId;
+        if (!projectId) throw new Error('Проект не найден');
+        let link = await apiGetOfferLink(projectId);
+        if (canCreateOfferLink(user.role) && !link.disabled) link = await apiCreateOfferLink(projectId);
+        const url = link.enabled && link.token ? offerLinkUrl(link.token) : '';
+        if (!url) {
+          setErr(
+            link.disabled
+              ? 'Ссылка отключена. Новую выдаёт владелец или менеджер в документах проекта.'
+              : 'Ссылка на предложение недоступна.',
+          );
+          return;
+        }
+        if (typeof navigator.share === 'function') {
+          await navigator.share({ title: 'Коммерческое предложение', url });
+          setMsg('Окно «Поделиться» открыто. Само по себе ничего не отправлено.');
+        } else if (navigator.clipboard) {
+          await navigator.clipboard.writeText(url);
+          setMsg('Ссылка на предложение скопирована.');
+        } else {
+          setMsg('Ссылка готова в документах проекта.');
+        }
+        await markKpSent(projectId);
+        return;
+      }
       const rendered = await fileForDocument(obj, doc);
       const file = new File([rendered.blob], rendered.filename || 'документ.pdf', { type: 'application/pdf' });
       if (typeof navigator.share === 'function') {
@@ -521,8 +549,6 @@ export function ObjectsPanel({
           setMsg('Ссылка для клиента недоступна — файл скачан, отправьте его сами.');
         }
       }
-      // КП ушло клиенту (окно «Поделиться», ссылка или файл) — комнаты переходят на «Отправил КП».
-      if (doc.kind === 'offer') await markKpSent(doc.projectId || obj.projectId);
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') return;
       setErr(e instanceof Error ? e.message : 'Не удалось поделиться');
