@@ -26,6 +26,7 @@ test.describe('analytics overview panes + team navigation + staff blocks', () =>
     await expect(page.locator('[data-journey-funnel][data-funnel-compact]').first()).toBeVisible();
     await page.screenshot({ path: path.join(OUT, 'owner-metrics-desktop.png'), fullPage: false });
 
+    await page.getByRole('button', { name: 'Показать ещё', exact: true }).first().click();
     await expect(page.locator('[data-period-summary]')).toBeVisible();
     await page.screenshot({ path: path.join(OUT, 'owner-summary-desktop.png'), fullPage: false });
 
@@ -60,6 +61,7 @@ test.describe('analytics overview panes + team navigation + staff blocks', () =>
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('tab', { name: 'Обзор', exact: true }).click();
     await page.screenshot({ path: path.join(OUT, 'owner-metrics-mobile.png'), fullPage: false });
+    await page.getByRole('button', { name: 'Показать ещё', exact: true }).first().click();
     await page.locator('[data-period-summary]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(OUT, 'owner-summary-mobile.png'), fullPage: false });
   });

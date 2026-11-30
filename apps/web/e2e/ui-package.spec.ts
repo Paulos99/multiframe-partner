@@ -25,7 +25,7 @@ test('admin keeps one shared period control inside the analytics card', async ({
   const calendar = controls.locator('button[aria-controls]');
   await expect(page.locator('button[aria-controls]')).toHaveCount(1);
   await expect(controls.getByRole('button')).toHaveCount(1);
-  const title = await page.getByRole('heading', { name: 'Аналитика', exact: true }).boundingBox();
+  const title = await page.getByRole('heading', { name: 'Аналитика сети', exact: true }).boundingBox();
   const picker = await calendar.boundingBox();
   expect(title && picker && picker.x > title.x + title.width, 'период справа от заголовка').toBeTruthy();
   expect(title && picker && picker.y < title.y + title.height + 8, 'период в строке заголовка').toBeTruthy();
@@ -54,7 +54,7 @@ test('phone: analytics period wraps under the title, full width, 44px', async ({
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
   const calendar = page.getByRole('group', { name: 'Период аналитики' }).locator('button[aria-controls]');
   await expect(calendar).toBeVisible();
-  const title = (await page.getByRole('heading', { name: 'Аналитика', exact: true }).boundingBox())!;
+  const title = (await page.getByRole('heading', { name: 'Аналитика сети', exact: true }).boundingBox())!;
   const box = (await calendar.boundingBox())!;
   expect(box.y).toBeGreaterThan(title.y + title.height - 1);
   expect(box.height).toBeGreaterThanOrEqual(43.9);
@@ -187,6 +187,7 @@ for (const role of ['admin', 'owner', 'sales'] as const) {
     }
     await enter(page, role);
     await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+    await page.getByRole('button', { name: 'Показать ещё', exact: true }).first().click();
     await expect(page.getByRole('heading', { name: 'Динамика', exact: true })).toHaveCount(0);
     for (const label of ['Средняя комната', 'Результатов всего', 'Посчитано м²', 'Панели']) {
       await expect(page.getByText(label, { exact: true })).toHaveCount(1);
@@ -214,7 +215,7 @@ for (const role of ['admin', 'owner', 'sales'] as const) {
     await expect(page).toHaveURL(/#analytics\/rating\/area/);
     await drill.getByRole('button', { name: 'Квартал', exact: true }).click();
     await expect(drill.getByRole('button', { name: 'Квартал', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(periodBtn).toHaveText(periodText);
+    await expect.poll(async () => (await periodBtn.innerText()).replace(/\s+/g, ' ').trim()).toBe(periodText.replace(/\s+/g, ' ').trim());
     await expect(drill.getByRole('heading', { name: 'Путь клиента', exact: true })).toBeVisible();
     await expect(drill.getByRole('heading', { name: 'Динамика по месяцам', exact: true })).toBeVisible();
     await expect(drill.getByText('PM', { exact: true })).toHaveCount(0);
@@ -241,7 +242,7 @@ for (const role of ['admin', 'owner', 'sales'] as const) {
       await page.goBack();
     }
     await expect.poll(async () => tile.innerText()).toBe(tileText);
-    await expect(periodBtn).toHaveText(periodText);
+    await expect.poll(async () => (await periodBtn.innerText()).replace(/\s+/g, ' ').trim()).toBe(periodText.replace(/\s+/g, ' ').trim());
   });
 }
 

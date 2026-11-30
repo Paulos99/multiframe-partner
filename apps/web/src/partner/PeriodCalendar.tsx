@@ -25,6 +25,8 @@ type Props = {
   toYmd: string | null;
   onChange: (fromYmd: string | null, toYmd: string | null) => void;
   triggerClassName?: string;
+  /** Вторая строка плашки, например «сравниваем с 17–23 ноября». */
+  note?: string | null;
 };
 
 function monthCells(year: number, month: number): Array<string | null> {
@@ -39,7 +41,7 @@ function monthCells(year: number, month: number): Array<string | null> {
   return cells;
 }
 
-export function PeriodCalendar({ fromYmd, toYmd, onChange, triggerClassName }: Props) {
+export function PeriodCalendar({ fromYmd, toYmd, onChange, triggerClassName, note }: Props) {
   const today = ymdLocal(new Date());
   const reduce=usePrefersReducedMotion();
   const [open, setOpen] = useState(false);
@@ -107,8 +109,12 @@ export function PeriodCalendar({ fromYmd, toYmd, onChange, triggerClassName }: P
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
       >
-        <CalendarIcon size={16} style={{ flex: '0 0 auto', marginRight: 8, verticalAlign: '-3px' }} />
-        <span className={styles.calTriggerLabel}>{formatPeriodLabel(fromYmd, toYmd)}</span>
+        {note ? null : <CalendarIcon size={16} style={{ flex: '0 0 auto', marginRight: 8, verticalAlign: '-3px' }} />}
+        <span className={note ? styles.calTriggerStack : undefined}>
+          <span className={styles.calTriggerLabel}>{formatPeriodLabel(fromYmd, toYmd)}</span>
+          {note ? <br /> : null}
+          {note ? <span className={styles.calTriggerNote}>{note}</span> : null}
+        </span>
       </button>
       {open ? (
         <m.div className={styles.calPop} initial={reduce?false:motionPresets.modal.initial} animate={motionPresets.modal.animate} id={panelId} role="dialog" aria-label="Период">

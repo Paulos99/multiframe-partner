@@ -66,7 +66,7 @@ test('админ сортирует рейтинг и открывает кар�
 
   await page.locator('[data-partner-row="ui_org_b"]').click();
   await expect(page.getByRole('combobox', { name: 'Партнёр' })).toHaveValue('ui_org_b');
-  await expect(page.getByRole('heading', { level: 2, name: 'Аналитика' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Аналитика сети' })).toBeVisible();
 });
 
 test('владелец и менеджер StP не видят рейтинг сети', async ({ page }) => {

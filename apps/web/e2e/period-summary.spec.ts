@@ -8,11 +8,21 @@ const OUT =
   process.env.SUMMARY_SHOT_DIR ||
   path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../handover/screenshots-analytics');
 
+async function revealSummary(page: Page) {
+  const summary = page.locator('[data-period-summary]');
+  const more = page.getByRole('button', { name: 'Показать ещё', exact: true }).first();
+  await expect(more.or(summary)).toBeVisible({ timeout: 30000 });
+  if (!(await summary.isVisible())) await more.click();
+  await expect(summary).toBeVisible();
+}
+
 async function enterDemo(page: Page, role: DemoRole) {
   await demoSignIn(page, role);
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
   const panes = page.locator('[data-overview-panes]');
   await expect(panes).toBeVisible({ timeout: 30000 });
+  const more = page.getByRole('button', { name: 'Показать ещё', exact: true });
+  if (await more.count()) await more.first().click();
   await expect(page.locator('[data-period-summary]')).toBeVisible();
 }
 
@@ -35,7 +45,7 @@ test.describe('Сводка за период', () => {
     await expect(summary.locator('[data-conclusion="sales"]')).toContainText('₽');
     const funnel = page.locator('[data-journey-funnel][data-funnel-compact]').first();
     await expect(funnel.locator('[data-funnel-group]')).toHaveCount(6);
-    await expect(page.getByText('Дошли до монтажа, %')).toBeVisible();
+    await expect(page.getByText('Дошли до КП')).toBeVisible();
     await expect(page.locator('[data-period-summary]')).toBeVisible();
     await page.waitForTimeout(600);
     await summary.screenshot({ path: path.join(OUT, 'owner-summary-7days.png') });
@@ -43,6 +53,7 @@ test.describe('Сводка за период', () => {
 
     await page.getByRole('group', { name: 'Период аналитики' }).locator('button[aria-controls]').click();
     await page.getByRole('button', { name: 'Квартал', exact: true }).click();
+    await revealSummary(page);
     await expect(summary.locator('[data-summary-list="main"] [data-conclusion]').first()).toBeVisible();
     await expect(summary).toContainText('сравнение с периодом');
     await page.waitForTimeout(600);
@@ -50,16 +61,23 @@ test.describe('Сводка за период', () => {
 
     await page.getByRole('group', { name: 'Период аналитики' }).locator('button[aria-controls]').click();
     await page.getByRole('button', { name: 'Всё время', exact: true }).click();
+    await revealSummary(page);
     await expect(summary).toContainText('без сравнения');
 
     await page.getByRole('group', { name: 'Период аналитики' }).locator('button[aria-controls]').click();
     await page.getByRole('button', { name: '7 дней', exact: true }).click();
+    await revealSummary(page);
     await expect(summary).toContainText('сравнение с периодом');
 
-    const [popup] = await Promise.all([
-      page.waitForEvent('popup'),
-      summary.getByRole('button', { name: 'Распечатать сводку или сохранить в PDF' }).click(),
-    ]);
+    const printBtn = summary.getByRole('button', { name: 'Распечатать сводку или сохранить в PDF' });
+    if (!(await printBtn.isVisible())) {
+      await page.getByRole('button', { name: 'Показать ещё', exact: true }).first().click();
+    }
+    await printBtn.scrollIntoViewIfNeeded();
+    await expect(printBtn).toBeVisible();
+    const popupPromise = page.waitForEvent('popup', { timeout: 15000 });
+    await printBtn.click({ timeout: 15000, position: { x: 8, y: 8 } });
+    const popup = await popupPromise;
     await popup.evaluate(() => {
       window.print = () => undefined;
     });
