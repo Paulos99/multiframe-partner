@@ -44,7 +44,13 @@ test('аналитика: вкладки с подложкой, показате
   const kpis = page.locator('button[aria-pressed] strong');
   await expect(kpis.first()).toBeVisible();
   await expect
-    .poll(async () => kpis.evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()).every((t) => /^\d+(\.\d)?$/.test(t))))
+    .poll(async () =>
+      kpis.evaluateAll((els) =>
+        els
+          .map((e) => (e.textContent ?? '').trim())
+          .every((t) => /^(?:\d[\d\s.,]*\s?(?:₽|%)?|—)$/.test(t)),
+      ),
+    )
     .toBe(true);
   await page.waitForTimeout(1600);
   const leftovers = await page.locator('button[aria-pressed]').evaluateAll((els) => els.map((e) => (e as HTMLElement).style.cssText).filter(Boolean));

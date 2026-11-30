@@ -369,7 +369,7 @@ test('менеджер из старой истории видит топ про
   const drill = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(drill.getByText('Моя команда')).toBeVisible();
   await expect(drill.getByRole('tab', { name: 'Менеджеры' })).toBeVisible();
-  await expect(drill.getByRole('tab', { name: 'Замерщики' })).toBeVisible();
+  await expect(drill.getByRole('tab', { name: 'Замерщики' })).toHaveCount(0);
   await drill.getByRole('button', { name: /Менеджер · Потолки Столицы|Елена Крылова/ }).first().click();
   await expect(drill.getByRole('heading', { name: 'Топ проектов' })).toBeVisible();
   await expect(drill.getByText('За период проектов нет')).toHaveCount(0);

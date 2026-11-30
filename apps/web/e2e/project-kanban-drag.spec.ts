@@ -146,26 +146,37 @@ test.describe('телефон', () => {
     test.setTimeout(90_000);
     await enter(page, 'owner');
     await openBoard(page);
-    const target = page.locator('[data-project-stage="proposal"]');
-    // Не ждём автопрокрутку у края (на CI нестабильна): заранее показываем колонку.
-    await target.scrollIntoViewIfNeeded();
     const card = page.locator('[data-project-id="ui_project"]');
-    await card.scrollIntoViewIfNeeded();
+    const stage = await card.evaluate((el) => el.closest('[data-project-stage]')?.getAttribute('data-project-stage') || '');
+    const order = ['new', 'measure', 'proposal', 'install', 'done'];
+    const index = order.indexOf(stage);
+    expect(index).toBeGreaterThan(0);
+    // Сосед слева. На узком экране дальняя колонка за краем, и палец отпускает карточку не туда.
+    const targetStage = order[index - 1];
+    await page.evaluate((target) => {
+      const column = document.querySelector(`[data-project-stage="${target}"]`) as HTMLElement | null;
+      const board = column?.parentElement;
+      if (!column || !board) return;
+      board.scrollLeft = Math.max(0, column.offsetLeft + column.offsetWidth - 72);
+    }, targetStage);
+    const target = page.locator(`[data-project-stage="${targetStage}"]`);
     const cdp = await page.context().newCDPSession(page);
     const a = await card.boundingBox();
     const b = await target.boundingBox();
-    if (!a || !b) throw new Error('нет координат карточки или колонки');
-    const x = a.x + a.width / 2;
-    const y = a.y + a.height / 2;
-    const tx = b.x + Math.min(b.width / 2, 80);
-    const ty = b.y + 90;
+    const view = page.viewportSize();
+    if (!a || !b || !view) throw new Error('нет координат карточки или колонки');
+    const clamp = (value: number, max: number) => Math.min(Math.max(value, 16), max - 16);
+    const x = clamp(a.x + Math.min(a.width / 2, 48), view.width);
+    const y = clamp(a.y + Math.min(a.height / 2, 36), view.height);
+    const tx = clamp(Math.min(b.x + b.width - 12, view.width - 20), view.width);
+    const ty = clamp(b.y + 90, view.height);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await page.waitForTimeout(550);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 4, y: y + 4 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: tx, y: ty }] });
     await page.waitForTimeout(300);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await expect(page.locator('[data-project-stage="proposal"] [data-project-id="ui_project"]')).toBeVisible({
+    await expect(page.locator(`[data-project-stage="${targetStage}"] [data-project-id="ui_project"]`)).toBeVisible({
       timeout: 15_000,
     });
     await expect(page).not.toHaveURL(/#project\//);

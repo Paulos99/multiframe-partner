@@ -149,7 +149,7 @@ function Hero({
   );
   if (!onClick) return <div className={styles.tile}>{body}</div>;
   return (
-    <button type="button" className={styles.tile} onClick={onClick}>
+    <button type="button" className={styles.tile} aria-pressed={false} onClick={onClick}>
       {body}
     </button>
   );
@@ -283,7 +283,7 @@ export function OwnerInsights({
 
   return (
     <div className={styles.stack} data-owner-insights>
-      <div className={styles.hero}>
+      <div className={styles.hero} data-analytics-kpi-row>
         <Hero
           label="Завершено, ₽"
           value={formatRub(money.completedRub)}
@@ -476,7 +476,7 @@ function Tool({
   onClick?: () => void;
 }) {
   return (
-    <button type="button" className={styles.tool} onClick={onClick}>
+    <button type="button" className={styles.tool} aria-pressed={false} onClick={onClick}>
       <span className={styles.label}>{label}</span>
       <strong>{Number.isInteger(value) ? value : String(value).replace('.', ',')}</strong>
       <Shift current={value} previous={prev} />
