@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { PortfolioPanel } from './PortfolioPanel';
 import { StaffPanel } from './StaffPanel';
 import { usePartner } from './PartnerContext';
 import { pendingStaffJoins } from './staffJoin';
@@ -16,6 +17,7 @@ import { useSlidingPill } from '../ui/useSlidingPill';
 const TABS: ReadonlyArray<readonly [CompanyTab, string]> = [
   ['about', 'О компании'],
   ['staff', 'Сотрудники'],
+  ['portfolio', 'Портфолио'],
 ];
 
 function readTab(): CompanyTab {
@@ -50,7 +52,7 @@ function CompanyTabs({ tab, joinCount }: { tab: CompanyTab; joinCount: number })
 }
 
 /**
- * Раздел «Компания" владельца: «О компании» и «Сотрудники» вкладками, как проект в СММ.
+ * Раздел «Компания»: «О компании», «Сотрудники» и «Портфолио».
  * Карточка сотрудника (#staff/<id>) открывается страницей в той же основной части.
  */
 export function CompanySection({ about }: { about: ReactNode }) {
@@ -84,11 +86,13 @@ export function CompanySection({ about }: { about: ReactNode }) {
       <header className={styles.pageHead}>
         <div>
           <h1>Компания</h1>
-          <p className={styles.lead}>Данные и прайс компании, команда.</p>
+          <p className={styles.lead}>Данные компании, команда и портфолио.</p>
         </div>
       </header>
       <CompanyTabs tab={tab} joinCount={joinCount} />
-      <div className={styles.pageBody}>{tab === 'staff' ? <StaffPanel /> : about}</div>
+      <div className={styles.pageBody}>
+        {tab === 'staff' ? <StaffPanel /> : tab === 'portfolio' ? <PortfolioPanel /> : about}
+      </div>
     </section>
   );
 }

@@ -18,6 +18,7 @@ export interface Schemas {
   partnerCityUpdate: RequestSchema;
   objectInput(options: { isNew: boolean }): RequestSchema;
   projectInput(existingName?: string): RequestSchema;
+  portfolioPatch: RequestSchema;
   materialMultipartStart: RequestSchema;
   materialMultipartRef: RequestSchema;
   materialMultipartParts: RequestSchema;
