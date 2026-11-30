@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAnalyticsDetails } from './analytics-details';
 
 const HISTORY_RESET = 'mf_partner_history_reset_v2';
 const ANALYTICS = 'mf_partner_analytics_v1';
@@ -104,7 +105,10 @@ test('сохранённая история: плитки и рейтинг из
   await expect.poll(async () => projectsDesk.locator('[data-project-id]').count()).toBeGreaterThan(0);
 
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  await expect(page.getByText('Сохранённая история · 1–27 октября 2026')).toBeVisible();
+  await openAnalyticsDetails(page);
+  // После редизайна «Обзора» источник данных стоит в подзаголовке, а период — в кнопке периода.
+  await expect(page.getByText(/^Сохранённая история · /).first()).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Период аналитики' }).locator('button').first()).toContainText('1–27 октября 2026');
   const panelsTile = page.getByRole('button', { name: /^Панели/ }).first();
   const areaTile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   await expect.poll(async () => tileNumber(await panelsTile.innerText())).toBe(5206);
@@ -184,6 +188,7 @@ test('сохранённая история: плитки и рейтинг из
   // Без ?debug=1 служебного абзаца нет, у рейтинга площади главное число своё, с единицей.
   await page.goto('/?demo=1');
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  await openAnalyticsDetails(page);
   await page.getByRole('button', { name: /Посчитано м²/ }).first().click();
   const plain = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(plain).toBeVisible();

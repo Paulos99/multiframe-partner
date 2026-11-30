@@ -105,26 +105,39 @@ function Help({ label, text }: { label: string; text: string }) {
   );
 }
 
+const DELTA_HINT = 'к предыдущему периоду';
+
+/** Дельта к прошлому периоду: подсказка «к предыдущему периоду» видна при наведении, отдельной подписи нет. */
+function DeltaBox({ dir, children }: { dir: 'up' | 'down' | 'flat'; children: ReactNode }) {
+  const tipId = useId();
+  return (
+    <span className={styles.delta} data-dir={dir} data-testid="kpi-delta" title={DELTA_HINT} aria-describedby={tipId} tabIndex={0}>
+      {children}
+      <span id={tipId} role="tooltip" className={styles.deltaTip}>{DELTA_HINT}</span>
+    </span>
+  );
+}
+
 function Delta({ current, previous, points = false, absolute = false }: { current: number; previous: number | null; points?: boolean; absolute?: boolean }) {
   if (previous == null) return null;
   if (absolute) {
     const delta = Math.round(current - previous);
-    if (delta === 0) return <span className={styles.delta} data-dir="flat">без изменений</span>;
+    if (delta === 0) return <DeltaBox dir="flat">без изменений</DeltaBox>;
     const up = delta > 0;
     return (
-      <span className={styles.delta} data-dir={up ? 'up' : 'down'}>
+      <DeltaBox dir={up ? 'up' : 'down'}>
         <span className={styles.chip}>{up ? '▲' : '▼'} {Math.abs(delta)}</span>
         <span className={styles.was}>было {previous}</span>
-      </span>
+      </DeltaBox>
     );
   }
   const shift = formatShift(current, previous, { points });
   if (!shift) return null;
-  if (shift.dir === 'flat') return <span className={styles.delta} data-dir="flat">без изменений</span>;
+  if (shift.dir === 'flat') return <DeltaBox dir="flat">без изменений</DeltaBox>;
   return (
-    <span className={styles.delta} data-dir={shift.dir}>
+    <DeltaBox dir={shift.dir}>
       <span className={styles.chip}>{shift.text}</span>
-    </span>
+    </DeltaBox>
   );
 }
 
@@ -185,6 +198,16 @@ function Funnel({
   );
 }
 
+const MORE_KEY = 'mfp.analytics.more';
+
+function readMore(): boolean {
+  try {
+    return sessionStorage.getItem(MORE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function signalTone(id: string): 'bad' | 'warn' | 'good' {
   if (id.endsWith(':refusal')) return 'bad';
   if (id.endsWith(':example')) return 'good';
@@ -229,7 +252,19 @@ export function AnalyticsOverview({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   useStaggerIn(rootRef, ':scope > [data-stagger]', `${variant}|${from}|${to}`, { y: 10, stagger: 0.06, duration: 0.4, max: 0.3 });
-  const [more, setMore] = useState(false);
+  // «Показать ещё» помнится до конца сессии: после перехода в разбор и «Назад» подробности остаются открытыми.
+  const [more, setMoreState] = useState(readMore);
+  const setMore = (update: (value: boolean) => boolean) => {
+    setMoreState((value) => {
+      const next = update(value);
+      try {
+        sessionStorage.setItem(MORE_KEY, next ? '1' : '0');
+      } catch {
+        // хранилище недоступно: просто не запоминаем
+      }
+      return next;
+    });
+  };
   const helpId = useId();
   const trained = withTraining(people);
   const prev = previousRange(from, to);

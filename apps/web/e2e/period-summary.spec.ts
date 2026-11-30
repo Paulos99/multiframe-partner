@@ -11,7 +11,8 @@ const OUT =
 async function revealSummary(page: Page) {
   const summary = page.locator('[data-period-summary]');
   const more = page.getByRole('button', { name: 'Показать ещё', exact: true }).first();
-  await expect(more.or(summary)).toBeVisible({ timeout: 30000 });
+  // «Показать ещё» на «Обзоре» помнится: после смены периода сводка может быть уже открыта.
+  await expect(more.or(summary).first()).toBeVisible({ timeout: 30000 });
   if (!(await summary.isVisible())) await more.click();
   await expect(summary).toBeVisible();
 }

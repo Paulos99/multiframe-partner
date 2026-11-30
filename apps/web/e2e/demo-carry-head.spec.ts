@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, chromium, type Page } from '@playwright/test';
 import { demoSignIn } from './demo-login';
+import { openAnalyticsDetails } from './analytics-details';
 
 const PORT = 4195;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -170,6 +171,7 @@ test('чекаут 3ee8094 ?demo=1, клики и HEAD без очистки н�
     await signIn(page);
 
     await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+    await openAnalyticsDetails(page);
     await page.getByRole('button', { name: /Панели/ }).first().click();
     const panels = page.getByRole('region', { name: 'Панели' });
     const report = panels.getByTestId('why-zero');
