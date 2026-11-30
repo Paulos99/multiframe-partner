@@ -42,5 +42,10 @@ export function applyTrainingSync(
 export function trainingRecordsFor(doc: TrainingDoc, user: TrainingPerson, nowMs: number): { attempts: TrainingAttempt[]; materials: MaterialOpen[] };
 export function viewTrainingOrg(a: { org: TrainingOrgRef; staff: TrainingPerson[]; doc: TrainingDoc; nowMs: number; roleOf: (r?: string) => string }): TrainingOrgView;
 export function companyTrainingSummary(a: { org: TrainingOrgRef; staff: TrainingPerson[]; doc: TrainingDoc; nowMs: number }): TrainingCompanyRow;
+export function trainingProgress(
+  staff: TrainingPerson[],
+  doc: TrainingDoc,
+  nowMs?: number,
+): { staffTotal: number; passed: number; lastActivityAt: string | null };
 export function viewTrainingUser(a: { user: TrainingPerson; role: string; org: TrainingOrgRef | null; doc: TrainingDoc; nowMs: number }): TrainingUserView;
 export function viewTrainingMe(a: { user: TrainingPerson; doc: TrainingDoc; nowMs: number }): TrainingMeView;

@@ -27,6 +27,7 @@ import {
   toPartnerProfile,
   type JobObjectDocument,
 } from '../../../../packages/shared/partner';
+import { seesPartnerNetwork } from '../../../../packages/shared/rolePermissions.js';
 import {
   apiAdminCreatePartner,
   apiAdminDeletePartner,
@@ -1199,7 +1200,7 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
     } else {
       setStaffJoinCache([]);
     }
-    if(user.role==='admin') {
+    if (seesPartnerNetwork(user)) {
       if(remote&&loadToken()) {
         setPartnersLoading(true);
         void apiAdminListPartners().then(list=>{if(!cancelled)setPartnersCache(list.map(p=>({user:p.user,org:p.org,lastLogin:p.lastLogin,executorCount:p.staffCount??p.executorCount})));})

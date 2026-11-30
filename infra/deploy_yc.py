@@ -84,6 +84,7 @@ GATEWAY_PATHS = (
     "/analytics/events",
     "/analytics/dashboard",
     "/analytics/summary",
+    "/analytics/partner-rating",
     "/training/sync",
     "/training/me",
     "/training/org",

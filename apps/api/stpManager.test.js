@@ -50,17 +50,16 @@ describe('список разрешённого для менеджера StP', 
     assert.equal(stpManagerMayCall('GET', '/training/me'), true);
   });
 
-  test('проекты, комнаты, команда, аналитика и правка материалов — нельзя', () => {
+  test('проекты, комнаты, команда и правка материалов — нельзя', () => {
     for (const [method, route] of [
       ['GET', '/objects'],
       ['POST', '/objects'],
       ['GET', '/projects'],
       ['GET', '/org/staff'],
       ['POST', '/org/staff'],
-      ['GET', '/analytics/dashboard'],
-      ['GET', '/analytics/drill'],
+      ['POST', '/analytics/events'],
       ['GET', '/photo-cases'],
-      ['GET', '/admin/partners'],
+      ['POST', '/admin/partners'],
       ['POST', '/materials/folders'],
       ['DELETE', '/materials/mat_1'],
       ['PATCH', '/materials/mat_1'],
@@ -68,6 +67,14 @@ describe('список разрешённого для менеджера StP', 
     ]) {
       assert.equal(stpManagerMayCall(method, route), false, `${method} ${route}`);
     }
+  });
+
+  test('чтение сети доходит до проверки флага, само по себе доступ не открывает', () => {
+    assert.equal(stpManagerMayCall('GET', '/analytics/partner-rating'), true);
+    assert.equal(stpManagerMayCall('GET', '/analytics/dashboard'), true);
+    assert.equal(stpManagerMayCall('GET', '/analytics/summary'), true);
+    assert.equal(stpManagerMayCall('GET', '/analytics/drill'), true);
+    assert.equal(stpManagerMayCall('GET', '/admin/partners'), true);
   });
 });
 
