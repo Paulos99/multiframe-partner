@@ -1997,7 +1997,8 @@ function isAreaEstimateMode() {
 function rememberCalcOffline(event) {
   if (event.action !== 'calc_done' && event.action !== 'result') return Promise.resolve();
   return new Promise((resolve) => {
-    const req = indexedDB.open('mf-partner-offline', 1);
+    // Без номера версии: база кабинета уже новее 1, и открытие старой версии даёт VersionError.
+    const req = indexedDB.open('mf-partner-offline');
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('objects')) db.createObjectStore('objects', { keyPath: 'id' });
@@ -2259,17 +2260,21 @@ async function handlePDF() {
     alert('Сначала выполните расчёт');
     return;
   }
-  const { exportCalculationPDF } = await import('../export/pdf-export.js');
-  const input = await collectPdfInput();
-  trackPartnerCalcEvent('pdf');
-  const file = await exportCalculationPDF({
-    ...input,
-    hidePrices: getPartnerPricing().hidePrices,
-    download: false,
-    fileLabel: new URLSearchParams(window.location.search).get('client') || '',
-  });
-  triggerPdfDownload(file.blob, file.filename);
-  scheduleCabinetPublish({ silent: false, withPdf: true });
+  try {
+    const { exportCalculationPDF } = await import('../export/pdf-export.js');
+    const input = await collectPdfInput();
+    trackPartnerCalcEvent('pdf');
+    const file = await exportCalculationPDF({
+      ...input,
+      hidePrices: getPartnerPricing().hidePrices,
+      download: false,
+      fileLabel: new URLSearchParams(window.location.search).get('client') || '',
+    });
+    triggerPdfDownload(file.blob, file.filename);
+    scheduleCabinetPublish({ silent: false, withPdf: true });
+  } catch {
+    alert('Файл PDF соберём, когда появится связь. Схема и цифры уже посчитаны и сохранятся на этом устройстве.');
+  }
 }
 
 function setupMobileActions() {

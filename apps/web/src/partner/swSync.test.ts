@@ -17,6 +17,11 @@ test('service worker знает все хранилища базы', () => {
   }
 });
 
+test('калькулятор не открывает базу старой версией: иначе VersionError и запись молча пропадает', () => {
+  const app = readFileSync(new URL('../../public/calculator/src/ui/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /indexedDB\.open\(\s*['"]mf-partner-offline['"]\s*,\s*1\s*\)/);
+});
+
 test('запись с конфликтом этапа не отправляется из service worker, 409 помечает конфликт', () => {
   assert.match(sw, /!op\.conflict/);
   assert.match(sw, /stage_conflict/);

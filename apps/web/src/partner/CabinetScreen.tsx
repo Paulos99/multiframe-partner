@@ -23,7 +23,7 @@ import { CompanySection } from './CompanySection';
 import { generatePassword, usePartner } from './PartnerContext';
 import { ActivationLinkButton } from './ActivationLinkButton';
 import { canIssueLinks } from './activation';
-import { StageConflictDialog, SyncBanner, SyncStatus } from './SyncStatus';
+import { FieldConnectionBanner, StageConflictDialog, SyncBanner, SyncStatus } from './SyncStatus';
 import { TodayHome } from './TodayHome';
 import { ToolsPanel } from './ToolsPanel';
 import { StpAdminsAdmin } from './StpAdminsAdmin';
@@ -175,6 +175,7 @@ function TabPanel({ children }: { children: ReactNode }) {
 function FrameBody({ children }: { children: ReactNode }) {
   return (
     <div className={`${styles.shellWide} ${styles.framed}`}>
+      <FieldConnectionBanner />
       <SyncBanner />
       <StageConflictDialog />
       {children}
