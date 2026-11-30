@@ -142,7 +142,8 @@ describe('ссылка для клиента', { concurrency: false }, () => {
     assert.equal(body.share.room.ceilingAreaM2, 18);
     assert.equal(body.share.room.noisyNeighbors, 'often_noisy');
     const raw = response.body;
-    for (const secret of ['СекретныйКлиент', '999', 'Секретная', '987654', '21564', '27000', 'ui_org', 'org_', 'estimate', 'phone', 'Phone', 'orgId', 'assignedTo']) {
+    // «999» само по себе бывает в миллисекундах updatedAt. Берём кусок телефона, которого в метке времени нет.
+    for (const secret of ['СекретныйКлиент', '999 123', 'Секретная', '987654', '21564', '27000', 'ui_org', 'org_', 'estimate', 'phone', 'Phone', 'orgId', 'assignedTo']) {
       assert.ok(!raw.includes(secret), `в публичном ответе нет «${secret}»`);
     }
   });
