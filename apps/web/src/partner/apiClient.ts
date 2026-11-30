@@ -1029,6 +1029,85 @@ export async function apiListPhotoCases(
   };
 }
 
+export type PortfolioPhoto = {
+  id: string;
+  stage: 'before' | 'after';
+  url: string;
+  thumbUrl: string;
+  createdAt: string;
+  width?: number | null;
+  height?: number | null;
+};
+
+/** Карточка портфолио для владельца и менеджера. Цен, телефона и адреса здесь нет. */
+export type PortfolioCard = {
+  id: string;
+  projectId: string | null;
+  projectName: string;
+  roomName: string;
+  city: string;
+  areaM2: number | null;
+  roomType: string;
+  roomTypeLabel: string;
+  hidden: boolean;
+  coverPhotoId: string | null;
+  coverUrl: string | null;
+  before: PortfolioPhoto[];
+  after: PortfolioPhoto[];
+};
+
+/** Карточка показа клиенту: без имени клиента, телефона и точного адреса. */
+export type PortfolioShowCard = {
+  id: string;
+  title: string;
+  roomName: string;
+  city: string;
+  areaM2: number | null;
+  roomTypeLabel: string;
+  coverPhotoId: string | null;
+  before: PortfolioPhoto[];
+  after: PortfolioPhoto[];
+};
+
+function mapPortfolioPhoto<T extends PortfolioPhoto>(photo: T): T {
+  return withUrls(photo);
+}
+
+export async function apiListPortfolio(signal?: AbortSignal): Promise<PortfolioCard[]> {
+  const data = await request<{ items: PortfolioCard[] }>('/portfolio', { signal });
+  return data.items.map((item) => ({
+    ...item,
+    coverUrl: item.coverUrl ? resolvePhotoUrl(item.coverUrl) : null,
+    before: item.before.map(mapPortfolioPhoto),
+    after: item.after.map(mapPortfolioPhoto),
+  }));
+}
+
+export async function apiListPortfolioShow(signal?: AbortSignal): Promise<PortfolioShowCard[]> {
+  const data = await request<{ items: PortfolioShowCard[] }>('/portfolio?view=client', { signal });
+  return data.items.map((item) => ({
+    ...item,
+    before: item.before.map(mapPortfolioPhoto),
+    after: item.after.map(mapPortfolioPhoto),
+  }));
+}
+
+export async function apiPatchPortfolio(
+  roomId: string,
+  body: { hidden?: boolean; coverPhotoId?: string | null },
+): Promise<PortfolioCard> {
+  const data = await request<{ item: PortfolioCard }>(`/portfolio/${encodeURIComponent(roomId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+  return {
+    ...data.item,
+    coverUrl: data.item.coverUrl ? resolvePhotoUrl(data.item.coverUrl) : null,
+    before: data.item.before.map(mapPortfolioPhoto),
+    after: data.item.after.map(mapPortfolioPhoto),
+  };
+}
+
 export async function apiGetPhotoCase(
   objectId: string,
   signal?: AbortSignal,

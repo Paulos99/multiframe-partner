@@ -78,6 +78,8 @@ GATEWAY_PATHS = (
     "/photo-file/{photoId}",
     "/photo-cases",
     "/photo-cases/{objectId}",
+    "/portfolio",
+    "/portfolio/{roomId}",
     "/feedback",
     "/feedback/summary",
     "/feedback/{feedbackId}",

@@ -324,6 +324,33 @@ export function createSchemas(z) {
     return { ...raw, partNumbers: numbers };
   });
 
+  /** PATCH /portfolio/:id — скрыть комнату и/или выбрать обложку. Хотя бы одно поле. */
+  const portfolioPatch = body().transform((raw, ctx) => {
+    const next = {};
+    if (has(raw, 'hidden')) {
+      if (typeof raw.hidden !== 'boolean') {
+        issue(ctx, 'Укажите, скрыть комнату или показать');
+        return z.NEVER;
+      }
+      next.hidden = raw.hidden;
+    }
+    if (has(raw, 'coverPhotoId')) {
+      if (raw.coverPhotoId === null) {
+        next.coverPhotoId = null;
+      } else if (typeof raw.coverPhotoId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(raw.coverPhotoId)) {
+        next.coverPhotoId = raw.coverPhotoId;
+      } else {
+        issue(ctx, 'Некорректная обложка');
+        return z.NEVER;
+      }
+    }
+    if (!has(next, 'hidden') && !has(next, 'coverPhotoId')) {
+      issue(ctx, 'Нечего сохранять');
+      return z.NEVER;
+    }
+    return next;
+  });
+
   /** Роли видимости материала (POST папки и файла, PATCH материала, регистрация загрузки). */
   const materialAccess = body().transform((raw, ctx) => {
     const parsed = parseMaterialRoles(raw.roles);
@@ -371,6 +398,7 @@ export function createSchemas(z) {
     partnerCityUpdate,
     objectInput,
     projectInput,
+    portfolioPatch,
     materialMultipartStart,
     materialMultipartRef,
     materialMultipartParts,
