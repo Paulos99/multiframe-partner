@@ -1,3 +1,4 @@
+import { OfferLinkPanel } from './OfferLinkPanel';
 import { kpRooms, kpStamp } from './kp/kpStamp';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -1495,6 +1496,7 @@ function Documents({
   if (!docs.length) {
     return (
       <>
+        <OfferLinkPanel projectId={project.id} />
         {kpBar}
         <p className={styles.lead}>
           Акустический профиль помещения появится после Проблемомера, смета и схема монтажа — после расчёта в калькуляторе.
@@ -1513,6 +1515,7 @@ function Documents({
   }
   return (
     <div className={styles.docs}>
+      <OfferLinkPanel projectId={project.id} />
       {kpBar}
       {docs.map(({ room, doc }) => {
         const title = documentLabel(doc.kind);
