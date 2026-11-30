@@ -283,8 +283,9 @@ describe('маршруты /calendar', { concurrency: false }, () => {
     const other = list.find((r) => r.key !== target.key) || {
       key: `probe-snooze:${Date.now()}`,
     };
-    // Короткий срок: напоминание «скоро» само живёт около двух часов.
-    const until = new Date(Date.now() + 1000).toISOString();
+    // Минута, не два часа. Демо-выезд «скоро» начинается в ближайшие два часа:
+    // длинный срок перескакивает начало, и напоминание пропадает само.
+    const until = new Date(Date.now() + 60 * 1000).toISOString();
     const snoozed = await call('POST', '/calendar/reminders', {
       token: t.owner,
       body: { key: other.key, action: 'snooze', until },
@@ -294,24 +295,27 @@ describe('маршруты /calendar', { concurrency: false }, () => {
     const snoozeAck = afterSnooze.acks.find((a) => a.key === other.key);
     assert.ok(snoozeAck?.snoozeUntil);
     assert.equal(snoozeAck.doneAt, null);
-    const later = Date.parse(until) + 1000;
-    const reminderInput = {
-      visits: afterSnooze.visits,
-      rooms,
-      projects,
-      user: { id: ownerUser.id, role: 'owner' },
-      tzOffsetMin: -180,
-    };
-    const withoutSnooze = buildReminders({
-      ...reminderInput,
-      acks: afterSnooze.acks.filter((ack) => ack.key !== other.key),
-      now: later,
-    });
-    if (withoutSnooze.some((item) => item.key === other.key)) {
-      const stillHidden = buildReminders({ ...reminderInput, acks: afterSnooze.acks, now: Date.now() });
-      assert.ok(!stillHidden.some((item) => item.key === other.key), 'пока срок «отложить» не вышел — скрыто');
-      const back = buildReminders({ ...reminderInput, acks: afterSnooze.acks, now: later });
-      assert.ok(back.some((item) => item.key === other.key), 'после срока снова видно');
+    if (list.some((r) => r.key === other.key)) {
+      const stillHidden = buildReminders({
+        visits: afterSnooze.visits,
+        rooms,
+        projects,
+        user: { id: ownerUser.id, role: 'owner' },
+        acks: afterSnooze.acks,
+        now: Date.now(),
+        tzOffsetMin: -180,
+      });
+      assert.ok(!stillHidden.some((r) => r.key === other.key), 'пока срок «отложить» не вышел — скрыто');
+      const back = buildReminders({
+        visits: afterSnooze.visits,
+        rooms,
+        projects,
+        user: { id: ownerUser.id, role: 'owner' },
+        acks: afterSnooze.acks,
+        now: Date.parse(until) + 1000,
+        tzOffsetMin: -180,
+      });
+      assert.ok(back.some((r) => r.key === other.key), 'после срока снова видно');
     }
   });
 
