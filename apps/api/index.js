@@ -86,6 +86,7 @@ import { computeAnalyticsFunnel } from '../../packages/shared/funnel.js';
 import { parseBody, schemas } from './validation.js';
 import { buildStaffDrill } from '../../packages/shared/staffDrill.js';
 import { buildPartnerComparison, buildPeriodSummary } from '../../packages/shared/periodSummary.js';
+import { buildPartnerRatingForPlatform } from './partnerRating.js';
 import { groupOrphanRooms } from '../../packages/shared/groupProjects.js';
 import { estimateForRole } from '../../packages/shared/projectAccess.js';
 import { ROOM_STAGE_LABELS, canChangeRoomStage, isStageConflict } from '../../packages/shared/roomStage.js';
@@ -99,6 +100,7 @@ import {
   STP_ORG_ID,
   STP_ORG_NAME,
   isStpManager,
+  seesPartnerNetwork,
   stpManagerMayCall,
 } from '../../packages/shared/rolePermissions.js';
 import {
@@ -219,6 +221,7 @@ function publicUser(user, org) {
     ...(role === 'owner' && publicRegistration(org) ? { registration: publicRegistration(org) } : {}),
     // Обучающее видео роли при первом входе: пока человек его не открыл (на любом устройстве).
     ...(welcomeVideoPending(user, role) ? { welcomeVideoPending: true } : {}),
+    ...(role === STP_MANAGER_ROLE && user.networkAccess === true ? { networkAccess: true } : {}),
     avatarUrl: null,
   };
 }
@@ -2192,7 +2195,7 @@ async function handleRequest(event = {}) {
     /* —— Admin partners —— */
     if (method === 'GET' && path.endsWith('/admin/partners')) {
       const { platform, user } = await requireAuth(event, { readonly: true });
-      assertRole(user, ['admin']);
+      if (!seesPartnerNetwork(user)) return json(403, { message: 'Недостаточно прав' });
       const owners = platform.users.filter((u) => normalizeRole(u.role) === 'owner');
       const logins = await lastLoginIndex(platform);
       const orgsById = new Map((platform.orgs || []).map((o) => [o.id, o]));
@@ -3279,11 +3282,12 @@ async function handleRequest(event = {}) {
     if (method === 'GET' && path.endsWith('/analytics/drill')) {
       const auth = await requireAuth(event);
       const role = auth.user.role;
-      if (!['admin', 'owner', 'sales'].includes(role)) {
+      const network = seesPartnerNetwork(auth.user);
+      if (!network && !['owner', 'sales'].includes(role)) {
         return json(403, { message: 'Аналитика недоступна' });
       }
       const query = getQuery(event);
-      let orgId = role === 'admin' ? query.orgId || null : auth.user.orgId;
+      let orgId = network ? query.orgId || null : auth.user.orgId;
       if (role === 'admin') {
         const key = header(event, 'X-Analytics-Key');
         if (key && !safeEqual(key, ANALYTICS_ADMIN_KEY())) {
@@ -3317,16 +3321,33 @@ async function handleRequest(event = {}) {
       return json(200, drill);
     }
 
+    if (method === 'GET' && path.endsWith('/analytics/partner-rating')) {
+      const auth = await requireAuth(event, { readonly: true });
+      if (!seesPartnerNetwork(auth.user)) return json(403, { message: 'Рейтинг партнёров недоступен' });
+      const query = getQuery(event);
+      const events = await eventsForAnalytics();
+      const logins = await lastLoginIndex(auth.platform);
+      return json(
+        200,
+        await buildPartnerRatingForPlatform(auth.platform, events, logins, {
+          from: query.from || null,
+          to: query.to || null,
+        }),
+      );
+    }
+
     if (method === 'GET' && path.endsWith('/analytics/summary')) {
-      // Только вход по токену. Владелец и менеджер видят свою компанию, админ StP — всю сеть или выбранного партнёра.
+      // Только вход по токену. Владелец и менеджер видят свою компанию.
+      // Админ StP и менеджер StP с доступом к сети — всю сеть или выбранного партнёра.
       const auth = await requireAuth(event);
       const role = normalizeRole(auth.user.role);
-      if (!['admin', 'owner', 'sales'].includes(role)) {
+      const network = seesPartnerNetwork(auth.user);
+      if (!network && !['owner', 'sales'].includes(role)) {
         return json(403, { message: 'Аналитика недоступна' });
       }
       const query = getQuery(event);
-      const orgId = role === 'admin' ? query.orgId || null : auth.user.orgId;
-      if (role !== 'admin' && !orgId) return json(403, { message: 'Аналитика недоступна' });
+      const orgId = network ? query.orgId || null : auth.user.orgId;
+      if (!network && !orgId) return json(403, { message: 'Аналитика недоступна' });
       const events = await eventsForAnalytics();
       return json(
         200,
@@ -3334,7 +3355,7 @@ async function handleRequest(event = {}) {
           orgId,
           from: query.from || null,
           to: query.to || null,
-          withPartners: role === 'admin',
+          withPartners: network,
         }),
       );
     }
@@ -3369,13 +3390,14 @@ async function handleRequest(event = {}) {
       }
 
       const role = auth.user.role;
+      const network = seesPartnerNetwork(auth.user);
       let orgId = query.orgId || null;
-      if (role !== 'admin') {
+      if (!network) {
         if (!['owner', 'sales'].includes(role)) {
           return json(403, { message: 'Аналитика недоступна' });
         }
         orgId = auth.user.orgId;
-      } else {
+      } else if (role === 'admin') {
         const key = header(event, 'X-Analytics-Key');
         if (key && !safeEqual(key, ANALYTICS_ADMIN_KEY())) {
           return json(403, { message: 'Admin key required' });
@@ -3396,7 +3418,7 @@ async function handleRequest(event = {}) {
         source: 'api',
         from: query.from || null,
         to: query.to || null,
-        orgId: role === 'admin' && !query.orgId ? null : orgId,
+        orgId: network && !query.orgId ? null : orgId,
         partnerCount: platform.users.filter((u) => normalizeRole(u.role) === 'owner').length,
         executorCount: staffDir.filter((e) => !orgId || e.orgId === orgId).length,
         executorDirectory: staffDir,

@@ -54,4 +54,5 @@ test('заголовки разделов на русском', () => {
   assert.equal(analyticsSectionTitle('objects', 'admin'), 'Журнал');
   assert.equal(analyticsSectionTitle('overview', 'partner'), 'Аналитика команды');
   assert.equal(analyticsSectionTitle('overview', 'admin'), 'Аналитика');
+  assert.equal(analyticsSectionTitle('rating', 'admin'), 'Рейтинг партнёров');
 });

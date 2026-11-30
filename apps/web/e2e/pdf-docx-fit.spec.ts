@@ -198,8 +198,11 @@ for (const width of [360, 390, 430]) {
     await enter(page, [file], { [file.id]: await imageDocxBase64() });
     await page.getByRole('button', { name: /Гайд по оценке/ }).click();
     const dialog = page.getByRole('dialog', { name: `Просмотр: ${file.name}` });
-    await expect(dialog.getByText('Гайд по оценке звукоизоляции')).toBeVisible({ timeout: 20000 });
-    const m = await page.getByTestId('word-preview').evaluate((host) => {
+    // Заголовок окна совпадает с названием файла и виден сразу. Лист появляется позже, в тени просмотрщика.
+    const preview = page.getByTestId('word-preview');
+    await expect(dialog.getByRole('button', { name: 'По ширине' })).toBeVisible({ timeout: 20000 });
+    await expect.poll(() => preview.evaluate((host) => Boolean(host.shadowRoot?.querySelector('section')))).toBe(true);
+    const m = await preview.evaluate((host) => {
       const root = host.shadowRoot!;
       const scroll = root.querySelector('.mf-scroll') as HTMLElement;
       const section = root.querySelector('section') as HTMLElement;
