@@ -17,6 +17,18 @@ equal(describeHistory({ ...base, action: 'assign', detail: 'unknown-id' }, peopl
 equal(describeHistory({ ...base, action: 'new-event', detail: '{"price":12345}' }, people), 'Комната обновлена');
 equal(describeHistory({ ...base, action: 'calc_pdf', detail: 'private-estimate.pdf' }, people), 'Смета сохранена');
 equal(describeHistory({ ...base, action: 'profile_pdf', detail: 'profile.pdf' }, people), 'Профиль сохранён');
+equal(
+  describeHistory({ ...base, action: 'conflict_kept_server', detail: '{"areaM2":22.5}' }, people),
+  'Сохранена более свежая версия комнаты. Ваш вариант 22.5 м² записан в историю',
+);
+equal(
+  describeHistory({ ...base, action: 'conflict_kept_server', detail: 'обрезанный текст' }, people),
+  'Сохранена более свежая версия комнаты',
+);
+equal(
+  describeHistory({ ...base, action: 'prior_version', detail: '{"areaM2":18}' }, people),
+  'Прежняя версия сохранена в истории: 18 м²',
+);
 equal(historyAuthor(base, people), 'Анна');
 equal(historyAuthor({ ...base, authorName: 'Владелец · Потолки Столицы' }, [{ id: 'u1', displayName: 'Монтажник · Потолки Столицы' }]), 'Владелец · Потолки Столицы');
 equal(historyAuthor({ ...base, userId: null, login: 'system' }, people), 'Система');

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { ICON_FILES, MANIFEST_ICONS } from './src/pwa/icons';
+import { calculatorCacheKey, isCabinetPageNavigate, isCalculatorAsset, isCalculatorPath } from './src/pwa/offlineShell';
 
 /** Базовый путь сайта: '/cabinet' и 'cabinet/' приводятся к '/cabinet/'. */
 export function normalizeBase(raw: string | undefined): string {
@@ -195,15 +196,12 @@ export default defineConfig(({ command }) => ({
         // (видео с Range) service worker не трогает.
         runtimeCaching: [
           {
-            // Переходы по страницам сайта: сеть первой (до 4 с), офлайн — последняя удачная копия.
-            // Калькулятор /calculator/ — отдельное приложение, его worker не подменяет.
+            // Переходы по страницам кабинета: сеть первой (до 4 с), офлайн — последняя удачная копия.
+            // Калькулятор кэшируется отдельно ниже: у него свой адрес и свои параметры комнаты.
             // Файлы (ролик из письма /cabinet/media/onboarding.mp4, ролики videos/) открываются напрямую из сети:
             // иначе worker положил бы видео в кэш под ключом приложения и мешал запросам Range.
             urlPattern: ({ request, url, sameOrigin }) =>
-              request.mode === 'navigate' &&
-              sameOrigin &&
-              !/calculator(?:\/|$)/i.test(url.pathname) &&
-              !/\/(?:media|videos)\//.test(url.pathname),
+              request.mode === 'navigate' && sameOrigin && isCabinetPageNavigate(url.pathname),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'mf-pages-v1',
@@ -215,6 +213,28 @@ export default defineConfig(({ command }) => ({
                 },
               ],
             },
+          },
+          {
+            // Калькулятор — та же страница для любых параметров комнаты. Без сети открывается эта копия.
+            urlPattern: ({ request, url, sameOrigin }) =>
+              request.mode === 'navigate' && sameOrigin && isCalculatorPath(url.pathname),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'mf-calculator-v1',
+              networkTimeoutSeconds: 4,
+              plugins: [
+                {
+                  cacheKeyWillBeUsed: async ({ request }: { request: { url: string } }) =>
+                    calculatorCacheKey(new URL(request.url)),
+                },
+              ],
+            },
+          },
+          {
+            // Скрипты схемы и раскладки: после первого открытия считаются без сети.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && isCalculatorAsset(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'mf-calculator-assets-v1', expiration: { maxEntries: 120 } },
           },
           {
             urlPattern: ({ url, sameOrigin }) =>

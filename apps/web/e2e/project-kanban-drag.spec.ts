@@ -146,37 +146,30 @@ test.describe('телефон', () => {
     test.setTimeout(90_000);
     await enter(page, 'owner');
     await openBoard(page);
+    const target = page.locator('[data-project-stage="proposal"]');
     const card = page.locator('[data-project-id="ui_project"]');
-    const stage = await card.evaluate((el) => el.closest('[data-project-stage]')?.getAttribute('data-project-stage') || '');
-    const order = ['new', 'measure', 'proposal', 'install', 'done'];
-    const index = order.indexOf(stage);
-    expect(index).toBeGreaterThan(0);
-    // Сосед слева. На узком экране дальняя колонка за краем, и палец отпускает карточку не туда.
-    const targetStage = order[index - 1];
-    await page.evaluate((target) => {
-      const column = document.querySelector(`[data-project-stage="${target}"]`) as HTMLElement | null;
-      const board = column?.parentElement;
-      if (!column || !board) return;
-      board.scrollLeft = Math.max(0, column.offsetLeft + column.offsetWidth - 72);
-    }, targetStage);
-    const target = page.locator(`[data-project-stage="${targetStage}"]`);
+    await card.scrollIntoViewIfNeeded();
+    const start = await card.boundingBox();
+    if (!start) throw new Error('нет координат карточки');
     const cdp = await page.context().newCDPSession(page);
-    const a = await card.boundingBox();
-    const b = await target.boundingBox();
-    const view = page.viewportSize();
-    if (!a || !b || !view) throw new Error('нет координат карточки или колонки');
-    const clamp = (value: number, max: number) => Math.min(Math.max(value, 16), max - 16);
-    const x = clamp(a.x + Math.min(a.width / 2, 48), view.width);
-    const y = clamp(a.y + Math.min(a.height / 2, 36), view.height);
-    const tx = clamp(Math.min(b.x + b.width - 12, view.width - 20), view.width);
-    const ty = clamp(b.y + 90, view.height);
+    const x = start.x + start.width / 2;
+    const y = start.y + start.height / 2;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await page.waitForTimeout(550);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 8, y: y + 4 }] });
+    // Сдвиг больше допуска датчика, иначе долгое касание не становится переносом.
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 12, y }] });
+    // Колонка «Предложение» на узком экране не рядом с карточкой. Подвозим её под палец,
+    // не отпуская касание: автопрокрутка у края на CI не успевает.
+    await target.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest' }));
+    const column = await target.boundingBox();
+    const viewport = page.viewportSize();
+    if (!column || !viewport) throw new Error('нет координат колонки');
+    const tx = Math.min(viewport.width - 16, Math.max(16, column.x + Math.min(column.width / 2, 70)));
+    const ty = Math.min(viewport.height - 16, Math.max(16, column.y + 90));
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: tx, y: ty }] });
     await page.waitForTimeout(300);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await expect(page.locator(`[data-project-stage="${targetStage}"] [data-project-id="ui_project"]`)).toBeVisible({
+    await expect(page.locator('[data-project-stage="proposal"] [data-project-id="ui_project"]')).toBeVisible({
       timeout: 15_000,
     });
     await expect(page).not.toHaveURL(/#project\//);
