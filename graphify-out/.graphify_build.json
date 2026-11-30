@@ -1,0 +1,1 @@
+{"excludes": ["node_modules/", "dist/", "build/", ".env", ".env.*", "!.env.example", ".yc/", "*.pem", "*.key", "agent-project-creator-key.json", "*.zip"], "code_only": true}
