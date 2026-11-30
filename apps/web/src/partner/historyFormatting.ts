@@ -1,4 +1,5 @@
 import type { JobObjectHistoryEntry } from '../../../../packages/shared/partner';
+import { keptAreaFromDetail } from '../../../../packages/shared/conflictKeep.js';
 import { REFUSAL_REASONS, refusalReasonPlain } from '../../../../packages/shared/refusal.js';
 
 export type HistoryPerson = { id: string; displayName: string };
@@ -14,7 +15,16 @@ export function describeHistory(entry: JobObjectHistoryEntry, people: HistoryPer
     case 'update': return 'Данные комнаты обновлены';
     case 'calc_pdf': return 'Смета сохранена';
     case 'profile_pdf': return 'Профиль сохранён';
-    case 'conflict_kept_server': return 'Сохранена более свежая версия комнаты';
+    case 'conflict_kept_server': {
+      const area = keptAreaFromDetail(detail);
+      return area != null
+        ? `Сохранена более свежая версия комнаты. Ваш вариант ${area} м² записан в историю`
+        : 'Сохранена более свежая версия комнаты';
+    }
+    case 'prior_version': {
+      const area = keptAreaFromDetail(detail);
+      return area != null ? `Прежняя версия сохранена в истории: ${area} м²` : 'Прежняя версия сохранена в истории';
+    }
     case 'refusal': {
       const known = REFUSAL_REASONS.some(item => item.key === detail);
       return known ? `Отказ: ${refusalReasonPlain(detail)}` : 'Отказ клиента';

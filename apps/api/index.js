@@ -88,6 +88,7 @@ import { buildPartnerComparison, buildPeriodSummary } from '../../packages/share
 import { groupOrphanRooms } from '../../packages/shared/groupProjects.js';
 import { estimateForRole } from '../../packages/shared/projectAccess.js';
 import { ROOM_STAGE_LABELS, canChangeRoomStage, isStageConflict } from '../../packages/shared/roomStage.js';
+import { keptVersionDetail, versionsDiffer } from '../../packages/shared/conflictKeep.js';
 import { NOTES_PER_ROOM_MAX, cleanNoteText, isClientId, noteRows } from '../../packages/shared/roomNotes.js';
 import { cleanClientPhone, phoneRoomStatusAllowed, roleSeesClientPhone } from '../../packages/shared/clientPhone.js';
 import { cleanRefusal } from '../../packages/shared/refusal.js';
@@ -888,16 +889,18 @@ function historyEvent(actor, at, action, detail) {
 }
 
 function skippedHistory(existing, body, actor) {
-  const snap = {
-    updatedAt: body?.updatedAt || null,
-    status: body?.status || null,
-    clientName: body?.clientName || null,
-    address: body?.address || null,
-    areaM2: body?.room?.areaM2 ?? null,
-  };
   return [
-    historyEvent(actor, new Date().toISOString(), 'conflict_kept_server', JSON.stringify(snap).slice(0, 400)),
+    historyEvent(actor, new Date().toISOString(), 'conflict_kept_server', keptVersionDetail(body)),
     ...(existing.history || []),
+  ].slice(0, 50);
+}
+
+/** Свежая запись принята: прежние площадь, название и имя остаются в истории. */
+function withPriorVersion(history, existing, body, actor, at) {
+  if (!versionsDiffer(existing, body)) return history;
+  return [
+    historyEvent(actor, at, 'prior_version', keptVersionDetail(existing)),
+    ...history,
   ].slice(0, 50);
 }
 
@@ -3049,6 +3052,7 @@ async function handleRequest(event = {}) {
             ...(existing.history || []),
           ].slice(0, 50);
         }
+        obj.history = withPriorVersion(obj.history, existing, body, user, obj.updatedAt);
         obj = withRefusalHistory(obj, existing, user);
         platform.objects[existingIdx] = obj;
       } else {
@@ -3131,6 +3135,7 @@ async function handleRequest(event = {}) {
           ...(existing.history || []),
         ].slice(0, 50);
       }
+      next.history = withPriorVersion(next.history, existing, body, user, next.updatedAt);
       const stored = withRefusalHistory(next, existing, user);
       platform.objects[idx] = stored;
       await savePlatform(platform);

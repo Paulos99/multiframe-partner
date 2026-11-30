@@ -141,6 +141,24 @@ export function syncState(online: boolean, pending: number): SyncState {
   return pending > 0 ? 'pending' : 'done';
 }
 
+export type FieldConnectionNotice = { kind: 'offline' | 'sent'; text: string; count: number };
+
+/**
+ * Ненавязчивая плашка: без сети данные копятся на устройстве, после отправки — короткое подтверждение.
+ * Пока связь есть и очередь ещё не пуста, плашка молчит: этим занимается полоса «Отправить сейчас».
+ */
+export function fieldConnectionNotice(input: {
+  online: boolean;
+  pending: number;
+  justSent: boolean;
+}): FieldConnectionNotice | null {
+  if (!input.online) {
+    return { kind: 'offline', text: 'Нет связи — сохраним и отправим позже', count: Math.max(0, input.pending) };
+  }
+  if (input.justSent && input.pending === 0) return { kind: 'sent', text: 'Всё отправлено', count: 0 };
+  return null;
+}
+
 export function syncLabel(state: SyncState, pending: number): string {
   if (state === 'offline') return pending > 0 ? `Нет связи · ждёт отправки: ${pending}` : 'Нет связи';
   if (state === 'pending') return `Ждёт отправки: ${pending}`;
