@@ -147,21 +147,25 @@ test.describe('телефон', () => {
     await enter(page, 'owner');
     await openBoard(page);
     const target = page.locator('[data-project-stage="proposal"]');
-    // Не ждём автопрокрутку у края (на CI нестабильна): заранее показываем колонку.
-    await target.scrollIntoViewIfNeeded();
     const card = page.locator('[data-project-id="ui_project"]');
     await card.scrollIntoViewIfNeeded();
+    const start = await card.boundingBox();
+    if (!start) throw new Error('нет координат карточки');
     const cdp = await page.context().newCDPSession(page);
-    const a = await card.boundingBox();
-    const b = await target.boundingBox();
-    if (!a || !b) throw new Error('нет координат карточки или колонки');
-    const x = a.x + a.width / 2;
-    const y = a.y + a.height / 2;
-    const tx = b.x + Math.min(b.width / 2, 80);
-    const ty = b.y + 90;
+    const x = start.x + start.width / 2;
+    const y = start.y + start.height / 2;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await page.waitForTimeout(550);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 4, y: y + 4 }] });
+    // Сдвиг больше допуска датчика, иначе долгое касание не становится переносом.
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 12, y }] });
+    // Колонка «Предложение» на узком экране не рядом с карточкой. Подвозим её под палец,
+    // не отпуская касание: автопрокрутка у края на CI не успевает.
+    await target.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest' }));
+    const column = await target.boundingBox();
+    const viewport = page.viewportSize();
+    if (!column || !viewport) throw new Error('нет координат колонки');
+    const tx = Math.min(viewport.width - 16, Math.max(16, column.x + Math.min(column.width / 2, 70)));
+    const ty = Math.min(viewport.height - 16, Math.max(16, column.y + 90));
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: tx, y: ty }] });
     await page.waitForTimeout(300);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
