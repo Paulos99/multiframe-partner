@@ -1,4 +1,5 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { AnimatedNumber, useStaggerIn } from '../ui/gsapMotion';
 import { ROLE_LABELS, normalizeRole, type UserRole } from '../../../../packages/shared/partner';
 import { formatRub, previousRange } from '../../../../packages/shared/periodSummary';
 import { refusalStats } from '../../../../packages/shared/refusal.js';
@@ -80,8 +81,25 @@ function Spark({ points }: { points: number[] }) {
     .join(' ');
   return (
     <svg className={styles.spark} viewBox="0 0 100 28" aria-hidden="true">
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path className={styles.sparkLine} pathLength={100} d={d} fill="none" stroke="currentColor" strokeWidth="1.6" />
     </svg>
+  );
+}
+
+function Stack({
+  children,
+  stamp,
+  ...rest
+}: {
+  children: ReactNode;
+  stamp: string;
+} & HTMLAttributes<HTMLDivElement>) {
+  const ref = useRef<HTMLDivElement>(null);
+  useStaggerIn(ref, ':scope > *', stamp, { y: 10, stagger: 0.06, duration: 0.42, max: 0.32 });
+  return (
+    <div ref={ref} className={styles.stack} {...rest}>
+      {children}
+    </div>
   );
 }
 
@@ -101,6 +119,8 @@ function Shift({ current, previous, points = false }: { current: number; previou
 function Hero({
   label,
   value,
+  figure,
+  figureFormat,
   hint,
   help,
   current,
@@ -111,7 +131,10 @@ function Hero({
   onClick,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
+  /** Число для счётчика. Если не задано, показывается value как есть. */
+  figure?: number | null;
+  figureFormat?: (n: number) => string;
   hint?: string;
   help: string;
   current: number;
@@ -140,7 +163,13 @@ function Hero({
           <span className={styles.helpText} role="tooltip">{help}</span>
         </button>
       </span>
-      <strong className={styles.value}>{value}</strong>
+      <strong className={styles.value}>
+        {figure != null && Number.isFinite(figure) ? (
+          <AnimatedNumber value={figure} format={figureFormat ?? ((n) => String(Math.round(n)))} />
+        ) : (
+          value
+        )}
+      </strong>
       {hint ? <span className={styles.sub}>{hint}</span> : null}
       <Shift current={current} previous={previous} points={points} />
       {spark ? <Spark points={spark} /> : null}
@@ -193,7 +222,7 @@ function FunnelView({
                 <span className={styles.stageHead}>
                   <span>{stage.label}</span>
                   <strong>
-                    {stage.count}
+                    <AnimatedNumber value={stage.count} />
                     {index > 0 && stage.fromPrevPct != null ? ` · ${stage.fromPrevPct}%` : ''}
                   </strong>
                 </span>
@@ -203,7 +232,7 @@ function FunnelView({
                 </span>
               </button>
               {bottleneck ? (
-                <button type="button" className={styles.company} onClick={() => setOpen(stage.id)}>
+                <button type="button" className={styles.act} onClick={() => setOpen(stage.id)}>
                   открыть список
                 </button>
               ) : null}
@@ -282,11 +311,13 @@ export function OwnerInsights({
   const areaBasis = tileAreaBreakdown(events, rooms, { from, to });
 
   return (
-    <div className={styles.stack} data-owner-insights>
+    <Stack stamp={`${from}|${to}`} data-owner-insights>
       <div className={styles.hero} data-analytics-kpi-row>
         <Hero
           label="Завершено, ₽"
           value={formatRub(money.completedRub)}
+          figure={money.completedRub}
+          figureFormat={formatRub}
           hint={`${money.completedRooms} комнат · ${String(money.completedArea).replace('.', ',')} м²`}
           help="Сумма по комнатам, закрытым без отказа в выбранном периоде. Срок и площадь — по этим же комнатам."
           current={money.completedRub}
@@ -297,6 +328,8 @@ export function OwnerInsights({
         <Hero
           label="В работе, ₽"
           value={formatRub(money.pipelineRub)}
+          figure={money.pipelineRub}
+          figureFormat={formatRub}
           help="Сумма комнат на этапах «КП отправлено» и «Монтаж». Это ещё не закрытые деньги."
           current={money.pipelineRub}
           previous={prevMoney?.pipelineRub ?? null}
@@ -304,6 +337,8 @@ export function OwnerInsights({
         <Hero
           label="Дошли до монтажа, %"
           value={install.pct == null ? '—' : `${install.pct}%`}
+          figure={install.pct}
+          figureFormat={(n) => `${Math.round(n)}%`}
           hint={install.rooms ? `${install.reached} из ${install.rooms}` : 'комнат за период нет'}
           help="Комнаты периода, которые дошли до монтажа, делённые на все комнаты периода. Это не доля закрытых без отказа."
           current={install.pct ?? 0}
@@ -313,6 +348,8 @@ export function OwnerInsights({
         <Hero
           label="Срок сделки, дней"
           value={money.avgCycleDays == null ? '—' : String(money.avgCycleDays).replace('.', ',')}
+          figure={money.avgCycleDays}
+          figureFormat={(n) => String(Math.round(n * 10) / 10).replace('.', ',')}
           help="Сколько дней в среднем проходит от создания комнаты до завершения без отказа."
           current={money.avgCycleDays ?? 0}
           previous={prevMoney?.avgCycleDays ?? null}
@@ -327,25 +364,25 @@ export function OwnerInsights({
           <li className={styles.row}>
             <span>КП без ответа больше 3 дней: {today.staleQuotes.length}</span>
             {today.staleQuotes[0] ? (
-              <a className={styles.company} href={`tel:${(today.staleQuotes[0] as Room).clientPhone || ''}`}>Позвонить</a>
+              <a className={styles.act} href={`tel:${(today.staleQuotes[0] as Room).clientPhone || ''}`}>Позвонить</a>
             ) : null}
           </li>
           <li className={styles.row}>
             <span>Проекты без движения 7 дней и больше: {today.stale.length}</span>
             {today.stale[0] ? (
-              <button type="button" onClick={() => onOpenRoom?.((today.stale[0] as Room).id)}>Открыть</button>
+              <button type="button" className={styles.act} onClick={() => onOpenRoom?.((today.stale[0] as Room).id)}>Открыть</button>
             ) : null}
           </li>
           <li className={styles.row}>
             <span>Не начали тренажёр: {today.notStarted.length}</span>
             {today.notStarted.length ? (
-              <button type="button" onClick={() => onOpenLesson?.({ page: 'home' })}>Напомнить</button>
+              <button type="button" className={styles.act} onClick={() => onOpenLesson?.({ page: 'home' })}>Напомнить</button>
             ) : null}
           </li>
           {today.problemomerDrop ? (
             <li className={styles.row}>
               <span>Проблемомер просели: было {today.problemomerDrop.previous}, стало {today.problemomerDrop.current}</span>
-              <button type="button" onClick={() => onOpenLesson?.({ page: 'scenarios' })}>Напомнить</button>
+              <button type="button" className={styles.act} onClick={() => onOpenLesson?.({ page: 'scenarios' })}>Напомнить</button>
             </li>
           ) : null}
         </ul>
@@ -361,7 +398,7 @@ export function OwnerInsights({
           {refusals.byReason.length ? refusals.byReason.slice(0, 4).map((row) => (
             <li key={row.key} className={styles.row}>
               <span>{row.title}: {row.count}</span>
-              <button type="button" onClick={() => onOpenLesson?.(trainerRouteForRefusal(row.key) as TrainerRoute)}>
+              <button type="button" className={styles.act} onClick={() => onOpenLesson?.(trainerRouteForRefusal(row.key) as TrainerRoute)}>
                 Сценарий в обучении
               </button>
             </li>
@@ -421,7 +458,7 @@ export function OwnerInsights({
         Площадь на плитке {kpi.areaM2} м². В детализации та же сумма по событиям: {areaBasis.areaM2} м², комнат {areaBasis.roomCount}.
       </p>
       <ToolsStrip kpi={{ ...kpi, executors: Math.max(kpi.executors, staffActive.length) }} kpiPrev={kpiPrev} rooms={rooms} from={from} to={to} onDrill={onDrill} />
-    </div>
+    </Stack>
   );
 }
 
@@ -478,7 +515,12 @@ function Tool({
   return (
     <button type="button" className={styles.tool} aria-pressed={false} onClick={onClick}>
       <span className={styles.label}>{label}</span>
-      <strong>{Number.isInteger(value) ? value : String(value).replace('.', ',')}</strong>
+      <strong>
+        <AnimatedNumber
+          value={value}
+          format={(n) => (Number.isInteger(value) ? String(Math.round(n)) : String(Math.round(n * 10) / 10).replace('.', ','))}
+        />
+      </strong>
       <Shift current={value} previous={prev} />
       {caption ? <span className={styles.sub}>{caption}</span> : null}
     </button>
@@ -532,20 +574,20 @@ export function ManagerInsights({
   const topReason = refusals.byReason[0];
   void nowMs;
   return (
-    <div className={styles.stack} data-manager-insights>
+    <Stack stamp={`${from}|${to}|${userId}`} data-manager-insights>
       <h3>Моя аналитика</h3>
       <div className={styles.hero}>
-        <Hero label="Консультации" value={String(consults)} help="Комнаты периода, где пройден Проблемомер или клиент ушёл дальше по пути." current={consults} previous={prev?.stages[1]?.count ?? null} company={`по компании ${company.stages[1]?.count ?? 0}`} />
-        <Hero label="Предложили MultiFrame, %" value={`${offerPct}%`} help="Доля ваших комнат периода, дошедших до отправленного КП." current={offerPct} previous={prev && prev.total ? Math.round(((prev.stages.find((stage) => stage.id === 'quote')?.count || 0) / prev.total) * 100) : null} points company={`по компании ${companyOffer}%`} />
-        <Hero label="КП → монтаж" value={quote ? `${passPct}%` : '—'} help="Из комнат с отправленным КП сколько дошло до монтажа." current={passPct} previous={prev ? (() => { const q = prev.stages.find((stage) => stage.id === 'quote')?.count || 0; const i = prev.stages.find((stage) => stage.id === 'install')?.count || 0; return q ? Math.round((i / q) * 100) : null; })() : null} points />
-        <Hero label="Мои продажи, ₽" value={formatRub(money.completedRub)} help="Сумма ваших комнат, закрытых без отказа за период." current={money.completedRub} previous={prevMoney?.completedRub ?? null} company={`по компании ${formatRub(companyMoney.completedRub)}`} />
+        <Hero label="Консультации" value={String(consults)} figure={consults} help="Комнаты периода, где пройден Проблемомер или клиент ушёл дальше по пути." current={consults} previous={prev?.stages[1]?.count ?? null} company={`по компании ${company.stages[1]?.count ?? 0}`} />
+        <Hero label="Предложили MultiFrame, %" value={`${offerPct}%`} figure={offerPct} figureFormat={(n) => `${Math.round(n)}%`} help="Доля ваших комнат периода, дошедших до отправленного КП." current={offerPct} previous={prev && prev.total ? Math.round(((prev.stages.find((stage) => stage.id === 'quote')?.count || 0) / prev.total) * 100) : null} points company={`по компании ${companyOffer}%`} />
+        <Hero label="КП → монтаж" value={quote ? `${passPct}%` : '—'} figure={quote ? passPct : null} figureFormat={(n) => `${Math.round(n)}%`} help="Из комнат с отправленным КП сколько дошло до монтажа." current={passPct} previous={prev ? (() => { const q = prev.stages.find((stage) => stage.id === 'quote')?.count || 0; const i = prev.stages.find((stage) => stage.id === 'install')?.count || 0; return q ? Math.round((i / q) * 100) : null; })() : null} points />
+        <Hero label="Мои продажи, ₽" value={formatRub(money.completedRub)} figure={money.completedRub} figureFormat={formatRub} help="Сумма ваших комнат, закрытых без отказа за период." current={money.completedRub} previous={prevMoney?.completedRub ?? null} company={`по компании ${formatRub(companyMoney.completedRub)}`} />
       </div>
       <section aria-label="Кому перезвонить">
         <h3>Кому перезвонить</h3>
         <ul className={styles.list}>
-          <li className={styles.row}><span>КП без ответа: {callbacks.length}</span>{callbacks[0]?.clientPhone ? <a href={`tel:${callbacks[0].clientPhone}`}>Позвонить</a> : null}</li>
-          <li className={styles.row}><span>Проблемомер был, предложения не было: {noOffer.length}</span>{noOffer[0] ? <button type="button" onClick={() => onOpenRoom?.(noOffer[0].id)}>Открыть</button> : null}</li>
-          <li className={styles.row}><span>Ближайшие замеры: {soon.length}</span>{soon[0] ? <button type="button" onClick={() => onOpenRoom?.(soon[0].id)}>Открыть</button> : null}</li>
+          <li className={styles.row}><span>КП без ответа: {callbacks.length}</span>{callbacks[0]?.clientPhone ? <a className={styles.act} href={`tel:${callbacks[0].clientPhone}`}>Позвонить</a> : null}</li>
+          <li className={styles.row}><span>Проблемомер был, предложения не было: {noOffer.length}</span>{noOffer[0] ? <button type="button" className={styles.act} onClick={() => onOpenRoom?.(noOffer[0].id)}>Открыть</button> : null}</li>
+          <li className={styles.row}><span>Ближайшие замеры: {soon.length}</span>{soon[0] ? <button type="button" className={styles.act} onClick={() => onOpenRoom?.(soon[0].id)}>Открыть</button> : null}</li>
         </ul>
       </section>
       <FunnelView current={mine} previous={prev} rooms={mineRooms} onOpenRoom={onOpenRoom} />
@@ -554,12 +596,12 @@ export function ManagerInsights({
         {topReason ? (
           <p className={styles.sentence}>
             Чаще всего «{topReason.title}». Разберите это в тренажёре, прежде чем снова называть цену.
-            <button type="button" onClick={() => onOpenLesson?.(trainerRouteForRefusal(topReason.key) as TrainerRoute)}>Открыть сценарий</button>
+            <button type="button" className={styles.act} onClick={() => onOpenLesson?.(trainerRouteForRefusal(topReason.key) as TrainerRoute)}>Открыть сценарий</button>
           </p>
         ) : <p className={styles.sub}>Отказов за период нет</p>}
       </section>
       <ToolsStrip kpi={kpi} kpiPrev={kpiPrev} rooms={mineRooms} from={from} to={to} onDrill={onDrill} />
-    </div>
+    </Stack>
   );
 }
 
@@ -596,18 +638,18 @@ export function AdminInsights({
   const total = Object.values(byOrg).reduce((sum, row) => sum + row.staffTotal, 0);
   const [note, setNote] = useState<string | null>(null);
   return (
-    <div className={styles.stack} data-admin-insights>
+    <Stack stamp={`${from}|${to}`} data-admin-insights>
       <div className={styles.hero}>
         <Hero
           label="Компании в работе"
-          value={`${activity.activeOrgIds.length} из ${orgs.length}`}
+          value={<><AnimatedNumber value={activity.activeOrgIds.length} />{` из ${orgs.length}`}</>}
           help="Компания в работе, если за период есть комната, вход или другое событие. Касание сегодня тоже считается."
           current={activity.activeOrgIds.length}
           previous={null}
         />
         <Hero
           label="Обучение пройдено"
-          value={`${passed} из ${total || '—'}`}
+          value={<><AnimatedNumber value={passed} />{` из ${total || '—'}`}</>}
           help="Прошли те, чей уровень «Уверенный» или «Мастер»: доля верных с первой попытки от 75%. Кто только открыл тренажёр — «попробовали», в эту цифру не входят."
           current={passed}
           previous={null}
@@ -621,9 +663,10 @@ export function AdminInsights({
               <strong>{signal.title}</strong>
               <span>{signal.text}</span>
               <span className={styles.actions}>
-                <button type="button" onClick={() => onOpenPartner(signal.orgId)}>Карточка</button>
+                <button type="button" className={styles.act} onClick={() => onOpenPartner(signal.orgId)}>Карточка</button>
                 <button
                   type="button"
+                  className={styles.act}
                   onClick={() => {
                     recordHelpNote({ orgId: signal.orgId, name: signal.name, kind: 'remind', text: signal.text });
                     setNote(`Напоминание для «${signal.name}» записано в журнал помощи`);
@@ -637,7 +680,7 @@ export function AdminInsights({
         </ul>
         {note ? <p role="status">{note}</p> : null}
       </section>
-    </div>
+    </Stack>
   );
 }
 

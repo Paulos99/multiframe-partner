@@ -809,6 +809,40 @@
   min-width: 0;
 }
 
+.dashFilters .calTrigger {
+  border-radius: var(--cab-radius-pill);
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dashFilters .calTrigger:hover {
+  box-shadow: var(--cab-shadow-sm);
+}
+
+.dashFilters .calTrigger:active {
+  transform: scale(0.98);
+}
+
+.dashCard .primary,
+.dashCard .ghost {
+  border-radius: var(--cab-radius-pill);
+  transition: transform 0.16s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dashCard .primary:hover:not(:disabled),
+.dashCard .ghost:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.dashCard .primary:active:not(:disabled),
+.dashCard .ghost:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.dashCard .field select {
+  border-radius: var(--cab-radius-pill);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
 /* Телефон: период переносится под заголовок и занимает всю ширину. */
 @media (max-width: 640px) {
   .dashFilters {
@@ -1042,7 +1076,7 @@
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 50%;
   margin-right: 6px;
   vertical-align: middle;
 }
@@ -3638,13 +3672,24 @@
   width: 100%;
   min-height: 44px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--cab-radius-lg);
   border: 1px solid var(--cab-border);
-  background: var(--cab-subtle);
+  background: var(--cab-card);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  box-shadow: var(--cab-shadow-sm);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+button.drillPerson:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--cab-accent) 35%, var(--cab-border));
+}
+
+button.drillPerson:active {
+  transform: scale(0.985);
 }
 
 div.drillPerson {
@@ -3808,10 +3853,23 @@ div.drillPerson {
   cursor: pointer;
 }
 
+.staffNameBtn {
+  border-radius: var(--cab-radius-lg);
+  transition: transform 0.16s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
 .staffNameBtn:hover,
 .staffNameBtn:focus-visible {
   border-color: color-mix(in srgb, var(--cab-accent) 45%, var(--cab-border));
   outline: none;
+}
+
+.staffNameBtn:hover {
+  transform: translateY(-1px);
+}
+
+.staffNameBtn:active {
+  transform: scale(0.985);
 }
 
 .staffPersonal {
@@ -3893,13 +3951,17 @@ div.drillPerson {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--cab-border, #d8dee6) 85%, transparent);
-  border-radius: 12px;
+  border-radius: 18px;
   background: color-mix(in srgb, var(--cab-card, #fff) 88%, var(--cab-accent, #1f8a5b) 12%);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.16s ease;
+}
+
+.funnelStageBtn:active:not([data-static]) {
+  transform: scale(0.985);
 }
 
 .funnelStageBtn[data-static] {
@@ -4014,11 +4076,7 @@ div.drillPerson {
   max-width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--cab-accent, #1f8a5b) 82%, #0d3d2a),
-    var(--cab-accent, #1f8a5b)
-  );
+  background: var(--cab-accent, #1f8a5b);
   transform-origin: left center;
 }
 
@@ -4447,6 +4505,18 @@ div.drillPerson {
   font-size: 0.88rem;
   font-weight: 750;
   cursor: pointer;
+}
+
+.staffBackPrimary {
+  transition: transform 0.16s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.staffBackPrimary:hover {
+  transform: translateY(-1px);
+}
+
+.staffBackPrimary:active {
+  transform: scale(0.98);
 }
 
 .staffBackPrimary:focus-visible {

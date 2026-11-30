@@ -41,9 +41,8 @@ import { isDemoModeEnabled } from './demoMode';
 import { calcModeLabel } from './calcModeLabel';
 import { JournalDownload } from './JournalDownload';
 import { spansMoreThanTwoMonths } from './periodSpan';
-import pill from '../ui/SlidingPill.module.css';
-import { useSlidingPill } from '../ui/useSlidingPill';
-import { useGrow, useStaggerIn } from '../ui/gsapMotion';
+import { AnimatedNumber, useGrow, useStaggerIn } from '../ui/gsapMotion';
+import { Segmented } from '../ui/Segmented';
 import { PeriodCalendar } from './PeriodCalendar';
 import { PhotoCases } from './photos/PhotoCases';
 import { usePartner } from './PartnerContext';
@@ -263,7 +262,7 @@ function BreakdownList({
               <div className={styles.breakdownMeta}>
                 <span>{labelKey(item.key, kind)}</span>
                 <span>
-                  {item.count} · {item.share}%
+                  <AnimatedNumber value={item.count} /> · {item.share}%
                 </span>
               </div>
               <div className={styles.breakdownTrack}>
@@ -303,43 +302,13 @@ function AnimatedDashTitle({ title }: { title: string }) {
   );
 }
 
-/** Раздел аналитики: содержимое мягко проявляется при переключении вкладки. */
-function DashSection({ children }: { children: ReactNode }) {
+/** Раздел аналитики: содержимое мягко проявляется при входе и смене периода. */
+function DashSection({ children, motionKey }: { children: ReactNode; motionKey: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  useStaggerIn(ref, ':scope > :not([data-motion-own])', 'enter', { y: 12, stagger: 0.07, duration: 0.45 });
+  useStaggerIn(ref, ':scope > :not([data-motion-own])', motionKey, { y: 12, stagger: 0.07, duration: 0.45 });
   return (
     <div className={styles.dashSection} ref={ref}>
       {children}
-    </div>
-  );
-}
-
-/** Вкладки разделов: выбранную подсвечивает плавно переезжающая подложка. */
-function SectionTabs({
-  tabs,
-  section,
-  onOpen,
-}: {
-  tabs: ReadonlyArray<{ id: AnalyticsTab; label: string }>;
-  section: AnalyticsTab;
-  onOpen: (id: AnalyticsTab) => void;
-}) {
-  const { boxRef, pillRef } = useSlidingPill(section, tabs.map((t) => t.id).join(','));
-  return (
-    <div className={styles.tabs} role="tablist" aria-label="Разделы аналитики" ref={boxRef}>
-      <span ref={pillRef} className={`${pill.pill} ${styles.tabPill}`} aria-hidden="true" />
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          aria-selected={section === t.id}
-          className={section === t.id ? styles.tabActive : styles.tab}
-          onClick={() => onOpen(t.id)}
-        >
-          {t.label}
-        </button>
-      ))}
     </div>
   );
 }
@@ -433,7 +402,16 @@ export function AnalyticsDashboard({
     }
     setSection(id);
   }
-  const sectionTabBar = <SectionTabs tabs={sectionTabs} section={section} onOpen={openSection} />;
+  const sectionTabBar = (
+    <Segmented
+      label="Разделы аналитики"
+      mode="tab"
+      value={section}
+      items={sectionTabs}
+      onChange={(id) => openSection(id as AnalyticsTab)}
+    />
+  );
+  const paneKey = `${section}|${fromYmd}|${toYmd}|${focusOrg}`;
 
   const staffKey = api.partnerListStaff().map((member) => member.id).join('|');
   const filtersKey = analyticsFiltersKey({
@@ -837,7 +815,7 @@ export function AnalyticsDashboard({
       {sectionTabBar}
 
       {section === 'overview' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <div data-overview-panes data-overview-pane="metrics">
             {loading ? (
               <div className={styles.kpiRow} aria-busy="true">
@@ -915,7 +893,7 @@ export function AnalyticsDashboard({
       ) : null}
 
       {section === 'portrait' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <div className={styles.breakdownGrid}>
             <BreakdownList title="Тип комнаты" items={dash.breakdowns.roomType} kind="room" />
             <BreakdownList title="Тип дома" items={dash.breakdowns.houseType} kind="house" />
@@ -953,7 +931,7 @@ export function AnalyticsDashboard({
       ) : null}
 
       {section === 'rating' && mode === 'admin' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <PartnerRating
             from={rangeFromYmd(fromYmd, toYmd).from}
             to={rangeFromYmd(fromYmd, toYmd).to}
@@ -966,7 +944,7 @@ export function AnalyticsDashboard({
       ) : null}
 
       {section === 'companies' && mode === 'admin' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <h3 className={styles.dashSub}>Сравнение партнёров</h3>
           <p className={styles.hint}>
             {formatPeriodLabel(fromYmd, toYmd)} · стрелки — к прошлому периоду той же длины. «До КП» — доля комнат периода,
@@ -987,7 +965,7 @@ export function AnalyticsDashboard({
                   <th>Компания</th>
                   <th>Город</th>
                   <th>Входы</th>
-                  <th>PM</th>
+                  <th>Пробл.</th>
                   <th>Кальк.</th>
                   <th>PDF</th>
                   <th>Шаринг</th>
@@ -1002,7 +980,7 @@ export function AnalyticsDashboard({
                     <td data-label="Компания">{p.companyName}</td>
                     <td data-label="Город">{p.city || '—'}</td>
                     <td data-label="Входы">{p.logins}</td>
-                    <td data-label="PM">{p.problemomer}</td>
+                    <td data-label="Пробл.">{p.problemomer}</td>
                     <td data-label="Кальк.">{p.calculator}</td>
                     <td data-label="PDF">{p.pdf}</td>
                     <td data-label="Шаринг">{p.shares}</td>
@@ -1033,7 +1011,7 @@ export function AnalyticsDashboard({
       ) : null}
 
       {section === 'team' ? (
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           {focusStaffId ? (
             (() => {
               const person = staffPeople.find((row) => row.id === focusStaffId);
@@ -1109,7 +1087,7 @@ export function AnalyticsDashboard({
 
       {section === 'photos' && mode === 'admin' ? (
         <div className={styles.dashPane} data-analytics-pane="photos">
-          <DashSection>
+            <DashSection motionKey={paneKey}>
             <PhotoCases embedded />
           </DashSection>
         </div>
@@ -1117,7 +1095,7 @@ export function AnalyticsDashboard({
 
       {section === 'objects' ? (
         <div className={styles.dashPane} data-analytics-pane="objects">
-        <DashSection>
+        <DashSection motionKey={paneKey}>
           <JournalDownload
             mode={mode}
             fromYmd={fromYmd}

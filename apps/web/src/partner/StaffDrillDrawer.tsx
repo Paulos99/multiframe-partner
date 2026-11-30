@@ -10,6 +10,7 @@ import type {
 import { goAnalytics, useAnalyticsRoute } from './analyticsRoute';
 import { analyticsSourceLabel, composeCabinetAnalytics, presetRange, rangeFromYmd, resolveCompanyRooms, type AnalyticsTileModel } from './analytics';
 import { isDebugMode } from './demoMode';
+import { Segmented } from '../ui/Segmented';
 import styles from './partner.module.css';
 
 const METRIC_LABELS: Record<string, string> = {
@@ -249,56 +250,33 @@ export function StaffDrillDrawer({
         </p>
       ) : null}
 
-      <div className={styles.drillPeriods} role="group" aria-label="Период рейтинга">
-        {/* Без выбора здесь действует период из шапки аналитики: эта кнопка и показывает, что он выбран. */}
-        <button
-          type="button"
-          className={styles.ghost}
-          aria-pressed={!period}
-          onClick={() => selectPeriod(null)}
-        >
-          Выбранные даты
-        </button>
-        {PERIODS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={styles.ghost}
-            aria-pressed={period === item.id}
-            onClick={() => selectPeriod(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Период рейтинга"
+        mode="toggle"
+        value={period ?? 'dates'}
+        items={[{ id: 'dates', label: 'Выбранные даты' }, ...PERIODS]}
+        onChange={(id) => selectPeriod(id === 'dates' ? null : (id as DrillPeriod))}
+      />
 
       {roles.length ? (
-        <div className={styles.drillPeriods} role="tablist" aria-label="Роли">
-          {roles.map((role) => (
-            <button
-              key={role.id}
-              type="button"
-              role="tab"
-              className={styles.ghost}
-              aria-selected={activeRole?.id === role.id}
-              aria-pressed={activeRole?.id === role.id}
-              onClick={() => {
-                goAnalytics(
-                  {
-                    page: 'rating',
-                    metric,
-                    role: role.id,
-                    userId: null,
-                    period: route.period,
-                  },
-                  'replace',
-                );
-              }}
-            >
-              {role.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Роли"
+          mode="tab"
+          value={activeRoleId ?? roles[0].id}
+          items={roles.map((role) => ({ id: role.id, label: role.label }))}
+          onChange={(id) => {
+            goAnalytics(
+              {
+                page: 'rating',
+                metric,
+                role: id as DrillRoleId,
+                userId: null,
+                period: route.period,
+              },
+              'replace',
+            );
+          }}
+        />
       ) : null}
 
       {error ? (

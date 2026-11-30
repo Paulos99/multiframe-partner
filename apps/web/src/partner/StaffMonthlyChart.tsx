@@ -1,5 +1,6 @@
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { StaffMonthlyPoint } from '../../../../packages/shared/staffAnalytics';
+import { Segmented } from '../ui/Segmented';
 import styles from './StaffMonthlyChart.module.css';
 
 export type StaffChartMetric = 'quotes' | 'measures' | 'installs' | 'sum';
@@ -26,7 +27,6 @@ export function StaffMonthlyChart({
   series: StaffMonthlyPoint[];
   title?: string;
 }) {
-  const gid = useId();
   const [metric, setMetric] = useState<StaffChartMetric>('quotes');
   const [active, setActive] = useState<number | null>(null);
   const meta = METRICS.find((m) => m.id === metric) || METRICS[0];
@@ -73,23 +73,16 @@ export function StaffMonthlyChart({
     <div className={styles.wrap} data-staff-monthly-chart>
       <div className={styles.head}>
         <h3 className={styles.title}>{title}</h3>
-        <div className={styles.metrics} role="tablist" aria-label="Показатель графика">
-          {METRICS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="tab"
-              aria-selected={metric === m.id}
-              className={metric === m.id ? styles.metricActive : styles.metric}
-              onClick={() => {
-                setMetric(m.id);
-                setActive(null);
-              }}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Показатель графика"
+          mode="tab"
+          value={metric}
+          items={METRICS.map((item) => ({ id: item.id, label: item.label }))}
+          onChange={(id) => {
+            setMetric(id as StaffChartMetric);
+            setActive(null);
+          }}
+        />
       </div>
 
       <div className={styles.chartBox}>
@@ -100,12 +93,6 @@ export function StaffMonthlyChart({
           aria-label={`${title}: ${meta.label}`}
           onMouseLeave={() => setActive(null)}
         >
-          <defs>
-            <linearGradient id={`${gid}-fill`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--cab-accent, #1f8a5b)" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="var(--cab-accent, #1f8a5b)" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
           {[0, 0.5, 1].map((t) => {
             const y = pad.top + innerH * (1 - t);
             return (
@@ -127,8 +114,8 @@ export function StaffMonthlyChart({
               </g>
             );
           })}
-          {area ? <path d={area} fill={`url(#${gid}-fill)`} className={styles.area} /> : null}
-          {path ? <path d={path} className={styles.line} fill="none" /> : null}
+          {area ? <path key={`${metric}-area`} d={area} className={styles.area} /> : null}
+          {path ? <path key={`${metric}-line`} d={path} className={styles.line} fill="none" /> : null}
           {coords.map((c) => (
             <g key={c.key}>
               <circle
