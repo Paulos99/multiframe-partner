@@ -2,7 +2,7 @@
 
 **Branch**: `000-current-state` | **Date**: 2026-11-29 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Ретро-план по коду `main` 1.2.8. Это карта того, как кабинет устроен сейчас. Новых модулей план не добавляет.
+**Input**: Ретро-план по коду после слияния `main` от 30 ноября 2026 (запрос №184). Это карта того, как кабинет устроен сейчас. Новых модулей план не добавляет.
 
 ## Summary
 
@@ -22,7 +22,7 @@
 
 **Performance Goals**: Отдельной цифры в коде нет. `docs/handover/DEPLOY.md` описывает настройки внешнего прокси «около 2000 пользователей». Это настройка сервера, не измеренный предел приложения.
 
-**Constraints**: Новый маршрут стенда владельца нужно добавить в `GATEWAY_PATHS`, иначе шлюз отвечает 404. На своём сервере nginx отдаёт весь префикс `/cabinet-api/` в контейнер API, список путей вести не нужно. Service worker не кэширует чужой origin и не подменяет `/calculator/`. Боевая сборка с `VITE_DISABLE_DEMO=1`.
+**Constraints**: Новый маршрут стенда владельца нужно добавить в `GATEWAY_PATHS`, иначе шлюз отвечает 404. На своём сервере nginx отдаёт весь префикс `/cabinet-api/` в контейнер API, список путей вести не нужно. Service worker не кэширует чужой origin. Страницы кабинета и калькулятор кэшируются отдельно (`apps/web/src/pwa/offlineShell.ts`). Боевая сборка с `VITE_DISABLE_DEMO=1`.
 
 **Scale/Scope**: Все данные платформы, кроме файлов, лежат в одном JSON (`platform-v2.json` или `PLATFORM_KEY`). Старый `partners.json` мигрирует при первом чтении. Подключение другой базы описано в `docs/handover/DATA_LAYER.md`.
 
@@ -111,7 +111,7 @@ scripts/                  architecture-check
 | Фото и ссылка клиенту | `src/partner/photos/*`, `SharedRoomPage` | `roomPhotos.js`, `roomShare.js` |
 | Обучение | `MaterialsPanel`, `src/trainer/*`, `trainingSync.ts` | `materialsRoutes.js`, `training.js`, `materialsLib.js` |
 | Аналитика и воронка | `AnalyticsDashboard`, `JourneyFunnel`, `PeriodSummary` | `packages/shared/clientJourney.js`, `periodSummary.js` |
-| Офлайн на объекте | `offlineQueue.ts`, `syncEngine.ts`, `offlineDb.ts` | конфликт этапа в обработчике API |
+| Офлайн на объекте | `offlineQueue.ts`, `syncEngine.ts`, `offlineDb.ts`, `src/pwa/offlineShell.ts` | конфликт версии комнаты: `packages/shared/conflictKeep.js` |
 
 Полный список путей: `docs/handover/API_ROUTES.md`. Источник списка для шлюза: `GATEWAY_PATHS` в `infra/deploy_yc.py`.
 
@@ -123,4 +123,4 @@ scripts/                  architecture-check
 
 ## Долги
 
-Список и источники: раздел «Открытые задачи и долги» в [spec.md](./spec.md). Кратко: калькулятор и PDF всё ещё не в единой офлайн-очереди, воронка инструментов считается по `sessionId`, старые документы `spec` не мигрированы, скрипт тестового объекта монтажника в README помечен как требующий обновления, в CI открыт флак канбана на телефоне (#163), несколько запросов на слияние остаются открытыми и этим срезом не вливаются.
+Список и источники: раздел «Открытые задачи и долги» в [spec.md](./spec.md). Кратко: схема калькулятора без сети уже считается, PDF-файл и единая очередь ещё нет. Воронка инструментов считается по `sessionId`. Старые документы `spec` не мигрированы. Скрипт тестового объекта монтажника в README помечен как требующий обновления. Несколько запросов на слияние остаются открытыми и этим срезом не вливаются.
