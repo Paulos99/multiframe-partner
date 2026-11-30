@@ -77,6 +77,7 @@ import {
 } from './staffJoin.js';
 import { handleTraining } from './training.js';
 import { handleRoomPhotos, photoCountsForObject, removePhotoFiles, clientReport } from './roomPhotos.js';
+import { handlePortfolio } from './portfolio.js';
 import { handleCalendar } from './calendar.js';
 import { handleFeedback } from './feedback.js';
 import { applyObjectProjectFields, ensureProjectForNewObject, handleProjects } from './projects.js';
@@ -844,9 +845,10 @@ function objectVisibleTo(user, obj) {
 /** Расчёт целиком (с ценами) видят все роли: правило estimateForRole в packages/shared/projectAccess.js. */
 function publicObject(obj, role) {
   // Список фото с ключами бакета наружу не уходит: только число по этапам, которые видит роль.
-  const { photos: _photos, photoReport: _photoReport, ...rest } = obj;
+  const { photos: _photos, photoReport: _photoReport, portfolio: _portfolio, ...rest } = obj;
   void _photos;
   void _photoReport;
+  void _portfolio;
   return {
     ...rest,
     // Телефон клиента: только владелец, менеджер, замерщик и монтажник, и только с этапа «Замер».
@@ -963,6 +965,8 @@ function normalizeObjectInput(body, existing, actor, org, platform) {
     // Фото — только через /objects/:id/photos. Обычный PATCH их не затирает.
     ...(Array.isArray(existing?.photos) ? { photos: existing.photos } : {}),
     ...(existing?.photoReport ? { photoReport: existing.photoReport } : {}),
+    // Настройки портфолио правит только PATCH /portfolio. Обычное сохранение комнаты их не стирает.
+    ...(existing?.portfolio && typeof existing.portfolio === 'object' ? { portfolio: existing.portfolio } : {}),
     // Заметки — только через POST /objects/:id/notes.
     ...(Array.isArray(existing?.notes) ? { notes: existing.notes } : {}),
     ...(refusal ? { refusal } : {}),
@@ -1685,6 +1689,19 @@ async function handleRequest(event = {}) {
       normalizeRole,
     });
     if (trainingResponse) return trainingResponse;
+    const portfolioResponse = await handlePortfolio({
+      path,
+      method,
+      requireAuth: () => requireAuth(event),
+      loadPlatform,
+      getBody: () => getBody(event),
+      getQuery: () => getQuery(event),
+      savePlatform,
+      json,
+      ...storageCtx,
+    });
+    if (portfolioResponse) return portfolioResponse;
+
     const roomPhotosResponse = await handleRoomPhotos({
       ...storageCtx,
       path,

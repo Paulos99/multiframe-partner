@@ -41,7 +41,7 @@ test('карточка сотрудника открывается страни�
   await expect(page.getByRole('tab', { name: 'Сотрудники', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('владелец: «Компания» — одна вкладка меню с вкладками «О компании» и «Сотрудники»', async ({ page }) => {
+test('владелец: «Компания» — вкладки «О компании», «Сотрудники» и «Портфолио»', async ({ page }) => {
   await enter(page);
   const nav = page.getByRole('complementary', { name: 'Разделы кабинета' });
   await expect(nav.getByRole('tab', { name: 'Сотрудники', exact: true })).toHaveCount(0);
@@ -50,6 +50,7 @@ test('владелец: «Компания» — одна вкладка мен�
   const section = page.getByRole('region', { name: 'Компания' });
   const tabs = section.getByRole('tablist', { name: 'Разделы компании' });
   await expect(tabs.getByRole('tab', { name: 'О компании', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('tab', { name: 'Портфолио', exact: true })).toBeVisible();
   await expect(section.getByRole('button', { name: /Изменить/ }).first()).toBeVisible();
 
   await tabs.getByRole('tab', { name: 'Сотрудники', exact: true }).click();
