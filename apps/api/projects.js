@@ -79,7 +79,7 @@ function canWriteProject(user) {
   return user.role === 'owner' || user.role === 'sales';
 }
 
-function projectVisible(user, project, platform, objectVisibleTo, roomsByProject = null) {
+export function projectVisible(user, project, platform, objectVisibleTo, roomsByProject = null) {
   if (user.role === 'admin') return true;
   if (!user.orgId || project.orgId !== user.orgId) return false;
   if (user.role === 'owner' || user.role === 'sales') return true;
