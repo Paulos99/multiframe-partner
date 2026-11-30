@@ -283,8 +283,8 @@ describe('маршруты /calendar', { concurrency: false }, () => {
     const other = list.find((r) => r.key !== target.key) || {
       key: `probe-snooze:${Date.now()}`,
     };
-    // Короткий срок: сдвиг на часы выносит выезд «скоро» за окно, и он пропадает,
-    // потому что уже начался, а не потому что «отложить» не снялось.
+    // Минута, не два часа. Демо-выезд «скоро» начинается в ближайшие два часа:
+    // длинный срок перескакивает начало, и напоминание пропадает само.
     const until = new Date(Date.now() + 60 * 1000).toISOString();
     const snoozed = await call('POST', '/calendar/reminders', {
       token: t.owner,
