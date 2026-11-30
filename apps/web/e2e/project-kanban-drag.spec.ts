@@ -146,25 +146,60 @@ test.describe('телефон', () => {
     test.setTimeout(90_000);
     await enter(page, 'owner');
     await openBoard(page);
-    const target = page.locator('[data-project-stage="proposal"]');
-    // Не ждём автопрокрутку у края (на CI нестабильна): заранее показываем колонку.
-    await target.scrollIntoViewIfNeeded();
-    const card = page.locator('[data-project-id="ui_project"]');
-    await card.scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-project-stage="install"] [data-project-id="ui_project"]')).toBeVisible();
+    // Колонка шире окна. Стык «Предложение» и «Монтаж» держим в середине,
+    // иначе точка отпускания за краем и жест садится не в ту колонку.
+    await page.evaluate(() => {
+      const proposal = document.querySelector('[data-project-stage="proposal"]');
+      const card = document.querySelector('[data-project-id="ui_project"]');
+      const board = proposal?.parentElement;
+      const column = card?.closest('[data-project-stage]');
+      if (!(proposal instanceof HTMLElement) || !(board instanceof HTMLElement) || !(column instanceof HTMLElement)) return;
+      // Стык колонок — в середине доски, подальше от края, где жест сам прокручивает доску.
+      const mid = (proposal.offsetLeft + proposal.offsetWidth + column.offsetLeft) / 2;
+      board.scrollLeft = Math.max(0, mid - board.clientWidth / 2);
+    });
+    const points = await page.evaluate(() => {
+      const spot = (selector: string, stage: string) => {
+        const el = document.querySelector(selector);
+        const column = selector.includes('project-id') ? el?.closest('[data-project-stage]') : el;
+        const board = column?.parentElement;
+        if (!(column instanceof HTMLElement) || !(board instanceof HTMLElement)) return null;
+        const rect = column.getBoundingClientRect();
+        const frame = board.getBoundingClientRect();
+        const left = Math.max(rect.left + 20, frame.left + 48, 8);
+        const right = Math.min(rect.right - 20, frame.right - 48, window.innerWidth - 8);
+        const top = Math.max(rect.top + 36, frame.top + 12, 8);
+        const bottom = Math.min(rect.bottom - 16, frame.bottom - 12, window.innerHeight - 96);
+        let best: { x: number; y: number } | null = null;
+        for (let y = top; y < bottom; y += 6) {
+          for (let x = left; x < right; x += 6) {
+            const hit = document.elementFromPoint(x, y)?.closest('[data-project-stage]')?.getAttribute('data-project-stage');
+            if (hit !== stage) continue;
+            // Берём внутренние края соседних колонок: короткий жест не долетает до следующей.
+            const nearer = stage === 'proposal' ? !best || x > best.x : !best || x < best.x;
+            if (nearer) best = { x, y };
+          }
+        }
+        return best;
+      };
+      return { from: spot('[data-project-id="ui_project"]', 'install'), to: spot('[data-project-stage="proposal"]', 'proposal') };
+    });
+    if (!points.from || !points.to) throw new Error(`нет видимой точки для жеста: ${JSON.stringify(points)}`);
+    const { x, y } = points.from;
+    const { x: tx, y: ty } = points.to;
     const cdp = await page.context().newCDPSession(page);
-    const a = await card.boundingBox();
-    const b = await target.boundingBox();
-    if (!a || !b) throw new Error('нет координат карточки или колонки');
-    const x = a.x + a.width / 2;
-    const y = a.y + a.height / 2;
-    const tx = b.x + Math.min(b.width / 2, 80);
-    const ty = b.y + 90;
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', point?: { x: number; y: number }) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
+    await touch('touchStart', { x, y });
     await page.waitForTimeout(550);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 4, y: y + 4 }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: tx, y: ty }] });
+    await touch('touchMove', { x: x + 3, y: y + 3 });
+    const steps = 8;
+    for (let i = 1; i <= steps; i += 1) {
+      await touch('touchMove', { x: x + ((tx - x) * i) / steps, y: y + ((ty - y) * i) / steps });
+    }
     await page.waitForTimeout(300);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await touch('touchEnd');
     await expect(page.locator('[data-project-stage="proposal"] [data-project-id="ui_project"]')).toBeVisible({
       timeout: 15_000,
     });
