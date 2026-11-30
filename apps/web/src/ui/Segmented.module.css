@@ -9,7 +9,7 @@
   margin: 0;
   padding: 4px;
   border: 1px solid var(--cab-border);
-  border-radius: 22px;
+  border-radius: var(--cab-radius-pill);
   background: var(--cab-subtle);
 }
 
@@ -45,7 +45,7 @@
 }
 
 .itemOn {
-  color: var(--cab-accent-text);
+  color: #fff;
   font-weight: 750;
 }
 
@@ -57,8 +57,8 @@
 
 .indicator {
   border-radius: var(--cab-radius-pill);
-  background: var(--cab-card);
-  box-shadow: var(--cab-shadow-sm);
+  background: var(--cab-accent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--cab-accent) 30%, transparent);
 }
 
 @media (max-width: 640px) {
@@ -75,4 +75,9 @@
   .itemOn {
     transition: none;
   }
+}
+
+/* Пока подложка не встала на место (или GSAP недоступен), выбранный пункт закрашен сам. */
+.track:not([data-pill]) .itemOn {
+  background: var(--cab-accent);
 }

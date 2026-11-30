@@ -26,6 +26,10 @@
 
 Подробности запуска и развёртывания — в [README](README.md) и [docs/handover](docs/handover/README.md). Не повторяйте их здесь и не заводите новый документ, если тема уже описана.
 
+## Интерфейс
+
+Внешний вид кабинета описан в [docs/design/DESIGN_SYSTEM.md](docs/design/DESIGN_SYSTEM.md). Агенты собирают каркас экрана по этой системе, финальную доводку делает бот: порядок в [docs/design/AGENTS_UI.md](docs/design/AGENTS_UI.md).
+
 ## Архитектура
 
 Границы проверяет `npm run architecture:check`:

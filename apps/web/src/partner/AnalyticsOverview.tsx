@@ -72,8 +72,8 @@ function Spark({ points }: { points: number[] }) {
     .join(' ');
   const down = points[points.length - 1] < points[0];
   return (
-    <svg className={styles.spark} viewBox="0 0 100 22" aria-hidden="true" style={{ color: down ? 'var(--cab-warn)' : undefined }}>
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" pathLength={100} />
+    <svg className={styles.spark} viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true" style={{ color: down ? 'var(--cab-warn)' : undefined }}>
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -109,15 +109,23 @@ function Delta({ current, previous, points = false, absolute = false }: { curren
   if (previous == null) return null;
   if (absolute) {
     const delta = Math.round(current - previous);
-    if (delta === 0) return <span className={styles.flat}>без изменений</span>;
+    if (delta === 0) return <span className={styles.delta} data-dir="flat">без изменений</span>;
     const up = delta > 0;
-    return <span className={up ? styles.up : styles.down}>{up ? '▲' : '▼'} {Math.abs(delta)} · было {previous}</span>;
+    return (
+      <span className={styles.delta} data-dir={up ? 'up' : 'down'}>
+        <span className={styles.chip}>{up ? '▲' : '▼'} {Math.abs(delta)}</span>
+        <span className={styles.was}>было {previous}</span>
+      </span>
+    );
   }
   const shift = formatShift(current, previous, { points });
   if (!shift) return null;
-  const cls = shift.dir === 'up' ? styles.up : shift.dir === 'down' ? styles.down : styles.flat;
-  const text = shift.dir === 'flat' ? 'без изменений' : shift.text;
-  return <span className={cls}>{text}</span>;
+  if (shift.dir === 'flat') return <span className={styles.delta} data-dir="flat">без изменений</span>;
+  return (
+    <span className={styles.delta} data-dir={shift.dir}>
+      <span className={styles.chip}>{shift.text}</span>
+    </span>
+  );
 }
 
 function Funnel({
@@ -162,7 +170,7 @@ function Funnel({
               >
                 <span className={styles.stageName}>{label}</span>
                 <span className={styles.track}>
-                  <span className={styles.fill} data-bad={bad ? '1' : '0'} style={{ width: `${width}%` }} />
+                  <span className={styles.fill} data-bad={bad ? '1' : '0'} data-zero={stage.count ? '0' : '1'} style={{ width: `${width}%` }} />
                   {mark != null ? <span className={styles.mark} style={{ left: `${mark}%` }} title={markTitle} /> : null}
                 </span>
                 <span className={styles.count}><AnimatedNumber value={stage.count} /></span>
@@ -172,7 +180,7 @@ function Funnel({
           );
         })}
       </ol>
-      {current.sentence ? <p className={styles.note} data-tone={tone}>Вывод: {current.sentence}</p> : null}
+      {current.sentence ? <p className={styles.note} data-tone={tone}><b>Вывод:</b> {current.sentence}</p> : null}
     </section>
   );
 }
@@ -339,7 +347,7 @@ export function AnalyticsOverview({
         {variant === 'network' ? (
           <article className={styles.kpi}>
             <span className={styles.kicker}>Компании в работе <Help label="Компании в работе" text="Компания в работе, если за период есть комната, вход или другое событие." /></span>
-            <strong className={styles.figure}><AnimatedNumber value={activity.activeOrgIds.length} /> из {orgs.length}</strong>
+            <strong className={styles.figure}><AnimatedNumber value={activity.activeOrgIds.length} /><span className={styles.unit}> из {orgs.length}</span></strong>
             <Delta current={activity.activeOrgIds.length} previous={prevActivity ? prevActivity.activeOrgIds.length : null} absolute />
             <Meter value={orgs.length ? (activity.activeOrgIds.length / orgs.length) * 100 : 0} />
             <span className={styles.hint}>создавали комнаты или входили за период</span>
@@ -364,7 +372,7 @@ export function AnalyticsOverview({
         {variant === 'mine' ? (
           <article className={styles.kpi}>
             <span className={styles.kicker}>Предложили MultiFrame <Help label="Предложили MultiFrame" text="Доля ваших комнат периода, дошедших до отправленного КП." /></span>
-            <strong className={styles.figure}>{quotePct == null ? '—' : <><AnimatedNumber value={quotePct} />%</>}</strong>
+            <strong className={styles.figure}>{quotePct == null ? '—' : <><AnimatedNumber value={quotePct} /><span className={styles.unit}>%</span></>}</strong>
             <Delta current={quotePct ?? 0} previous={prevQuotePct} points />
             {companyQuote != null ? <span className={styles.hint}>в среднем по компании {companyQuote}%</span> : null}
           </article>
@@ -384,14 +392,14 @@ export function AnalyticsOverview({
         {variant === 'mine' ? (
           <article className={styles.kpi}>
             <span className={styles.kicker}>КП → монтаж <Help label="КП → монтаж" text="Из комнат с отправленным КП сколько дошло до монтажа." /></span>
-            <strong className={styles.figure}>{(quote?.count || 0) ? <>{install?.count || 0} из {quote?.count}</> : '—'}</strong>
+            <strong className={styles.figure}>{(quote?.count || 0) ? <><AnimatedNumber value={install?.count || 0} /><span className={styles.unit}> из {quote?.count}</span></> : '—'}</strong>
             {(quote?.count || 0) > 0 ? <Meter value={((install?.count || 0) / (quote?.count || 1)) * 100} /> : null}
             {companyInstall != null ? <span className={styles.hint}>по компании {companyInstall}%</span> : null}
           </article>
         ) : (
           <article className={styles.kpi}>
             <span className={styles.kicker}>Дошли до КП <Help label="Дошли до КП" text="Комнаты периода, дошедшие до отправленного коммерческого предложения." /></span>
-            <strong className={styles.figure}>{quotePct == null ? '—' : <><AnimatedNumber value={quotePct} />%</>}</strong>
+            <strong className={styles.figure}>{quotePct == null ? '—' : <><AnimatedNumber value={quotePct} /><span className={styles.unit}>%</span></>}</strong>
             <Delta current={quotePct ?? 0} previous={prevQuotePct} points />
             <span className={styles.hint}>{quote?.count || 0} из {funnel.total}</span>
             {quotePct != null ? <Meter value={quotePct} /> : null}
@@ -413,7 +421,7 @@ export function AnalyticsOverview({
         ) : (
           <article className={styles.kpi}>
             <span className={styles.kicker}>Обучение пройдено <Help label="Обучение пройдено" text="Сотрудники, которые сдали хотя бы один сценарий тренажёра." /></span>
-            <strong className={styles.figure}>{staffTotal ? <><AnimatedNumber value={tried} /> из {staffTotal}</> : '—'}</strong>
+            <strong className={styles.figure}>{staffTotal ? <><AnimatedNumber value={tried} /><span className={styles.unit}> из {staffTotal}</span></> : '—'}</strong>
             {staffTotal ? <Meter value={(tried / staffTotal) * 100} /> : null}
             <span className={styles.hint}>сдали хотя бы один сценарий тренажёра</span>
           </article>
@@ -443,7 +451,7 @@ export function AnalyticsOverview({
                     {signalAction(signal.id)} →
                   </button>
                 </li>
-              )) : <li className={styles.lead}>Сигналов за период нет</li>}
+              )) : <li className={styles.emptyRow}>Сигналов за период нет, всё спокойно</li>}
             </ul>
           </section>
         ) : variant === 'company' ? (
@@ -501,7 +509,7 @@ export function AnalyticsOverview({
                     <button type="button" className={styles.action} onClick={() => onOpenRoom?.(row.id.replace(/^soon-/, ''))}>{row.action} →</button>
                   )}
                 </li>
-              )) : <li className={styles.lead}>Сейчас перезванивать некому</li>}
+              )) : <li className={styles.emptyRow}>Сейчас перезванивать некому</li>}
             </ul>
           </section>
         )}
@@ -519,7 +527,16 @@ export function AnalyticsOverview({
       {variant === 'mine' ? (
         <section className={styles.panel} data-stagger aria-label="Почему отказываются мои клиенты">
           <h3>Почему отказываются мои клиенты</h3>
-          <p className={styles.lead}>{refusals.total ? `${refusals.total} за период` : 'Отказов за период нет'}</p>
+          {refusals.total ? <p className={styles.lead}>{refusals.total} за период</p> : null}
+          {!refusals.total ? (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon} aria-hidden="true">✓</span>
+              <div>
+                <strong>Отказов за период нет</strong>
+                <span>Если клиент откажется, здесь появится причина и сценарий из тренажёра.</span>
+              </div>
+            </div>
+          ) : null}
           {refusals.byReason.length ? (
             <ul className={styles.reasons}>
               {refusals.byReason.slice(0, 4).map((row) => (
@@ -535,8 +552,8 @@ export function AnalyticsOverview({
           ) : null}
           {topReason ? (
             <p className={styles.note}>
-              Совет: чаще всего звучит «{topReason.title}». В тренажёре есть сценарий на это возражение.{' '}
-              <button type="button" onClick={() => onOpenLesson?.(trainerRouteForRefusal(topReason.key) as TrainerRoute)}>Открыть тренажёр</button>
+              <b>Совет:</b> чаще всего звучит «{topReason.title}». В тренажёре есть сценарий на это возражение.{' '}
+              <button type="button" onClick={() => onOpenLesson?.(trainerRouteForRefusal(topReason.key) as TrainerRoute)}>Открыть тренажёр →</button>
             </p>
           ) : null}
         </section>

@@ -870,6 +870,19 @@
   }
 }
 
+/* Период — спокойная карточка с двумя строками, а не овал. */
+.dashFilters button.dashPeriodTrigger {
+  border-radius: var(--cab-radius-sm);
+  padding: 8px 14px;
+}
+
+@media (max-width: 640px) {
+  .dashFilters button.dashPeriodTrigger .calTriggerStack {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
 .dashSub {
   margin: 8px 0 0;
   font-size: 1rem;
