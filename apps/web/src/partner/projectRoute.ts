@@ -70,7 +70,7 @@ export function staffHash(route: StaffRoute): string {
   return `#staff/${encodeURIComponent(route.staffId)}`;
 }
 
-export const COMPANY_TABS = ['about', 'staff'] as const;
+export const COMPANY_TABS = ['about', 'staff', 'portfolio'] as const;
 
 export type CompanyTab = (typeof COMPANY_TABS)[number];
 
@@ -89,11 +89,22 @@ function hashParts(hash: string): string[] {
     });
 }
 
-/** #company/<about|staff>. Не адрес раздела — null. «#company» без вкладки — «О компании». */
+/** #company/<about|staff|portfolio>. Не адрес раздела — null. «#company» без вкладки — «О компании». */
 export function parseCompanyHash(hash: string): CompanyTab | null {
   const parts = hashParts(hash);
   if (parts[0] !== 'company') return null;
-  return parts[1] === 'staff' ? 'staff' : 'about';
+  if (parts[1] === 'staff' || parts[1] === 'portfolio') return parts[1];
+  return 'about';
+}
+
+/**
+ * Показ портфолио клиенту: #company/portfolio/show или …/show/<комната>.
+ * Пустая строка — показ с первой комнаты. null — это не показ.
+ */
+export function portfolioShowing(hash: string): string | null {
+  const parts = hashParts(hash);
+  if (parts[0] !== 'company' || parts[1] !== 'portfolio' || parts[2] !== 'show') return null;
+  return parts[3] || '';
 }
 
 export function companyHash(tab: CompanyTab): string {
