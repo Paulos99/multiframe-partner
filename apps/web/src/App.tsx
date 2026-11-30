@@ -21,7 +21,7 @@ import { isAwaitingJoin } from './partner/staffJoin';
 import { ActivationScreen } from './partner/ActivationScreen';
 import { ACTIVATED_MESSAGE, activationTokenFromSearch } from './partner/activation';
 import { CabinetScreen } from './partner/CabinetScreen';
-import { SyncStatus } from './partner/SyncStatus';
+import { FieldConnectionBanner, SyncStatus } from './partner/SyncStatus';
 import { applyStoredTheme } from './app-shell/theme';
 import styles from './partner/partner.module.css';
 import { ChevronLeftIcon, MoreIcon } from './icons';
@@ -368,6 +368,9 @@ function PartnerShell() {
       {route === 'calculator' ? (
         <div className={styles.toolHost}>
           {chrome}
+          <div className={styles.toolNotice}>
+            <FieldConnectionBanner />
+          </div>
           <div className={styles.toolBody}>
             {calcSrc ? (
               <iframe
@@ -389,6 +392,9 @@ function PartnerShell() {
       ) : (
         <div className={styles.toolHost}>
           {chrome}
+          <div className={styles.toolNotice}>
+            <FieldConnectionBanner />
+          </div>
           <div className={styles.toolBody}>
             <div className={styles.toolFill}>
               <SmoothScroll>

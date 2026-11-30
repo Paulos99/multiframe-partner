@@ -189,4 +189,45 @@ describe('работа без связи: сервер', { concurrency: false },
     // Чужая комната: монтажник её не видит.
     assert.equal((await call('POST', `/objects/${room.id}/notes`, { token: tokens.crew, body: { text: 'x' } })).statusCode, 404);
   });
+
+  test('комнату поменяли на сервере: остаётся свежая, вариант с телефона не теряется', async () => {
+    const fresh = new Date(Date.now() + 60_000).toISOString();
+    const server = await call('PATCH', `/objects/${room.id}`, {
+      token: tokens.owner,
+      body: { room: { areaM2: 19, roomType: 'bedroom' }, updatedAt: fresh },
+    });
+    assert.equal(server.statusCode, 200, server.body);
+    const stale = new Date(Date.now() - 60_000).toISOString();
+    const phone = await call('PATCH', `/objects/${room.id}`, {
+      token: tokens.measurer,
+      body: {
+        room: { areaM2: 24.5, roomType: 'bedroom' },
+        roomName: 'Спальня',
+        estimate: { panels: 48 },
+        updatedAt: stale,
+      },
+    });
+    assert.equal(phone.statusCode, 200, phone.body);
+    assert.equal(readJson(phone).conflict, 'server-newer');
+    assert.equal(stored(room.id).room.areaM2, 19);
+    const kept = stored(room.id).history.find((item) => item.action === 'conflict_kept_server');
+    assert.ok(kept, 'вариант с телефона записан в историю');
+    const snap = JSON.parse(kept.detail);
+    assert.equal(snap.areaM2, 24.5);
+    assert.equal(snap.panels, 48);
+    assert.equal(snap.roomName, 'Спальня');
+  });
+
+  test('запись с телефона свежее: она принимается, прежняя площадь остаётся в истории', async () => {
+    const before = stored(room.id).room.areaM2;
+    const phone = await call('PATCH', `/objects/${room.id}`, {
+      token: tokens.measurer,
+      body: { room: { areaM2: 27, roomType: 'bedroom' }, updatedAt: new Date(Date.now() + 120_000).toISOString() },
+    });
+    assert.equal(phone.statusCode, 200, phone.body);
+    assert.equal(stored(room.id).room.areaM2, 27);
+    const prior = stored(room.id).history.find((item) => item.action === 'prior_version');
+    assert.ok(prior, 'прежняя версия записана в историю');
+    assert.equal(JSON.parse(prior.detail).areaM2, before);
+  });
 });

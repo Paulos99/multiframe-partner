@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { JOB_OBJECT_STATUS_LABELS, type JobObjectStatus } from '../../../../packages/shared/partner';
 import { usePartner } from './PartnerContext';
@@ -7,6 +7,7 @@ import { peekObjectDocumentQueue } from './localStore';
 import {
   devicePlace,
   lastSyncLine,
+  fieldConnectionNotice,
   pendingSummary,
   syncBanner,
   syncLabel,
@@ -37,6 +38,36 @@ const toneClass: Record<SyncState, string> = {
   pending: styles.syncWait!,
   done: styles.syncOk!,
 };
+
+/**
+ * Плашка над кабинетом и калькулятором.
+ * Без сети: «Нет связи — сохраним и отправим позже» и счётчик. После отправки коротко «Всё отправлено».
+ */
+export function FieldConnectionBanner() {
+  const api = usePartner();
+  const [justSent, setJustSent] = useState(false);
+  const prev = useRef({ online: api.online, pending: api.pendingSyncCount });
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = { online: api.online, pending: api.pendingSyncCount };
+    if (api.online && api.pendingSyncCount === 0 && before.pending > 0) {
+      setJustSent(true);
+      const timer = window.setTimeout(() => setJustSent(false), 8000);
+      return () => window.clearTimeout(timer);
+    }
+    if (!api.online || api.pendingSyncCount > 0) setJustSent(false);
+    return undefined;
+  }, [api.online, api.pendingSyncCount]);
+  if (!api.user || api.user.role === 'admin') return null;
+  const notice = fieldConnectionNotice({ online: api.online, pending: api.pendingSyncCount, justSent });
+  if (!notice) return null;
+  return (
+    <p className={sync.field} role="status" data-testid="offline-field-banner" data-kind={notice.kind}>
+      {notice.text}
+      {notice.kind === 'offline' && notice.count > 0 ? <span> · не отправлено: {notice.count}</span> : null}
+    </p>
+  );
+}
 
 /** Индикатор в шапке: «Нет связи», «Ждёт отправки: N», «Всё отправлено». */
 export function SyncStatus({ compact = false }: { compact?: boolean }) {

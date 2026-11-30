@@ -5,6 +5,7 @@ import App from './App';
 import { MotionProvider } from './partner/motionBits';
 import { FilePreviewHost } from './ui/filePreview/FilePreview';
 import { bustedUrl, checkBuildVersion, cleanBustParam, reloadOnceAfterWorkerUpdate } from './pwa/autoUpdate';
+import { calculatorDocumentPath } from './pwa/offlineShell';
 import { captureChannelFromUrl, getConsent, initMetrika } from './analytics';
 import './styles/global.css';
 
@@ -37,7 +38,10 @@ if (dropInstalledServiceWorker()) {
     onNeedReload: () =>
       void reloadOnceAfterWorkerUpdate({ store: sessionStorage, now: () => Date.now(), reload: () => window.location.reload() }),
     // Копия страницы для офлайна: следующий запуск без сети откроет её (сеть всегда первая).
-    onRegisteredSW: (_url, registration) => void warmPageCache(registration),
+    onRegisteredSW: (_url, registration) => {
+      void warmPageCache(registration);
+      void warmCalculatorCache();
+    },
   });
 }
 
@@ -52,6 +56,17 @@ async function warmPageCache(registration: ServiceWorkerRegistration | undefined
     await cache.put(registration.scope, res);
   } catch {
     /* офлайн-копия страницы появится при следующей загрузке */
+  }
+}
+
+/** Положить калькулятор в кэш service worker, чтобы схема открылась и без сети. */
+async function warmCalculatorCache() {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    await navigator.serviceWorker.ready;
+    await fetch(calculatorDocumentPath(import.meta.env.BASE_URL), { cache: 'reload' });
+  } catch {
+    /* копия появится при первом открытии калькулятора */
   }
 }
 
