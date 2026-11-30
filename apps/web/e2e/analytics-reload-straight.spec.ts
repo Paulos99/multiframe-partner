@@ -171,7 +171,7 @@ test('сессия уже активна: reload, сразу Аналитика,
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
   await expect(page.getByText(/Сохранённая история/)).toBeVisible();
   const panelsTile = page.getByRole('button', { name: /^Панели/ }).first();
-  const areaTile = page.getByRole('button', { name: /Площадь, м²/ }).first();
+  const areaTile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   await expect.poll(async () => tileNumber(await panelsTile.innerText())).toBe(5206);
   const panelsOnTile = tileNumber(await panelsTile.innerText());
   const areaOnTile = tileNumber(await areaTile.innerText());

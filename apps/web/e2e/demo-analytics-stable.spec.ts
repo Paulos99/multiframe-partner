@@ -130,7 +130,7 @@ test('схема до заморозки: владелец видит роли, 
   expect(await page.evaluate((key) => localStorage.getItem(key), ANALYTICS)).toBe(migrated);
 
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  const tile = page.getByRole('button', { name: /Площадь, м²/ }).first();
+  const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   let settled = '';
   await expect.poll(async () => {
     const text = await tile.innerText();
@@ -140,7 +140,7 @@ test('схема до заморозки: владелец видит роли, 
   }).toBe(true);
   const tileText = await tile.innerText();
   await tile.click();
-  const drill = page.getByRole('region', { name: 'Площадь, м²' });
+  const drill = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(drill.getByRole('tab', { name: 'Менеджеры' })).toBeVisible();
   await expect(drill.getByRole('tab', { name: 'Замерщики' })).toBeVisible();
   await expect(drill.getByRole('tab', { name: 'Монтажники' })).toBeVisible();
@@ -259,7 +259,7 @@ test('короткий архив остаётся в хранилище, а м�
   expect(await page.evaluate((key) => localStorage.getItem(key), ANALYTICS)).toBe(migrated.raw);
 
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  const tile = page.getByRole('button', { name: /Площадь, м²/ }).first();
+  const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   let settled = '';
   await expect.poll(async () => {
     const text = await tile.innerText();
@@ -269,7 +269,7 @@ test('короткий архив остаётся в хранилище, а м�
   }).toBe(true);
   const tileText = settled;
   await tile.click();
-  const drill = page.getByRole('region', { name: 'Площадь, м²' });
+  const drill = page.getByRole('region', { name: 'Посчитано м²' });
   await drill.getByRole('button', { name: 'Месяц', exact: true }).click();
   await expect(drill.getByRole('button', { name: 'Месяц', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const monthRows = () => drill.locator('button:not([data-journey-funnel] button)').filter({ hasText: /^\d+\./ }).allInnerTexts();
@@ -365,8 +365,8 @@ test('менеджер из старой истории видит топ про
   await page.goto('/');
   await expect(page.getByRole('complementary', { name: 'Разделы кабинета' })).toBeVisible();
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  await page.getByRole('button', { name: /Площадь, м²/ }).first().click();
-  const drill = page.getByRole('region', { name: 'Площадь, м²' });
+  await page.getByRole('button', { name: /Посчитано м²/ }).first().click();
+  const drill = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(drill.getByText('Моя команда')).toBeVisible();
   await expect(drill.getByRole('tab', { name: 'Менеджеры' })).toBeVisible();
   await expect(drill.getByRole('tab', { name: 'Замерщики' })).toBeVisible();
@@ -457,10 +457,10 @@ test('сервер: реальные события с чужими id попа�
 
   await enter('ui.owner');
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  const tile = page.getByRole('button', { name: /Площадь, м²/ }).first();
+  const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   await expect.poll(async () => tileNumber(await tile.innerText())).toBe(31);
   await tile.click();
-  const drill = page.getByRole('region', { name: 'Площадь, м²' });
+  const drill = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(drill.getByRole('tab', { name: 'Менеджеры' })).toBeVisible();
   await expect(drill.getByRole('tab', { name: 'Замерщики' })).toBeVisible();
   await expect(drill.getByRole('tab', { name: 'Монтажники' })).toBeVisible();
@@ -499,8 +499,8 @@ test('сервер: реальные события с чужими id попа�
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
   await enter('ui.sales');
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  await page.getByRole('button', { name: /Площадь, м²/ }).first().click();
-  const team = page.getByRole('region', { name: 'Площадь, м²' });
+  await page.getByRole('button', { name: /Посчитано м²/ }).first().click();
+  const team = page.getByRole('region', { name: 'Посчитано м²' });
   await expect(team.getByText('Моя команда')).toBeVisible();
   await team.getByRole('button', { name: /UI sales/ }).click();
   await expect(team.getByRole('heading', { name: 'Топ проектов' })).toBeVisible();
@@ -631,7 +631,7 @@ test('накопленное хранилище: старые id, без всп�
   await page.goto('/');
   await expect(page.getByRole('complementary', { name: 'Разделы кабинета' })).toBeVisible();
   await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-  const tile = page.getByRole('button', { name: /Площадь, м²/ }).first();
+  const tile = page.getByRole('button', { name: /Посчитано м²/ }).first();
   await expect(tile).toBeVisible();
   const firstTile = await tile.innerText();
   expect(tileNumber(firstTile)).toBeGreaterThan(0);
@@ -656,7 +656,7 @@ test('накопленное хранилище: старые id, без всп�
   await page.goBack();
 
   await tile.click();
-  const drill = page.getByRole('region', { name: 'Площадь, м²' });
+  const drill = page.getByRole('region', { name: 'Посчитано м²' });
   await drill.getByRole('tab', { name: 'Менеджеры' }).click();
   await drill.getByRole('button', { name: 'Год', exact: true }).click();
   await drill.getByRole('button', { name: /Менеджер/ }).first().click();
@@ -717,8 +717,8 @@ test('вход владельца через интерфейс: монтажн�
   await panels.screenshot({ path: '/opt/cursor/artifacts/screenshots/analytics-installers.png' });
   await page.goBack();
 
-  await page.getByRole('button', { name: /Площадь, м²/ }).first().click();
-  const drill = page.getByRole('region', { name: 'Площадь, м²' });
+  await page.getByRole('button', { name: /Посчитано м²/ }).first().click();
+  const drill = page.getByRole('region', { name: 'Посчитано м²' });
   await drill.getByRole('tab', { name: 'Менеджеры' }).click();
   await drill.getByRole('button', { name: 'Месяц', exact: true }).click();
   await drill.getByRole('button', { name: /Менеджер · Потолки Столицы|Елена Крылова/ }).first().click();

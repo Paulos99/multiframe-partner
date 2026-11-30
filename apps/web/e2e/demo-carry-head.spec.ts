@@ -193,8 +193,8 @@ test('чекаут 3ee8094 ?demo=1, клики и HEAD без очистки н�
     await page.goBack();
     await expect(page).not.toHaveURL(/#analytics\//);
 
-    await page.getByRole('button', { name: /Площадь, м²/ }).first().click();
-    const drill = page.getByRole('region', { name: 'Площадь, м²' });
+    await page.getByRole('button', { name: /Посчитано м²/ }).first().click();
+    const drill = page.getByRole('region', { name: 'Посчитано м²' });
     await drill.getByRole('tab', { name: 'Менеджеры' }).click();
     for (const period of ['Месяц', 'Квартал', 'Год'] as const) {
       await drill.getByRole('button', { name: period, exact: true }).click();
