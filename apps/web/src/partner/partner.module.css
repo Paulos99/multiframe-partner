@@ -1413,6 +1413,16 @@
   min-height: 40px;
 }
 
+.toolNotice {
+  flex: 0 0 auto;
+  padding: 8px 12px 0;
+}
+
+.toolNotice:empty {
+  display: none;
+  padding: 0;
+}
+
 .toolBody {
   flex: 1 1 auto;
   min-height: 0;
