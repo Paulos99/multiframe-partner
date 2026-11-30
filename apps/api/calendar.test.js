@@ -283,7 +283,9 @@ describe('маршруты /calendar', { concurrency: false }, () => {
     const other = list.find((r) => r.key !== target.key) || {
       key: `probe-snooze:${Date.now()}`,
     };
-    const until = new Date(Date.now() + 2 * H).toISOString();
+    // Короткий срок: сдвиг на часы выносит выезд «скоро» за окно, и он пропадает,
+    // потому что уже начался, а не потому что «отложить» не снялось.
+    const until = new Date(Date.now() + 60 * 1000).toISOString();
     const snoozed = await call('POST', '/calendar/reminders', {
       token: t.owner,
       body: { key: other.key, action: 'snooze', until },
