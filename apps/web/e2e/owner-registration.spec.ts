@@ -69,25 +69,16 @@ async function register(page: Page, login: string, shots: { prefix: string } | n
   await expect(page).not.toHaveURL(/register/);
 }
 
-test('владелец регистрируется сам, сразу работает и добавляет менеджера с «Сегодня»', async ({ page }) => {
+test('владелец регистрируется сам и сразу работает, карточки «Добавьте менеджера» нет', async ({ page }) => {
   await register(page, 'irina.yug', { prefix: 'desktop' });
   const note = page.getByTestId('registration-pending');
   await expect(note).toContainText('Регистрация на проверке у StP');
-  const card = page.getByTestId('today-add-manager');
-  await expect(card).toContainText('Добавьте менеджера');
-  await shoot(page, 'desktop-3-owner-today');
-
-  await card.getByRole('button', { name: 'Добавить менеджера', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Сотрудники' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('combobox', { name: /^Роль/ })).toHaveValue('sales');
-  await page.getByLabel('Имя', { exact: true }).fill('Пётр Менеджеров');
-  await page.getByRole('button', { name: 'Создать сотрудника', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Пётр Менеджеров');
-
-  await nav(page).getByRole('tab', { name: 'Сегодня', exact: true }).click();
+  // Сотрудники регистрируются сами по ссылке, владелец и менеджер одобряют заявки: звать менеджера вручную не нужно.
   await expect(page.getByLabel('Сегодня')).toBeVisible();
   await expect(page.getByTestId('today-add-manager')).toHaveCount(0);
+  await shoot(page, 'desktop-3-owner-today');
   // Плашка видна и на других вкладках, но работе не мешает.
+  await nav(page).getByRole('tab', { name: 'Компания', exact: true }).click();
   await expect(page.getByTestId('registration-pending')).toBeVisible();
 });
 
@@ -158,7 +149,7 @@ test('телефон: форма, занятый логин, плашка, за�
   await page.setViewportSize({ width: 390, height: 844 });
   await register(page, 'irina.phone', { prefix: 'phone' });
   await expect(page.getByTestId('registration-pending')).toBeVisible();
-  await expect(page.getByTestId('today-add-manager')).toBeVisible();
+  await expect(page.getByTestId('today-add-manager')).toHaveCount(0);
   await shoot(page, 'phone-3-owner-today');
   await logout(page);
 

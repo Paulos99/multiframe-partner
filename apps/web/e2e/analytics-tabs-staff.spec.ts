@@ -48,7 +48,11 @@ test.describe('analytics overview panes + team navigation + staff blocks', () =>
     await page.getByRole('button', { name: '← Общая аналитика' }).click();
     await expect(page.locator('[data-overview-panes]')).toBeVisible({ timeout: 20000 });
     // Период тот же (квартал ≈ 3 месяца): в кнопке показываются даты, не слово «Квартал».
-    await expect(page.getByRole('group', { name: 'Период аналитики' })).toContainText(/авг|ноя|квартал/i);
+    // Месяцы в подписи меняются с датой прогона — проверяем формат диапазона, не конкретный месяц.
+    const ruMonth = 'янв|фев|мар|апр|май|июн|июл|авг|сен|окт|ноя|дек';
+    await expect(page.getByRole('group', { name: 'Период аналитики' })).toContainText(
+      new RegExp(`\\d{1,2}\\s+(${ruMonth}).{0,40}\\d{1,2}\\s+(${ruMonth})|квартал`, 'i'),
+    );
 
     // Снова в сотрудника и назад браузера.
     await page.getByRole('tab', { name: 'Сотрудники', exact: true }).click();
