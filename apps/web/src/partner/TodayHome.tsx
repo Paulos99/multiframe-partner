@@ -41,7 +41,6 @@ export function TodayHome({
   onTraining,
   onOpenLesson,
   onAddPartner,
-  onAddManager,
   onOpenRequests,
   onOpenStaffJoins,
 }: {
@@ -53,8 +52,6 @@ export function TodayHome({
   onTraining?: () => void;
   onOpenLesson?: (route: TrainerRoute) => void;
   onAddPartner?: () => void;
-  /** Владелец: «Добавить менеджера», пока в команде нет ни одного менеджера. */
-  onAddManager?: () => void;
   /** Админ StP: перейти к новым заявкам на регистрацию. */
   onOpenRequests?: () => void;
   /** Владелец и менеджер: заявки сотрудников на подключение. */
@@ -107,9 +104,6 @@ export function TodayHome({
 
   const partners = role === 'admin' ? api.adminListPartners() : [];
   const requests = role === 'admin' ? pendingRegistrations(partners) : [];
-  const staff = role === 'owner' ? api.partnerListStaff() : [];
-  const needsManager =
-    role === 'owner' && Boolean(onAddManager) && !(api.staffLoading && !staff.length) && !staff.some((p) => p.role === 'sales');
   const staffJoins = role === 'owner' || role === 'sales' ? pendingStaffJoins(api.listStaffJoins()) : [];
   const named = Boolean(greetingName(user.displayName));
 
@@ -175,21 +169,6 @@ export function TodayHome({
             </div>
             <button type="button" className={styles.primary} onClick={onOpenStaffJoins}>
               Разобрать заявки
-            </button>
-          </div>
-        </section>
-      ) : null}
-
-      {needsManager ? (
-
-        <section className={`${styles.todayLesson} ${styles.todayAttention}`} aria-label="Первый шаг: менеджер" data-testid="today-add-manager">
-          <div className={styles.todayLessonRemind}>
-            <div className={styles.todayLessonBody}>
-              <strong>Добавьте менеджера</strong>
-              <span>Менеджер ведёт клиентов и сам добавит в кабинет замерщиков и монтажников.</span>
-            </div>
-            <button type="button" className={styles.primary} onClick={onAddManager}>
-              Добавить менеджера
             </button>
           </div>
         </section>

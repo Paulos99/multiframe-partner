@@ -30,7 +30,6 @@ import { StpAdminsAdmin } from './StpAdminsAdmin';
 import { RegistrationRequests } from './RegistrationRequests';
 import { pendingRegistrations, registrationOf } from './registration';
 import { pendingStaffJoins } from './staffJoin';
-import { requestStaffAdd } from './staffAddRequest';
 import { StpManagersAdmin } from './StpManagersAdmin';
 import { FeedbackAdminPanel } from './feedback/FeedbackAdminPanel';
 import { apiFeedbackSummary, hasRemoteApi } from './apiClient';
@@ -839,11 +838,6 @@ function OwnerCabinet({
             onCalculator={onOpenCalc}
             onTraining={() => setTab('help')}
             onOpenLesson={(route) => openTrainerLesson(() => setTab('help'), route)}
-            onAddManager={() => {
-              requestStaffAdd('sales');
-              navigateCompany('staff');
-              setTab('company');
-            }}
             onOpenStaffJoins={openStaffJoins}
           />
         </TabPanel>
