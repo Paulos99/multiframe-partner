@@ -1,7 +1,11 @@
 # Ручная выкладка рабочего сервиса (не стенда).
-# Не запускается от push/merge. Нужны GitHub Secrets: PROD_DEPLOY_HOST, PROD_DEPLOY_USER,
-# PROD_DEPLOY_SSH_KEY, PROD_DEPLOY_KNOWN_HOSTS, и для резервной копии бакетов —
+# Не запускается от push/merge. Образы web и api собираются на раннере GitHub и публикуются в GHCR.
+# На ВМ только скачивание и запуск: сборка интерфейса на ВМ с 2 ГБ памяти вешает сервер.
+# Секреты: PROD_DEPLOY_HOST, PROD_DEPLOY_USER, PROD_DEPLOY_SSH_KEY, PROD_DEPLOY_KNOWN_HOSTS,
 # PROD_S3_ACCESS_KEY_ID, PROD_S3_SECRET_ACCESS_KEY, PROD_PARTNERS_BUCKET, PROD_MATERIALS_BUCKET.
+# Если пакеты GHCR закрытые — PROD_REGISTRY_TOKEN (только чтение пакетов). Необязательно: PROD_REGISTRY_USER.
+# Необязательно, вшиваются в интерфейс при сборке: PROD_VITE_YM_ID, PROD_VITE_ANALYTICS_INGEST_URL.
+# Переменные репозитория (не секреты): PROD_VITE_STP_PROBLEMOMER_URL, PROD_VITE_STP_CALCULATOR_URL.
 name: Deploy production
 on:
   workflow_dispatch:
@@ -15,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 concurrency:
   group: deploy-prod
@@ -33,6 +38,66 @@ jobs:
           set -euo pipefail
           [[ "$CONFIRM" == "deploy-prod" ]] || { echo "Нужно confirm=deploy-prod"; exit 1; }
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]] || { echo "Неверная метка"; exit 1; }
+
+      - name: Код метки
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Сборка и публикация образов
+        timeout-minutes: 40
+        env:
+          TAG: ${{ inputs.tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_YM_ID: ${{ secrets.PROD_VITE_YM_ID }}
+          VITE_ANALYTICS_INGEST_URL: ${{ secrets.PROD_VITE_ANALYTICS_INGEST_URL }}
+          VITE_STP_PROBLEMOMER_URL: ${{ vars.PROD_VITE_STP_PROBLEMOMER_URL }}
+          VITE_STP_CALCULATOR_URL: ${{ vars.PROD_VITE_STP_CALCULATOR_URL }}
+        run: |
+          set +x
+          set -euo pipefail
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          prefix="ghcr.io/${owner}"
+          web="${prefix}/multiframe-partner-web:${TAG}"
+          api="${prefix}/multiframe-partner-api:${TAG}"
+          revision="$(git rev-parse HEAD)"
+          source_url="https://github.com/${GITHUB_REPOSITORY}"
+          echo "Публикуем образы метки ${TAG} (сборка на раннере, не на ВМ)"
+          printf '%s\n' "$GITHUB_TOKEN" | docker login ghcr.io -u "$owner" --password-stdin >/dev/null
+          build() {
+            local file="$1"
+            local name="$2"
+            shift 2
+            docker buildx build \
+              --platform linux/amd64 \
+              --provenance=false \
+              --sbom=false \
+              --pull \
+              --label "org.opencontainers.image.source=${source_url}" \
+              --label "org.opencontainers.image.revision=${revision}" \
+              --label "org.opencontainers.image.version=${TAG}" \
+              -f "$file" \
+              -t "$name" \
+              "$@" \
+              --push \
+              .
+          }
+          build deploy/Dockerfile.api "$api"
+          build deploy/Dockerfile.web "$web" \
+            --build-arg "BUILD_ID=${TAG}" \
+            --build-arg VITE_BASE=/cabinet \
+            --build-arg VITE_API_URL=/cabinet-api \
+            --build-arg VITE_DISABLE_DEMO=1 \
+            --build-arg "VITE_YM_ID=${VITE_YM_ID:-}" \
+            --build-arg "VITE_ANALYTICS_INGEST_URL=${VITE_ANALYTICS_INGEST_URL:-}" \
+            --build-arg "VITE_STP_PROBLEMOMER_URL=${VITE_STP_PROBLEMOMER_URL:-}" \
+            --build-arg "VITE_STP_CALCULATOR_URL=${VITE_STP_CALCULATOR_URL:-}"
+
+      - name: Скрипты установки из этого workflow
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          clean: true
 
       - name: SSH-ключ
         env:
@@ -68,13 +133,25 @@ jobs:
 
       - name: Установка выпуска по SSH
         id: release
+        timeout-minutes: 15
         env:
           TAG: ${{ inputs.tag }}
           TARGET: ${{ secrets.PROD_DEPLOY_USER }}@${{ secrets.PROD_DEPLOY_HOST }}
+          REGISTRY_TOKEN: ${{ secrets.PROD_REGISTRY_TOKEN }}
+          REGISTRY_USER: ${{ secrets.PROD_REGISTRY_USER }}
         run: |
+          set +x
           set -euo pipefail
-          ssh -o BatchMode=yes -o IdentitiesOnly=yes "$TARGET" \
-            "cd /opt/multiframe-cabinet && FORCE=1 ./deploy/release.sh '$TAG'"
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          export IMAGE_PREFIX="ghcr.io/${owner}"
+          # На ВМ лежит скрипт из старой метки: он снова собрал бы образы. Кладём скрипт из этого workflow.
+          scp -o BatchMode=yes -o IdentitiesOnly=yes -q \
+            deploy/release.sh "$TARGET:/opt/multiframe-cabinet/deploy/release.sh"
+          ./deploy/ssh-with-registry.sh <<'REMOTE'
+          set -euo pipefail
+          chmod 755 /opt/multiframe-cabinet/deploy/release.sh
+          cd /opt/multiframe-cabinet && FORCE=1 BUILD_LOCAL=0 ./deploy/release.sh "$TAG"
+          REMOTE
 
       - name: Проверка здоровья
         id: health
@@ -83,11 +160,9 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          # Проверяем с самой ВМ (локальный nginx web и через Caddy).
-          # TAG передаём в окружение удалённого bash: heredoc в кавычках 'REMOTE'
-          # не подставляет переменные раннера, иначе на ВМ получается unbound TAG.
-          ssh -o BatchMode=yes -o IdentitiesOnly=yes "$TARGET" \
-            env TAG="$TAG" bash -s <<'REMOTE'
+          # Проверяем с самой ВМ (локальный nginx web и через Caddy)
+          # Метка подставляется в начало скрипта: переменная в командной строке ssh до ВМ не доходила.
+          { printf 'TAG=%q\n' "$TAG"; cat <<'REMOTE'; } | ssh -o BatchMode=yes -o IdentitiesOnly=yes "$TARGET" "bash -s"
           set -euo pipefail
           for i in 1 2 3 4 5 6 7 8 9 10; do
             VER=$(curl -fsS http://127.0.0.1:8081/cabinet/version.json || true)
@@ -104,13 +179,25 @@ jobs:
           REMOTE
 
       - name: Откат при неудаче
-        if: failure() && (steps.release.outcome == 'failure' || steps.health.outcome == 'failure')
+        # Тайм-аут шага и ручная отмена дают cancelled, а не failure: без cancelled() откат не запускался.
+        if: ${{ (failure() || cancelled()) && (steps.release.outcome == 'failure' || steps.release.outcome == 'cancelled' || steps.health.outcome == 'failure' || steps.health.outcome == 'cancelled') }}
+        timeout-minutes: 15
         env:
           TARGET: ${{ secrets.PROD_DEPLOY_USER }}@${{ secrets.PROD_DEPLOY_HOST }}
+          REGISTRY_TOKEN: ${{ secrets.PROD_REGISTRY_TOKEN }}
+          REGISTRY_USER: ${{ secrets.PROD_REGISTRY_USER }}
         run: |
+          set +x
           set -euo pipefail
-          echo "Attempting rollback via ./deploy/rollback.sh"
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          export IMAGE_PREFIX="ghcr.io/${owner}"
+          echo "Откат: скачиваем образы предыдущей метки"
+          scp -o BatchMode=yes -o IdentitiesOnly=yes -q \
+            deploy/release.sh "$TARGET:/opt/multiframe-cabinet/deploy/release.sh" || true
+          ./deploy/ssh-with-registry.sh <<'REMOTE' || true
+          set -euo pipefail
+          chmod 755 /opt/multiframe-cabinet/deploy/release.sh || true
+          cd /opt/multiframe-cabinet && BUILD_LOCAL=0 ./deploy/rollback.sh
+          REMOTE
           ssh -o BatchMode=yes -o IdentitiesOnly=yes "$TARGET" \
-            "cd /opt/multiframe-cabinet && ./deploy/rollback.sh" || true
-          ssh -o BatchMode=yes -o IdentitiesOnly=yes "$TARGET" \
-            "curl -fsS http://127.0.0.1:8081/cabinet-api/health || true"
+            "curl -fsS http://127.0.0.1:8081/cabinet-api/health || true" || true
