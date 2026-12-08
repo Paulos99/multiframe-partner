@@ -21,6 +21,7 @@ import { isAwaitingJoin } from './partner/staffJoin';
 import { ActivationScreen } from './partner/ActivationScreen';
 import { ACTIVATED_MESSAGE, activationTokenFromSearch } from './partner/activation';
 import { CabinetScreen } from './partner/CabinetScreen';
+import { CabinetSwitchHost } from './partner/cabinetSwitch/CabinetSwitchHost';
 import { FieldConnectionBanner, SyncStatus } from './partner/SyncStatus';
 import { applyStoredTheme } from './app-shell/theme';
 import styles from './partner/partner.module.css';
@@ -368,7 +369,7 @@ function PartnerShell() {
     body = (
       <ToolErrorBoundary onBack={() => setRoute('cabinet')}>
       {route === 'calculator' ? (
-        <div className={styles.toolHost}>
+        <div className={`${styles.toolHost} mf-tool-host`}>
           {chrome}
           <div className={styles.toolNotice}>
             <FieldConnectionBanner />
@@ -392,7 +393,7 @@ function PartnerShell() {
           <CalcSaveToProject message={calcToSave} onClose={() => setCalcToSave(null)} />
         </div>
       ) : (
-        <div className={styles.toolHost}>
+        <div className={`${styles.toolHost} mf-tool-host`}>
           {chrome}
           <div className={styles.toolNotice}>
             <FieldConnectionBanner />
@@ -417,6 +418,7 @@ function PartnerShell() {
     <>
       <ShellFrame install={!user || route === 'cabinet'}><PageTransition pageKey={`${registerOpen ? 'register' : user?.id||'login'}-${route}`} shift={false}>{body}</PageTransition></ShellFrame>
       {ready && !activationToken && !registerOpen ? <WelcomeVideo user={user} onSeen={markWelcomeVideoSeen} /> : null}
+      <CabinetSwitchHost />
     </>
   );
 }

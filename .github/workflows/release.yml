@@ -42,6 +42,9 @@ jobs:
           VITE_DISABLE_DEMO: '1'
           BUILD_ID: ${{ github.ref_name }}
         run: npx vite build
+      - name: В боевой сборке нет переключателя кабинетов
+        working-directory: apps/web
+        run: node ../../scripts/cabinet-switch-bundle.mjs dist
       - name: Архив и контрольная сумма
         run: |
           tar -C apps/web/dist -czf "multiframe-cabinet-${GITHUB_REF_NAME}.tar.gz" .

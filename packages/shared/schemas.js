@@ -100,12 +100,16 @@ export function createSchemas(z) {
       return { ...raw, login, password };
     });
 
-  /** POST /auth/login */
-  const loginRequest = body().transform((raw) => ({
-    ...raw,
-    login: textOf(raw.login).trim().slice(0, LOGIN_LOOKUP_MAX),
-    password: textOf(raw.password),
-  }));
+  /** POST /auth/login. Пустой пароль не принимается: входа без пароля нет. */
+  const loginRequest = body().transform((raw, ctx) => {
+    const login = textOf(raw.login).trim().slice(0, LOGIN_LOOKUP_MAX);
+    const password = textOf(raw.password);
+    if (!String(password).trim()) {
+      issue(ctx, 'Укажите пароль');
+      return z.NEVER;
+    }
+    return { ...raw, login, password };
+  });
 
   /** POST /admin/partners: владелец новой компании. */
   const partnerCreate = credentials({ checkLength: true }).transform((value) => ({

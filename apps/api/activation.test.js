@@ -85,7 +85,9 @@ describe('ссылка активации', { concurrency: false }, () => {
     assert.equal(body.password, undefined);
     staffId = body.id;
     assert.equal(userByLogin('newbie').passwordHash, undefined);
-    assert.equal((await login('newbie', '')).status, 401);
+    const withoutPassword = await login('newbie', '');
+    assert.equal(withoutPassword.status, 400);
+    assert.equal(withoutPassword.token, undefined);
     assert.equal((await login('newbie', 'anything-long-enough')).status, 401);
     const list = read(await call('GET', '/org/staff', { token: tokens.owner })).staff;
     assert.equal(list.find((row) => row.id === staffId).pendingActivation, true);

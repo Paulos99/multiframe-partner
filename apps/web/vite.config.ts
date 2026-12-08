@@ -145,10 +145,29 @@ function pdfjsAssets(): Plugin {
   };
 }
 
+/**
+ * Переключатель кабинетов собирается только при VITE_CABINET_SWITCH=true.
+ * Иначе модуль подменяется пустышкой: строк меню в бандле нет.
+ */
+function stripCabinetSwitch(): Plugin {
+  const on = process.env.VITE_CABINET_SWITCH === 'true';
+  return {
+    name: 'mf-strip-cabinet-switch',
+    enforce: 'pre',
+    load(id) {
+      if (on) return null;
+      const path = id.split('\\').join('/');
+      if (!path.includes('/cabinetSwitch/CabinetSwitcher')) return null;
+      return 'export function CabinetSwitcher(){return null}\nexport default CabinetSwitcher\n';
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   base,
   define: { __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev') },
   plugins: [
+    stripCabinetSwitch(),
     react(),
     standNoindex(),
     buildVersionFile(),

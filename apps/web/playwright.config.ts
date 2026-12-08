@@ -21,7 +21,12 @@ export default defineConfig({
         'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4180 --strictPort',
       url: 'http://127.0.0.1:4180',
       reuseExistingServer: false,
-      env: { VITE_API_URL: 'http://127.0.0.1:4181', VITE_BASE: '/' },
+      env: {
+        VITE_API_URL: 'http://127.0.0.1:4181',
+        VITE_BASE: '/',
+        // Только прогон e2e. Боевая сборка переменную не задаёт, и переключателя в ней нет.
+        VITE_CABINET_SWITCH: 'true',
+      },
     },
   ],
   reporter: [['list']],
