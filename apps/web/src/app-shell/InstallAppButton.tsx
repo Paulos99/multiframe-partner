@@ -86,6 +86,14 @@ function IconMenu() {
   );
 }
 
+function IconBars() {
+  return (
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M4 6.5h16v2.2H4zm0 4.4h16v2.2H4zm0 4.4h16v2.2H4z" />
+    </svg>
+  );
+}
+
 function IconPlus() {
   return (
     <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
@@ -110,6 +118,7 @@ function IconCheck() {
 
 function StepIcon({ name }: { name: GuideIcon }) {
   if (name === 'share') return <IconShare />;
+  if (name === 'bars') return <IconBars />;
   if (name === 'menu') return <IconMenu />;
   if (name === 'plus') return <IconPlus />;
   return <IconCheck />;

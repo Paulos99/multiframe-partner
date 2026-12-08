@@ -6,6 +6,8 @@ const shotDir = process.env.INSTALL_SHOTS;
 
 const IOS_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const ANDROID_CHROME =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36';
 const ANDROID_YANDEX =
   'Mozilla/5.0 (Linux; Android 13; M2101K6G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 YaBrowser/24.1.1.114.00 Mobile Safari/537.36';
 
@@ -77,7 +79,7 @@ test('пункт профиля на iPhone Safari открывает подск
   const dialog = page.getByRole('dialog', { name: 'Как установить' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Поделиться')).toBeVisible();
-  await expect(dialog.getByText(/На экран "Домой"/)).toBeVisible();
+  await expect(dialog.getByText(/На экран „Домой“/)).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Понятно' })).toBeVisible();
   await shot(page, 'install-ios-safari-390');
   await page.keyboard.press('Escape');
@@ -96,6 +98,10 @@ test('Яндекс Браузер на Android показывает свою п�
   });
   const page = await context.newPage();
   await enter(page);
+  const dismiss = page.getByRole('button', { name: 'Не сейчас' });
+  const box = await dismiss.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   await page.getByRole('button', { name: 'Установить на устройство' }).click();
   const dialog = page.getByRole('dialog', { name: 'Как установить' });
   await expect(dialog).toBeVisible();
@@ -104,5 +110,38 @@ test('Яндекс Браузер на Android показывает свою п�
   await shot(page, 'install-yandex-android-390');
   await dialog.getByRole('button', { name: 'Понятно' }).click();
   await expect(dialog).toHaveCount(0);
+  await context.close();
+});
+
+test('Chrome на Android вызывает системное окно после подписки на событие', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    userAgent: ANDROID_CHROME,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  await enter(page);
+  const caught = await page.evaluate(async () => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    const win = window as Window & { __mfInstallPrompted?: number };
+    Object.assign(event, {
+      prompt: () => {
+        win.__mfInstallPrompted = (win.__mfInstallPrompted || 0) + 1;
+        return Promise.resolve();
+      },
+      userChoice: Promise.resolve({ outcome: 'dismissed' }),
+    });
+    const prevented = !window.dispatchEvent(event);
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)));
+    });
+    return prevented;
+  });
+  expect(caught).toBe(true);
+  await page.getByRole('button', { name: 'Установить на устройство' }).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __mfInstallPrompted?: number }).__mfInstallPrompted ?? 0)).toBe(1);
+  await expect(page.getByRole('dialog', { name: 'Как установить' })).toHaveCount(0);
   await context.close();
 });

@@ -9,6 +9,7 @@ import {
   isInstalledDisplay,
   shouldShowInstallBanner,
   shouldShowInstallMenu,
+  type BrowserKind,
   type DismissStore,
 } from './installGuide';
 
@@ -105,7 +106,8 @@ describe('тексты подсказки', () => {
   it('Safari на iPhone: поделиться и экран «Домой»', () => {
     const guide = guideFor('ios-safari');
     expect(guide.steps.map((step) => step.text).join(' ')).toMatch(/Поделиться/);
-    expect(guide.steps.map((step) => step.text).join(' ')).toMatch(/На экран "Домой"/);
+    expect(guide.steps.map((step) => step.text).join(' ')).toMatch(/На экран „Домой“/);
+    expect(guide.steps[0]?.icon).toBe('share');
   });
 
   it('Chrome на iPhone предлагает Safari, если пункта нет', () => {
@@ -114,10 +116,33 @@ describe('тексты подсказки', () => {
     expect(text).toMatch(/Safari/);
   });
 
+  it('в текстах нет прямых кавычек, шаги идут списком', () => {
+    const kinds: BrowserKind[] = [
+      'ios-safari',
+      'ios-chrome',
+      'ios-yandex',
+      'ios-other',
+      'android-yandex',
+      'android-chrome',
+      'android-firefox',
+      'android-samsung',
+      'other',
+    ];
+    for (const kind of kinds) {
+      const guide = guideFor(kind);
+      const text = [guide.title, guide.lead, ...guide.steps.map((step) => step.text)].join('\n');
+      expect(text, kind).not.toMatch(/["→]/);
+      expect(guide.steps.length).toBeGreaterThanOrEqual(2);
+      expect(guide.steps.length).toBeLessThanOrEqual(3);
+    }
+  });
+
   it('Яндекс на Android и Firefox говорят своими словами', () => {
     expect(guideFor('android-yandex').steps.map((step) => step.text).join(' ')).toMatch(/Добавить ярлык/);
     expect(guideFor('android-yandex').steps.map((step) => step.text).join(' ')).toMatch(/Установить приложение/);
-    expect(guideFor('android-firefox').steps.map((step) => step.text).join(' ')).toMatch(/Установить/);
+    expect(guideFor('android-firefox').steps[0]?.icon).toBe('bars');
+    expect(guideFor('android-firefox').steps.map((step) => step.text).join(' ')).toMatch(/три полоски/);
+    expect(guideFor('android-yandex').steps[0]?.icon).toBe('menu');
     expect(guideFor('other').steps.map((step) => step.text).join(' ')).toMatch(/главный экран/);
   });
 });

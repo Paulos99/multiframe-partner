@@ -17,7 +17,7 @@ export type InstallEnv = {
   maxTouchPoints?: number;
 };
 
-export type GuideIcon = 'share' | 'menu' | 'plus' | 'check';
+export type GuideIcon = 'share' | 'menu' | 'bars' | 'plus' | 'check';
 
 export type GuideStep = { icon: GuideIcon; text: string };
 
@@ -122,7 +122,7 @@ export function guideFor(kind: BrowserKind): InstallGuide {
       lead: 'В Safari на iPhone:',
       steps: [
         { icon: 'share', text: 'Нажмите «Поделиться» внизу.' },
-        { icon: 'plus', text: 'Выберите «На экран "Домой"».' },
+        { icon: 'plus', text: 'Выберите «На экран „Домой“».' },
         { icon: 'check', text: 'Нажмите «Добавить».' },
       ],
     };
@@ -133,8 +133,8 @@ export function guideFor(kind: BrowserKind): InstallGuide {
       lead: 'На iPhone:',
       steps: [
         { icon: 'share', text: 'Нажмите «Поделиться» или откройте меню браузера.' },
-        { icon: 'plus', text: 'Выберите «На экран "Домой"».' },
-        { icon: 'menu', text: 'Если такого пункта нет — откройте страницу в Safari.' },
+        { icon: 'plus', text: 'Выберите «На экран „Домой“».' },
+        { icon: 'share', text: 'Если такого пункта нет — откройте страницу в Safari.' },
       ],
     };
   }
@@ -153,7 +153,7 @@ export function guideFor(kind: BrowserKind): InstallGuide {
       title: 'Как установить',
       lead: 'В Firefox:',
       steps: [
-        { icon: 'menu', text: 'Откройте меню браузера (три полоски).' },
+        { icon: 'bars', text: 'Откройте меню браузера (три полоски).' },
         { icon: 'plus', text: 'Нажмите «Установить».' },
       ],
     };

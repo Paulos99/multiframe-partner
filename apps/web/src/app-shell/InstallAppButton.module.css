@@ -18,7 +18,7 @@ button.compact.compact {
   min-height: 40px;
   max-width: 100%;
   margin: 0;
-  padding: 0 28px 0 10px;
+  padding: 0 36px 0 10px;
   border-radius: 999px;
   border: 1px solid var(--cab-border-strong);
   background: var(--cab-card);
@@ -68,19 +68,21 @@ button.compact.compact:focus-visible,
   position: absolute;
   z-index: 1;
   top: 50%;
-  right: 4px;
+  right: 0;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: 22px;
-  height: 22px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--cab-subtle, var(--cab-accent-soft));
+  background: transparent;
   color: var(--cab-muted);
   font: inherit;
   font-size: 12px;
@@ -90,9 +92,13 @@ button.compact.compact:focus-visible,
 }
 
 .dismiss svg {
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  box-sizing: border-box;
   display: block;
+  border-radius: 999px;
+  background: var(--cab-subtle, var(--cab-accent-soft));
 }
 
 .dismissText {
@@ -125,11 +131,13 @@ button.compact.compact:focus-visible,
   }
 
   .dismiss {
-    top: -2px;
-    right: -2px;
-    transform: none;
-    width: 18px;
-    height: 18px;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 
@@ -170,6 +178,8 @@ button.compact.compact:focus-visible,
 .float .dismiss svg {
   width: 14px;
   height: 14px;
+  padding: 0;
+  background: none;
 }
 
 .float .dismissText {
@@ -259,6 +269,7 @@ button.compact.compact:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 12px;
+  counter-reset: install-step;
 }
 
 .steps li {
@@ -267,6 +278,15 @@ button.compact.compact:focus-visible,
   gap: 12px;
   font-size: 1rem;
   line-height: 1.35;
+}
+
+.steps li::before {
+  counter-increment: install-step;
+  content: counter(install-step);
+  flex: 0 0 1.25rem;
+  font-weight: 750;
+  line-height: 36px;
+  color: var(--cab-accent-text);
 }
 
 .icon {
