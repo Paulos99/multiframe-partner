@@ -3,14 +3,18 @@
  * СтП — сводка по компаниям. Сотрудник и компания открываются отдельными страницами (не боковыми панелями).
  */
 import { useEffect, useState } from 'react';
+import { STP_ORG_ID } from '../../../../packages/shared/rolePermissions.js';
 import type { CompanyTrainingSummary, WeakTopic } from '../../../../packages/shared/trainingStats.js';
 import styles from './partner.module.css';
 import ui from './TrainingAnalytics.module.css';
 import { goAnalytics } from './analyticsRoute';
+import { PartnerCityBar, SortableTh } from './PartnerCityBar';
+import { usePartnerDirectory } from './usePartnerDirectory';
 import {
   fetchTrainingCompanies,
   fetchTrainingOrg,
   fetchTrainingUser,
+  type TrainingCompaniesPayload,
   type TrainingCompanyRow,
   type TrainingOrgView,
   type TrainingUserView,
@@ -125,8 +129,16 @@ function openEmployee(userId: string) {
   goAnalytics({ page: 'training-user', metric: null, role: null, userId, period: null, orgId: null }, 'push');
 }
 
-function EmployeesTable({ rows }: { rows: TrainingOrgView['employees'] }) {
-  if (!rows.length) return <p className={styles.hint}>В компании пока нет сотрудников.</p>;
+function EmployeesTable({
+  rows,
+  idleLabel = 'ещё не занимался',
+  emptyText = 'В компании пока нет сотрудников.',
+}: {
+  rows: TrainingOrgView['employees'];
+  idleLabel?: string;
+  emptyText?: string;
+}) {
+  if (!rows.length) return <p className={styles.hint}>{emptyText}</p>;
   return (
     <div className={styles.dashTableScroll}>
       <table className={`${styles.dashTable} ${ui.wide}`} data-testid="training-employees">
@@ -163,7 +175,7 @@ function EmployeesTable({ rows }: { rows: TrainingOrgView['employees'] }) {
               <td data-label="Верно с первой попытки">{percent(row.levelShare)}</td>
               <td data-label="Попыток">{row.sets}</td>
               <td data-label="Последнее занятие" title={dateLabel(row.lastActivityAt)}>
-                {sinceLabel(row.lastActivityAt)}
+                {row.lastActivityAt ? sinceLabel(row.lastActivityAt) : idleLabel}
               </td>
               <td data-label="Слабые места">
                 <Tags topics={row.weakTopics} empty={row.sets ? 'нет' : '—'} />
@@ -179,68 +191,119 @@ function EmployeesTable({ rows }: { rows: TrainingOrgView['employees'] }) {
   );
 }
 
+const COMPANY_SORT = [
+  { key: 'name', label: 'Компания' },
+  { key: 'city', label: 'Город' },
+  { key: 'trained', label: 'Обучено сотрудников' },
+  { key: 'avg', label: 'Средний результат' },
+  { key: 'week', label: 'Занимались за 7 дней' },
+  { key: 'month', label: 'Занимались за 30 дней' },
+  { key: 'weak', label: 'Слабые места' },
+] as const;
+
 function CompaniesTable({ rows }: { rows: TrainingCompanyRow[] }) {
+  const dir = usePartnerDirectory(rows, {
+    name: (row) => row.name,
+    city: (row) => row.city || '',
+    columns: [
+      { key: 'name', kind: 'text', value: (row) => row.name },
+      { key: 'city', kind: 'city', value: (row) => row.city || '' },
+      { key: 'trained', kind: 'number', value: (row) => row.summary.trained },
+      { key: 'avg', kind: 'number', value: (row) => row.summary.avgShare },
+      { key: 'week', kind: 'number', value: (row) => row.summary.active7 },
+      { key: 'month', kind: 'number', value: (row) => row.summary.active30 },
+      { key: 'weak', kind: 'text', value: (row) => row.summary.weakTopics.map((topic) => topicLabel(topic)).join(' ') },
+    ],
+  });
   if (!rows.length) return <p className={styles.hint}>Компаний пока нет.</p>;
   const open = (id: string) =>
     goAnalytics({ page: 'training-company', metric: null, role: null, userId: null, period: null, orgId: id }, 'push');
   return (
-    <div className={styles.dashTableScroll}>
-      <table className={`${styles.dashTable} ${ui.wide}`} data-testid="training-companies">
-        <thead>
-          <tr>
-            <th scope="col">Компания</th>
-            <th scope="col">Обучено сотрудников</th>
-            <th scope="col">Средний результат</th>
-            <th scope="col">Занимались за 7 дней</th>
-            <th scope="col">Занимались за 30 дней</th>
-            <th scope="col">Слабые места</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className={ui.row} onClick={() => open(row.id)} data-testid="training-company-row">
-              <td data-label="Компания">
-                <button
-                  type="button"
-                  className={ui.rowButton}
-                  aria-label={`Обучение компании ${row.name}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    open(row.id);
-                  }}
-                >
-                  {row.name}
-                </button>
-              </td>
-              <td data-label="Обучено сотрудников">
-                {row.summary.trained} из {row.summary.staffTotal}
-              </td>
-              <td data-label="Средний результат">{percent(row.summary.avgShare)}</td>
-              <td data-label="За 7 дней">{row.summary.active7}</td>
-              <td data-label="За 30 дней">{row.summary.active30}</td>
-              <td data-label="Слабые места">
-                <Tags topics={row.summary.weakTopics} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <PartnerCityBar
+        cities={dir.cities}
+        city={dir.city}
+        onCity={dir.setCity}
+        query={dir.query}
+        onQuery={dir.setQuery}
+        sort={dir.sort}
+        sortColumns={COMPANY_SORT}
+        onSort={dir.pickSort}
+      />
+      {dir.rows.length ? (
+        <div className={styles.dashTableScroll}>
+          <table className={`${styles.dashTable} ${ui.wide}`} data-testid="training-companies">
+            <thead>
+              <tr>
+                {COMPANY_SORT.map((column) => (
+                  <SortableTh key={column.key} label={column.label} column={column.key} sort={dir.sort} onSort={dir.toggleSort} />
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {dir.rows.map((row) => (
+                <tr key={row.id} className={ui.row} onClick={() => open(row.id)} data-testid="training-company-row">
+                  <td data-label="Компания">
+                    <button
+                      type="button"
+                      className={ui.rowButton}
+                      aria-label={`Обучение компании ${row.name}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        open(row.id);
+                      }}
+                    >
+                      {row.name}
+                    </button>
+                  </td>
+                  <td data-label="Город">{row.city || '—'}</td>
+                  <td data-label="Обучено сотрудников">
+                    {row.summary.trained} из {row.summary.staffTotal}
+                  </td>
+                  <td data-label="Средний результат">{percent(row.summary.avgShare)}</td>
+                  <td data-label="За 7 дней">{row.summary.active7}</td>
+                  <td data-label="За 30 дней">{row.summary.active30}</td>
+                  <td data-label="Слабые места">
+                    <Tags topics={row.summary.weakTopics} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className={styles.hint}>Ничего не найдено</p>
+      )}
+    </>
   );
 }
 
 /** Вкладка «Обучение» внутри аналитики. */
+const EMPTY_COMPANIES: TrainingCompaniesPayload = { companies: [], stpTeam: [] };
+
 export function TrainingTab({ mode }: { mode: 'partner' | 'admin' }) {
   const orgState = useLoaded(() => (mode === 'partner' ? fetchTrainingOrg(null) : Promise.resolve(null)), `org:${mode}`);
   const companiesState = useLoaded(
-    () => (mode === 'admin' ? fetchTrainingCompanies() : Promise.resolve([] as TrainingCompanyRow[])),
+    () => (mode === 'admin' ? fetchTrainingCompanies() : Promise.resolve(EMPTY_COMPANIES)),
     `companies:${mode}`,
   );
   if (mode === 'admin') {
     return (
       <section className={ui.section} aria-label="Обучение по компаниям" data-testid="training-tab">
         <p className={styles.lead}>Как компании проходят тренажёр возражений. Нажмите на компанию, чтобы увидеть сотрудников.</p>
-        <Status state={companiesState}>{(rows) => <CompaniesTable rows={rows} />}</Status>
+        <Status state={companiesState}>
+          {(data) => (
+            <>
+              <h3 className={ui.sectionTitle}>Команда StP</h3>
+              <p className={styles.hint}>Админы и менеджеры StP. Нажмите на сотрудника, чтобы открыть его обучение.</p>
+              <div data-testid="stp-team">
+                <EmployeesTable rows={data.stpTeam} idleLabel="ещё не начинал" emptyText="В команде StP пока никого нет." />
+              </div>
+              <h3 className={ui.sectionTitle}>Компании</h3>
+              <CompaniesTable rows={data.companies.filter((row) => row.id !== STP_ORG_ID)} />
+            </>
+          )}
+        </Status>
       </section>
     );
   }

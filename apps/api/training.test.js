@@ -171,6 +171,26 @@ describe('обучение в аналитике', { concurrency: false }, () =>
     assert.ok(data.summary.weakTopics.length > 0);
   });
 
+  test('команда StP видна только администратору, в том числе без занятий', async () => {
+    const list = readJson(await call('GET', '/training/companies', { token: t.admin }));
+    assert.ok(Array.isArray(list.stpTeam));
+    const admins = list.stpTeam.filter((row) => row.role === 'admin');
+    const managers = list.stpTeam.filter((row) => row.role === 'stp_manager');
+    assert.ok(admins.some((row) => row.id === ids.admin && row.sets === 0 && !row.lastActivityAt), 'админ без занятий в списке');
+    assert.ok(managers.some((row) => row.role === 'stp_manager'), 'менеджер StP в списке');
+    const page = readJson(await call('GET', `/training/user/${ids.admin}`, { token: t.admin }));
+    assert.equal(page.employee.role, 'admin');
+    assert.equal(page.summary.sets, 0);
+    assert.equal(page.summary.lastActivityAt, null);
+    assert.equal((await call('GET', '/training/companies', { token: t.owner2 })).statusCode, 403);
+    assert.equal((await call('GET', '/training/companies', { token: t.sales1 })).statusCode, 403);
+    assert.equal((await call('GET', `/training/user/${ids.admin}`, { token: t.owner2 })).statusCode, 404);
+    assert.equal((await call('GET', `/training/user/${ids.admin}`, { token: t.sales1 })).statusCode, 403);
+    const manager = await login('stpmgr1', 'exec1234');
+    assert.equal((await call('GET', '/training/companies', { token: manager })).statusCode, 403);
+    assert.equal((await call('GET', `/training/user/${ids.admin}`, { token: manager })).statusCode, 403);
+  });
+
   test('слияние версий документа не теряет записи ни одной из сторон', () => {
     const a = { users: { u1: { attempts: [{ id: 'x', finishedAt: '2026-01-02' }], materials: [] } } };
     const b = { users: { u1: { attempts: [{ id: 'y', finishedAt: '2026-01-03' }, { id: 'x', finishedAt: '2026-01-02' }], materials: [] }, u2: { attempts: [], materials: [{ id: 'm', at: '2026-01-01' }] } } };

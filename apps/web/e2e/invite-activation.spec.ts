@@ -58,7 +58,8 @@ test('админ создаёт менеджера StP без пароля, бе
   const early = await request.post(`${API}/auth/login`, { data: { login: 'ui.novichok', password: newPassword } });
   expect(early.status()).toBe(401);
 
-  await row.getByRole('button', { name: 'Ссылка для входа' }).click();
+  await row.getByRole('button', { name: 'Действия', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Ссылка для входа' }).click();
   const link = await readLink(page);
   expect(link).toMatch(/^http:\/\/127\.0\.0\.1:4180\/\?activate=[0-9a-f]{64}$/);
 

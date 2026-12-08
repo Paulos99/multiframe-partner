@@ -91,7 +91,7 @@
 | `/analytics/partner-rating` | Рейтинг партнёров за период (`from`, `to`) и сигналы «кому позвонить». Админ StP. Менеджер StP — только при `networkAccess`. Владелец, менеджер, замерщик и монтажник — 403. Новых переменных окружения нет |
 | `/training/sync` | журнал тренажёра сотрудника |
 | `/training/me`, `/training/org` | своя сводка, сводка компании (owner) |
-| `/training/companies`, `/training/user/{userId}` | сеть компаний и сотрудник (admin) |
+| `/training/companies`, `/training/user/{userId}` | сеть компаний и сотрудник (admin). В `/training/companies` поле `stpTeam`: админы и менеджеры StP |
 
 ## Материалы
 

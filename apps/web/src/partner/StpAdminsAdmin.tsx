@@ -3,7 +3,8 @@ import { Button } from '../ui/Button';
 import { PasswordInput } from '../ui/PasswordInput';
 import { Skeleton } from './Skeleton';
 import { generatePassword } from './PartnerContext';
-import { ActivationLinkButton } from './ActivationLinkButton';
+import { useActivationLink } from './ActivationLinkButton';
+import { DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
 import { canIssueLinks } from './activation';
 import {
   createStpAdmin,
@@ -52,7 +53,7 @@ export function StpAdminsAdmin() {
       setNotice(
         res.password
           ? `Создан администратор ${res.login} · временный пароль: ${res.password}`
-          : `Создан администратор ${res.login}. Пароля пока нет: нажмите «Ссылка для входа» в его строке.`,
+          : `Создан администратор ${res.login}. Пароля пока нет: откройте «⋯» в строке и выберите «Ссылка для входа».`,
       );
       setLogin('');
       setPassword('');
@@ -77,10 +78,7 @@ export function StpAdminsAdmin() {
     }
   }
 
-  async function onToggle(row: StpAdminRow) {
-    const nextDisabled = !row.loginDisabled;
-    const label = nextDisabled ? 'отключить' : 'включить';
-    if (!confirm(`${label[0].toUpperCase()}${label.slice(1)} вход для ${row.displayName} (${row.login})?`)) return;
+  async function applyToggle(row: StpAdminRow, nextDisabled: boolean) {
     try {
       await setStpAdminDisabled(row.id, nextDisabled);
       setNotice(null);
@@ -91,8 +89,16 @@ export function StpAdminsAdmin() {
     }
   }
 
+  function askToggle(row: StpAdminRow) {
+    const nextDisabled = !row.loginDisabled;
+    const text = nextDisabled
+      ? `Отключить вход для ${row.displayName} (${row.login})? Данные сохранятся, доступ можно вернуть.`
+      : `Включить вход для ${row.displayName} (${row.login})?`;
+    if (!confirm(text)) return;
+    void applyToggle(row, nextDisabled);
+  }
+
   async function onDelete(row: StpAdminRow) {
-    if (!confirm(`Удалить администратора ${row.displayName} (${row.login})? Доступ пропадёт сразу.`)) return;
     try {
       await deleteStpAdmin(row.id);
       setNotice(null);
@@ -148,7 +154,7 @@ export function StpAdminsAdmin() {
             </div>
             {canIssueLinks() ? (
               <p className={styles.hint}>
-                Пароль можно не задавать: нажмите «Ссылка для входа» в строке администратора, он придумает пароль сам.
+                Пароль можно не задавать: откройте «⋯» в строке и выберите «Ссылка для входа», он придумает пароль сам.
               </p>
             ) : null}
             {err ? (
@@ -174,57 +180,121 @@ export function StpAdminsAdmin() {
         </p>
       ) : null}
       <div className={styles.table}>
-        {(rows || []).map((row) => {
-          const self = Boolean(row.isSelf);
-          const lastActive = !row.loginDisabled && activeCount <= 1;
-          const protect = self || lastActive;
-          return (
-            <div key={row.id} className={styles.tableRow} data-stp-admin={row.login}>
-              <div>
-                <strong>{row.displayName}</strong>
-                <div className={styles.hint}>
-                  {row.login}
-                  {self ? ' · это вы' : ''}
-                  {row.loginDisabled ? ' · вход отключён' : ''}
-                  {row.pendingActivation ? ' · ждёт активации' : ''}
-                  {row.createdAt
-                    ? ` · создан ${new Date(row.createdAt).toLocaleDateString('ru-RU')}`
-                    : ''}
-                  {row.lastLogin ? ` · вход ${new Date(row.lastLogin).toLocaleDateString('ru-RU')}` : ''}
-                </div>
-              </div>
-              <div className={styles.rowActions}>
-                <ActivationLinkButton userId={row.id} userName={row.displayName} />
-                <button
-                  type="button"
-                  className={styles.ghost}
-                  disabled={Boolean(row.loginDisabled)}
-                  onClick={() => void onReset(row)}
-                >
-                  Новый пароль
-                </button>
-                <button
-                  type="button"
-                  className={styles.ghost}
-                  disabled={protect && !row.loginDisabled}
-                  onClick={() => void onToggle(row)}
-                >
-                  {row.loginDisabled ? 'Включить' : 'Отключить'}
-                </button>
-                <button
-                  type="button"
-                  className={styles.danger}
-                  disabled={protect}
-                  onClick={() => void onDelete(row)}
-                >
-                  Удалить
-                </button>
-              </div>
-            </div>
-          );
-        })}
+        {(rows || []).map((row) => (
+          <AdminPersonRow
+            key={row.id}
+            row={row}
+            activeCount={activeCount}
+            onReset={() => void onReset(row)}
+            onAskToggle={() => askToggle(row)}
+            onDisable={() => void applyToggle(row, true)}
+            onDelete={() => void onDelete(row)}
+          />
+        ))}
         {rows && !rows.length ? <p className={styles.lead}>Пока нет администраторов</p> : null}
       </div>
+    </div>
+  );
+}
+
+function AdminPersonRow({
+  row,
+  activeCount,
+  onReset,
+  onAskToggle,
+  onDisable,
+  onDelete,
+}: {
+  row: StpAdminRow;
+  activeCount: number;
+  onReset: () => void;
+  onAskToggle: () => void;
+  onDisable: () => void;
+  onDelete: () => void;
+}) {
+  const self = Boolean(row.isSelf);
+  const lastActive = !row.loginDisabled && activeCount <= 1;
+  const link = useActivationLink(row.id, row.displayName);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteReason = self
+    ? 'Нельзя удалить себя'
+    : lastActive
+      ? 'Нельзя удалить последнего администратора'
+      : undefined;
+  const disableReason = row.loginDisabled
+    ? undefined
+    : self
+      ? 'Нельзя отключить себя'
+      : lastActive
+        ? 'Нельзя отключить последнего администратора'
+        : undefined;
+  const items: Array<RowMenuItem | 'separator'> = [];
+  if (link.enabled) {
+    items.push({
+      id: 'link',
+      label: link.busy ? 'Создаём…' : 'Ссылка для входа',
+      disabled: link.busy,
+      onSelect: () => void link.issue(),
+    });
+  }
+  items.push(
+    {
+      id: 'password',
+      label: 'Новый пароль',
+      disabled: Boolean(row.loginDisabled),
+      reason: row.loginDisabled ? 'Сначала включите вход' : undefined,
+      onSelect: onReset,
+    },
+    'separator',
+    {
+      id: 'disable',
+      label: row.loginDisabled ? 'Включить вход' : 'Отключить вход',
+      hint: row.loginDisabled ? undefined : 'данные сохранятся, можно вернуть',
+      disabled: Boolean(disableReason),
+      reason: disableReason,
+      onSelect: onAskToggle,
+    },
+    {
+      id: 'delete',
+      label: 'Удалить',
+      danger: true,
+      disabled: Boolean(deleteReason),
+      reason: deleteReason,
+      onSelect: () => setConfirmDelete(true),
+    },
+  );
+  return (
+    <div className={styles.tableRow} data-stp-admin={row.login}>
+      <div>
+        <strong>{row.displayName}</strong>
+        <div className={styles.hint}>
+          {row.login}
+          {self ? ' · это вы' : ''}
+          {row.loginDisabled ? ' · вход отключён' : ''}
+          {row.pendingActivation ? ' · ждёт активации' : ''}
+          {row.createdAt ? ` · создан ${new Date(row.createdAt).toLocaleDateString('ru-RU')}` : ''}
+          {row.lastLogin ? ` · вход ${new Date(row.lastLogin).toLocaleDateString('ru-RU')}` : ''}
+        </div>
+      </div>
+      <div className={styles.rowActions}>
+        <RowActionsMenu items={items} />
+      </div>
+      {link.dialog}
+      {confirmDelete ? (
+        <DeleteForeverDialog
+          lead={`Администратор ${row.displayName} (${row.login}) будет удалён навсегда. Восстановить нельзя.`}
+          offerDisable={!disableReason && !row.loginDisabled}
+          onDisable={() => {
+            setConfirmDelete(false);
+            onDisable();
+          }}
+          onDelete={() => {
+            setConfirmDelete(false);
+            onDelete();
+          }}
+          onClose={() => setConfirmDelete(false)}
+        />
+      ) : null}
     </div>
   );
 }

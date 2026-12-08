@@ -21,7 +21,10 @@ import { AnimatePresence, FadeRise, m, motionPresets } from './motionBits';
 import { ObjectsPanel } from './ObjectsPanel';
 import { CompanySection } from './CompanySection';
 import { generatePassword, usePartner } from './PartnerContext';
-import { ActivationLinkButton } from './ActivationLinkButton';
+import { useActivationLink } from './ActivationLinkButton';
+import { PartnerCityBar } from './PartnerCityBar';
+import { DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
+import { usePartnerDirectory } from './usePartnerDirectory';
 import { canIssueLinks } from './activation';
 import { FieldConnectionBanner, StageConflictDialog, SyncBanner, SyncStatus } from './SyncStatus';
 import { TodayHome } from './TodayHome';
@@ -209,6 +212,201 @@ function useOpenCalendarTarget(showProjects: () => void) {
   };
 }
 
+type PartnerListRow = ReturnType<ReturnType<typeof usePartner>['adminListPartners']>[number];
+
+const CABINET_SORT = [
+  { key: 'city', label: 'Город' },
+  { key: 'name', label: 'Название' },
+] as const;
+
+function PartnerCabinetList({
+  partners,
+  catalogReady,
+  onNotice,
+  onError,
+}: {
+  partners: PartnerListRow[];
+  catalogReady: boolean;
+  onNotice: (text: string | null) => void;
+  onError: (text: string | null) => void;
+}) {
+  const dir = usePartnerDirectory(partners, {
+    name: (row) => `${row.org?.settings.companyName || row.user.displayName} ${row.user.login}`,
+    city: (row) => row.org?.settings.city || '',
+    columns: [
+      { key: 'name', kind: 'text', value: (row) => row.org?.settings.companyName || row.user.displayName },
+      { key: 'city', kind: 'city', value: (row) => row.org?.settings.city || '' },
+    ],
+  });
+  if (!partners.length) return <p className={styles.lead}>Пока нет кабинетов</p>;
+  return (
+    <>
+      <PartnerCityBar
+        cities={dir.cities}
+        city={dir.city}
+        onCity={dir.setCity}
+        query={dir.query}
+        onQuery={dir.setQuery}
+        sort={dir.sort}
+        sortColumns={CABINET_SORT}
+        onSort={dir.pickSort}
+        sortPlacement="always"
+      />
+      {dir.rows.length ? (
+        <div className={styles.table}>
+          {dir.rows.map((partner) => (
+            <PartnerCabinetRow
+              key={partner.user.id}
+              partner={partner}
+              catalogReady={catalogReady}
+              onNotice={onNotice}
+              onError={onError}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className={styles.lead}>Ничего не найдено</p>
+      )}
+    </>
+  );
+}
+
+function PartnerCabinetRow({
+  partner,
+  catalogReady,
+  onNotice,
+  onError,
+}: {
+  partner: PartnerListRow;
+  catalogReady: boolean;
+  onNotice: (text: string | null) => void;
+  onError: (text: string | null) => void;
+}) {
+  const api = usePartner();
+  const cityName = partner.org?.settings.city?.trim() || '';
+  const company = partner.org?.settings.companyName || partner.user.displayName;
+  const cityBad = catalogReady && Boolean(cityName) && !isKnownCity(cityName);
+  const link = useActivationLink(partner.user.id, company);
+  const [editing, setEditing] = useState(false);
+  const [editCity, setEditCity] = useState(cityName);
+  const [savingCity, setSavingCity] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  async function saveCity() {
+    setSavingCity(true);
+    onError(null);
+    try {
+      const saved = await api.adminUpdatePartnerCity(partner.user.id, editCity);
+      onNotice(`Город обновлён: ${saved || 'не указан'}`);
+      setEditing(false);
+    } catch (ex) {
+      onError(ex instanceof Error ? ex.message : 'Ошибка');
+    } finally {
+      setSavingCity(false);
+    }
+  }
+
+  async function resetPassword() {
+    try {
+      const next = await api.adminResetPassword(partner.user.id, generatePassword());
+      onError(null);
+      onNotice(`Новый пароль для ${partner.user.login}: ${next}`);
+    } catch (ex) {
+      onNotice(null);
+      onError(ex instanceof Error ? ex.message : 'Ошибка');
+    }
+  }
+
+  async function remove() {
+    try {
+      await api.adminDeletePartner(partner.user.id);
+      setConfirmDelete(false);
+    } catch (ex) {
+      onError(ex instanceof Error ? ex.message : 'Ошибка');
+      setConfirmDelete(false);
+    }
+  }
+
+  const items: Array<RowMenuItem | 'separator'> = [
+    {
+      id: 'city',
+      label: 'Изменить город',
+      onSelect: () => {
+        onError(null);
+        setEditCity(cityName);
+        setEditing(true);
+      },
+    },
+  ];
+  if (link.enabled) {
+    items.push({
+      id: 'link',
+      label: link.busy ? 'Создаём…' : 'Ссылка для входа',
+      disabled: link.busy,
+      onSelect: () => void link.issue(),
+    });
+  }
+  items.push(
+    { id: 'password', label: 'Новый пароль', onSelect: () => void resetPassword() },
+    'separator',
+    { id: 'delete', label: 'Удалить', danger: true, onSelect: () => setConfirmDelete(true) },
+  );
+
+  return (
+    <div className={`${styles.tableRow} ${cityBad ? styles.tableRowWarn : ''}`}>
+      <div>
+        <strong>{company}</strong>
+        <div className={styles.hint}>
+          {partner.user.login}
+          {cityName ? (
+            <>
+              {' · '}
+              <span className={cityBad ? styles.cityBadText : undefined}>{cityName}</span>
+            </>
+          ) : (
+            ' · город не указан'
+          )}
+          {cityBad ? <span className={styles.cityBadge}>не из справочника</span> : null}
+          {'pendingActivation' in partner.user && partner.user.pendingActivation ? ' · ждёт активации' : ''}
+          {registrationOf(partner)?.status === 'pending' ? <span className={styles.statusBadge}>заявка на проверке</span> : null}
+          {registrationOf(partner)?.status === 'rejected' ? (
+            <span className={`${styles.statusBadge} ${styles.statusBadgeRejected}`}>отклонён</span>
+          ) : null}
+          {' · '}сотрудников: {partner.executorCount}
+          {partner.lastLogin ? ` · вход ${new Date(partner.lastLogin).toLocaleDateString('ru-RU')}` : ''}
+        </div>
+      </div>
+      <div className={styles.rowActions}>
+        <RowActionsMenu items={items} />
+      </div>
+      {link.dialog}
+      {editing ? (
+        <div className={styles.cityEdit}>
+          <label className={styles.field}>
+            Город
+            <CityField value={editCity} onChange={setEditCity} />
+          </label>
+          <div className={styles.rowActions}>
+            <button type="button" className={styles.primary} disabled={savingCity} onClick={() => void saveCity()}>
+              {savingCity ? 'Сохраняем…' : 'Сохранить город'}
+            </button>
+            <button type="button" className={styles.ghost} onClick={() => setEditing(false)}>
+              Отмена
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {confirmDelete ? (
+        <DeleteForeverDialog
+          lead={`«${company}» (${partner.user.login}) и ${partner.executorCount} сотрудник(ов) будут удалены навсегда. Восстановить нельзя.`}
+          onDelete={() => void remove()}
+          onClose={() => setConfirmDelete(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 type AdminTab = 'today' | 'partners' | 'calendar' | 'tools' | 'analytics' | 'help' | 'feedback';
 
 function AdminCabinet({ onNavigate }: { onNavigate: (r: Route) => void }) {
@@ -245,9 +443,6 @@ function AdminCabinet({ onNavigate }: { onNavigate: (r: Route) => void }) {
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [catalogReady, setCatalogReady] = useState(citiesReady());
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editCity, setEditCity] = useState('');
-  const [savingCity, setSavingCity] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -268,7 +463,7 @@ function AdminCabinet({ onNavigate }: { onNavigate: (r: Route) => void }) {
       setNotice(
         res.password
           ? `Создан партнёр ${res.login} · пароль: ${res.password}`
-          : `Создан партнёр ${res.login}. Пароля пока нет: нажмите «Ссылка для входа» в его строке.`,
+          : `Создан партнёр ${res.login}. Пароля пока нет: откройте «⋯» в строке и выберите «Ссылка для входа».`,
       );
       setLogin('');
       setPassword('');
@@ -279,19 +474,6 @@ function AdminCabinet({ onNavigate }: { onNavigate: (r: Route) => void }) {
       setErr(ex instanceof Error ? ex.message : 'Ошибка');
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function onDelete(id: string, loginName: string, company: string, executorCount: number) {
-    const ok = confirm(
-      `Удалить «${company}» (${loginName})?\n` +
-        `Будут удалены организация и ${executorCount} сотрудник(ов). Это необратимо.`,
-    );
-    if (!ok) return;
-    try {
-      await api.adminDeletePartner(id);
-    } catch (ex) {
-      alert(ex instanceof Error ? ex.message : 'Ошибка');
     }
   }
 
@@ -412,7 +594,7 @@ function AdminCabinet({ onNavigate }: { onNavigate: (r: Route) => void }) {
                     </div>
                     {canIssueLinks() ? (
                       <p className={styles.hint}>
-                        Пароль можно не задавать: нажмите «Ссылка для входа» в строке партнёра, владелец придумает пароль сам.
+                        Пароль можно не задавать: в строке откройте «⋯» и выберите «Ссылка для входа», владелец придумает пароль сам.
                       </p>
                     ) : null}
                     {err ? (
@@ -438,126 +620,12 @@ function AdminCabinet({ onNavigate }: { onNavigate: (r: Route) => void }) {
                 {err}
               </p>
             ) : null}
-            <div className={styles.table}>
-              {partners.map((p) => {
-                const cityName = p.org?.settings.city?.trim() || '';
-                const cityBad = catalogReady && Boolean(cityName) && !isKnownCity(cityName);
-                return (
-                <div key={p.user.id} className={`${styles.tableRow} ${cityBad ? styles.tableRowWarn : ''}`}>
-                  <div>
-                    <strong>{p.org?.settings.companyName || p.user.displayName}</strong>
-                    <div className={styles.hint}>
-                      {p.user.login}
-                      {cityName ? (
-                        <>
-                          {' · '}
-                          <span className={cityBad ? styles.cityBadText : undefined}>{cityName}</span>
-                        </>
-                      ) : (
-                        ' · город не указан'
-                      )}
-                      {cityBad ? <span className={styles.cityBadge}>не из справочника</span> : null}
-                      {'pendingActivation' in p.user && p.user.pendingActivation ? ' · ждёт активации' : ''}
-                      {registrationOf(p)?.status === 'pending' ? <span className={styles.statusBadge}>заявка на проверке</span> : null}
-                      {registrationOf(p)?.status === 'rejected' ? (
-                        <span className={`${styles.statusBadge} ${styles.statusBadgeRejected}`}>отклонён</span>
-                      ) : null}
-                      {' · '}сотрудников: {p.executorCount}
-                      {p.lastLogin
-                        ? ` · вход ${new Date(p.lastLogin).toLocaleDateString('ru-RU')}`
-                        : ''}
-                    </div>
-                  </div>
-                  <div className={styles.rowActions}>
-                    <button
-                      type="button"
-                      className={styles.ghost}
-                      onClick={() => {
-                        setErr(null);
-                        setEditingId(p.user.id);
-                        setEditCity(cityName);
-                      }}
-                    >
-                      {cityBad ? 'Исправить город' : 'Город'}
-                    </button>
-                    <ActivationLinkButton userId={p.user.id} userName={p.org?.settings.companyName || p.user.displayName} />
-                    <button
-                      type="button"
-                      className={styles.ghost}
-                      onClick={() => {
-                        const pw = generatePassword();
-                        void api
-                          .adminResetPassword(p.user.id, pw)
-                          .then((next) => {
-                            setErr(null);
-                            setNotice(`Новый пароль для ${p.user.login}: ${next}`);
-                          })
-                          .catch((ex) => {
-                            setNotice(null);
-                            setErr(ex instanceof Error ? ex.message : 'Ошибка');
-                          });
-                      }}
-                    >
-                      Новый пароль
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.danger}
-                      onClick={() =>
-                        void onDelete(
-                          p.user.id,
-                          p.user.login,
-                          p.org?.settings.companyName || p.user.displayName,
-                          p.executorCount,
-                        )
-                      }
-                    >
-                      Удалить
-                    </button>
-                  </div>
-                  {editingId === p.user.id ? (
-                    <div className={styles.cityEdit}>
-                      <label className={styles.field}>
-                        Город
-                        <CityField value={editCity} onChange={setEditCity} />
-                      </label>
-                      <div className={styles.rowActions}>
-                        <button
-                          type="button"
-                          className={styles.primary}
-                          disabled={savingCity}
-                          onClick={() => {
-                            setSavingCity(true);
-                            setErr(null);
-                            void api
-                              .adminUpdatePartnerCity(p.user.id, editCity)
-                              .then((saved) => {
-                                setNotice(`Город обновлён: ${saved || 'не указан'}`);
-                                setEditingId(null);
-                              })
-                              .catch((ex) => {
-                                setErr(ex instanceof Error ? ex.message : 'Ошибка');
-                              })
-                              .finally(() => setSavingCity(false));
-                          }}
-                        >
-                          {savingCity ? 'Сохраняем…' : 'Сохранить город'}
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.ghost}
-                          onClick={() => setEditingId(null)}
-                        >
-                          Отмена
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-                );
-              })}
-              {!partners.length ? <p className={styles.lead}>Пока нет кабинетов</p> : null}
-            </div>
+            <PartnerCabinetList
+              partners={partners}
+              catalogReady={catalogReady}
+              onNotice={setNotice}
+              onError={setErr}
+            />
           </div>
           <StpAdminsAdmin />
           <StpManagersAdmin />

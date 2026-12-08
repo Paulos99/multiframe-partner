@@ -16,7 +16,7 @@ import { SUMMARY_LIMITS, plural, previousRange } from './periodSummary.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANK = { draft: 0, measured: 1, quote_sent: 2, install: 3, closed: 4 };
 
-export const PARTNER_RATING_SORTS = ['name', 'areaM2', 'sumRub', 'conversionPct', 'trainedPct', 'lastActivityAt'];
+export const PARTNER_RATING_SORTS = ['name', 'city', 'areaM2', 'sumRub', 'conversionPct', 'trainedPct', 'lastActivityAt'];
 
 function ms(iso) {
   const t = Date.parse(String(iso || ''));
@@ -175,7 +175,7 @@ export function sortPartnerRows(rows, key, dir) {
     if (aNil && bNil) return String(a?.name || '').localeCompare(String(b?.name || ''), 'ru');
     if (aNil) return 1;
     if (bNil) return -1;
-    if (key === 'name') return sign * String(av).localeCompare(String(bv), 'ru');
+    if (key === 'name' || key === 'city') return sign * String(av).localeCompare(String(bv), 'ru');
     if (key === 'lastActivityAt') {
       const delta = Date.parse(av) - Date.parse(bv);
       if (delta === 0) return String(a.name).localeCompare(String(b.name), 'ru');

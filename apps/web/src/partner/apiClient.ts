@@ -21,6 +21,7 @@ import type {
 } from '../../../../packages/shared/feedback.js';
 import { loadToken, saveToken } from './localStore';
 import type {
+  EmployeeRow,
   TrainingCompanyRow,
   TrainingOrgView,
   TrainingUserView,
@@ -854,8 +855,8 @@ export async function apiTrainingOrg(orgId?: string | null): Promise<TrainingOrg
   return request<TrainingOrgView>(`/training/org${orgId ? `?orgId=${encodeURIComponent(orgId)}` : ''}`);
 }
 
-export async function apiTrainingCompanies(): Promise<{ companies: TrainingCompanyRow[] }> {
-  return request<{ companies: TrainingCompanyRow[] }>('/training/companies');
+export async function apiTrainingCompanies(): Promise<{ companies: TrainingCompanyRow[]; stpTeam?: EmployeeRow[] }> {
+  return request<{ companies: TrainingCompanyRow[]; stpTeam?: EmployeeRow[] }>('/training/companies');
 }
 
 export async function apiTrainingUser(userId: string): Promise<TrainingUserView> {

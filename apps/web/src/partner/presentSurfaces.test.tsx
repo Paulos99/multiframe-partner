@@ -105,6 +105,7 @@ for (const [role, title] of VIDEO_ROLES) {
   if (!html.includes('Обучающее видео') || !html.includes(`«${title}»`) || !html.includes(`/videos/role-${role}.jpg`)) {
     throw new Error(`В обучении роли ${role} нет своего видео`);
   }
+  if (html.includes('Обучающие видео для кабинетов')) throw new Error(`У роли ${role} видео не должны быть свёрнуты`);
   if ((html.match(/Смотреть:/g) || []).length !== 1) throw new Error(`Роль ${role} должна видеть только своё видео`);
   if (html.includes('<video')) throw new Error(`У роли ${role} видео не должно играть в карточке — только кнопка «Смотреть»`);
   if (/Удалить|Кто видит|Добавить видео/.test(html)) throw new Error(`У роли ${role} не должно быть управления видео`);
@@ -112,6 +113,8 @@ for (const [role, title] of VIDEO_ROLES) {
 if (videosHtml('stp_manager') !== '') throw new Error('У менеджера StP не должно быть обучающего видео');
 {
   const html = videosHtml('admin');
+  if (!html.includes('Обучающие видео для кабинетов (4)')) throw new Error('Админ StP: нет свёрнутого списка видео');
+  if (/<details[^>]*\sopen[\s>]/.test(html)) throw new Error('Админ StP: список видео должен быть свёрнут');
   if (html.includes('<video')) throw new Error('Админ StP: видео не должны быть встроены в карточку');
   if ((html.match(/Смотреть:/g) || []).length !== 4) throw new Error('Админ StP должен видеть все четыре видео');
   for (const [role, title] of VIDEO_ROLES) {

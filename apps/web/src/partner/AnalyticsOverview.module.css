@@ -498,6 +498,8 @@ button.kpi {
 
 .tableWrap {
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .table {
@@ -691,6 +693,67 @@ button.kpi {
 
   .stageName {
     font-size: 0.8rem;
+  }
+
+  .cards {
+    overflow: visible;
+  }
+
+  .cards .table {
+    display: block;
+    min-width: 0;
+  }
+
+  .cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .cards tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .cards tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    padding: 12px;
+    border: 1px solid var(--cab-border);
+    border-radius: var(--cab-radius-md);
+  }
+
+  .cards td {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .cards td::before {
+    content: attr(data-label);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cab-muted);
+  }
+
+  .cards td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .cards .action,
+  .cards .who {
+    white-space: normal;
+    text-align: left;
   }
 }
 

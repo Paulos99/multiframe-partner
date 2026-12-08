@@ -29,8 +29,8 @@ export function TrainingVideos({
   onDelete: (item: PublicMaterial) => void;
 }) {
   if (!items.length && !canManage) return null;
-  return (
-    <div className={styles.section} data-testid="training-videos">
+  const body = (
+    <>
       {items.map((item) => (
         <VideoCard
           key={item.id}
@@ -48,11 +48,27 @@ export function TrainingVideos({
             Добавить видео
           </button>
           <span className={styles.addNote}>
-            {items.length ? 'Видео идут первыми в «Обучении», вне папок.' : 'Обучающих видео пока нет.'}
+            {items.length ? 'Видео для кабинетов партнёров, вне папок.' : 'Обучающих видео пока нет.'}
           </span>
         </div>
       ) : null}
-    </div>
+    </>
+  );
+  // У партнёров ролики остаются на месте. Админу StP они мешают папкам — прячем в свёрнутый список.
+  if (!canManage) {
+    return (
+      <div className={styles.section} data-testid="training-videos">
+        {body}
+      </div>
+    );
+  }
+  return (
+    <details className={styles.fold} data-testid="training-videos-fold">
+      <summary className={styles.summary}>Обучающие видео для кабинетов ({items.length})</summary>
+      <div className={styles.section} data-testid="training-videos">
+        {body}
+      </div>
+    </details>
   );
 }
 

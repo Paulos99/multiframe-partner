@@ -42,6 +42,8 @@ export const ROLE_TITLES: Record<string, string> = {
   measurer: 'Замерщик',
   crew: 'Монтажник',
   owner: 'Владелец',
+  admin: 'Админ StP',
+  stp_manager: 'Менеджер StP',
 };
 
 export function topicLabel(topic: Pick<WeakTopic, 'kind' | 'key'>): string {

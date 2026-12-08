@@ -231,6 +231,12 @@ table.wide td {
   overflow-wrap: anywhere;
 }
 
+table.wide td[data-label='Город'] {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
 table.wide th {
   overflow-wrap: normal;
   word-break: normal;

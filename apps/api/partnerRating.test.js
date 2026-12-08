@@ -279,6 +279,16 @@ test('последняя активность — самая свежая из �
   assert.equal(rows[0].lastActivityAt, iso(1));
 });
 
+test('сортировка по городу оставляет пустой город в конце', () => {
+  const rows = [
+    { orgId: 'a', name: 'Альфа', city: '' },
+    { orgId: 'b', name: 'Бета', city: 'Ярославль' },
+    { orgId: 'c', name: 'Гамма', city: 'Казань' },
+  ];
+  assert.deepEqual(sortPartnerRows(rows, 'city', 'asc').map((row) => row.orgId), ['c', 'b', 'a']);
+  assert.deepEqual(sortPartnerRows(rows, 'city', 'desc').map((row) => row.orgId), ['b', 'c', 'a']);
+});
+
 test('сортировка по любому столбцу, пустые значения в конце', () => {
   const rows = [
     { orgId: 'a', name: 'Бета', areaM2: 1, sumRub: 10, conversionPct: null, trainedPct: 0, lastActivityAt: null },

@@ -141,8 +141,9 @@ test('администратор StP создаёт менеджера, тот �
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
   await enter(page, 'ui.admin');
   await nav(page).getByRole('tab', { name: 'Кабинеты', exact: true }).click();
-  page.once('dialog', (dialog) => void dialog.accept());
-  await page.locator('[data-stp-manager="ui.new.manager"]').getByRole('button', { name: 'Удалить', exact: true }).click();
+  await page.locator('[data-stp-manager="ui.new.manager"]').getByRole('button', { name: 'Действия', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Удалить', exact: true }).click();
+  await page.getByRole('alertdialog', { name: 'Удалить навсегда?' }).getByRole('button', { name: 'Удалить навсегда', exact: true }).click();
   await expect(page.locator('[data-stp-manager="ui.new.manager"]')).toHaveCount(0);
 });
 

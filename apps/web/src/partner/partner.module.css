@@ -484,10 +484,15 @@
     width: 100%;
   }
 
-  .rowActions > * {
+  .rowActions > *:not([data-row-menu]) {
     flex: 1 1 calc(50% - 8px);
     min-height: 44px;
     text-align: center;
+  }
+
+  .rowActions > [data-row-menu] {
+    flex: 0 0 auto;
+    margin-left: auto;
   }
 }
 
