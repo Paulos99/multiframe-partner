@@ -10,6 +10,7 @@ import {
   createStpManager,
   deleteStpManager,
   listStpManagers,
+  managerDeleteLead,
   resetStpManagerPassword,
   setStpManagerDisabled,
   type StpManagerRow,
@@ -257,7 +258,7 @@ function ManagerPersonRow({
       ) : null}
       {confirmDelete ? (
         <DeleteForeverDialog
-          lead={`Менеджер StP ${row.displayName} (${row.login}) будет удалён навсегда. Восстановить нельзя.`}
+          lead={managerDeleteLead(row.displayName, row.login)}
           offerDisable={!disabled}
           onDisable={() => {
             setConfirmDelete(false);

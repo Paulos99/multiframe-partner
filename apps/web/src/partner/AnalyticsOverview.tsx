@@ -195,7 +195,12 @@ function Funnel({
           );
         })}
       </ol>
-      {current.sentence ? <p className={styles.note} data-tone={tone}><b>Вывод:</b> {current.sentence}</p> : null}
+      {current.sentence ? (
+        <p className={`${styles.note} ${styles.noteStack}`} data-tone={tone}>
+          <b>Вывод:</b>
+          <span>{current.sentence}</span>
+        </p>
+      ) : null}
     </section>
   );
 }

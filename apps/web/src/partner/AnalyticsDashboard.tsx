@@ -63,6 +63,7 @@ import { StaffPersonalAnalytics } from './StaffPersonalAnalytics';
 import { listStaffForOrg } from './localStore';
 import { PartnerCityBar, SortableTh } from './PartnerCityBar';
 import { filterByCityAndName } from './partnerCityList';
+import { assembleToolCompanies } from './toolCompanies';
 import { PartnerComparisonTable, PeriodSummaryBlock, usePeriodSummary } from './PeriodSummary';
 import { usePartnerDirectory } from './usePartnerDirectory';
 import { PartnerRating } from './PartnerRating';
@@ -94,14 +95,17 @@ const TOOL_SORT = [
 function PartnerToolsTable({
   partners,
   inactive,
+  orgs,
 }: {
   partners: AnalyticsPartnerRow[];
   inactive: Array<{ orgId: string; name: string; city?: string }>;
+  orgs: Array<{ id: string; name: string; city: string }>;
 }) {
-  const dir = usePartnerDirectory(partners, {
+  const roster = assembleToolCompanies({ orgs, partners, inactive });
+  const dir = usePartnerDirectory(roster.rows, {
     name: (row) => row.companyName,
     city: (row) => row.city || '',
-    extraCities: inactive.map((row) => row.city || ''),
+    catalogCities: roster.cities,
     columns: [
       { key: 'name', kind: 'text', value: (row) => row.companyName },
       { key: 'city', kind: 'city', value: (row) => row.city || '' },
@@ -116,7 +120,8 @@ function PartnerToolsTable({
     ],
   });
   const idle = filterByCityAndName(inactive, dir.city, dir.query, (row) => row.city || '', (row) => row.name);
-  if (!partners.length && !inactive.length) return <p className={styles.lead}>Пока нет данных</p>;
+  const quiet = filterByCityAndName(roster.quiet, dir.city, dir.query, (row) => row.city || '', (row) => row.name);
+  if (!roster.rows.length && !inactive.length && !roster.quiet.length) return <p className={styles.lead}>Пока нет данных</p>;
   return (
     <>
       <PartnerCityBar
@@ -160,6 +165,19 @@ function PartnerToolsTable({
         </div>
       ) : partners.length ? (
         <p className={styles.lead}>Ничего не найдено</p>
+      ) : null}
+      {quiet.length ? (
+        <>
+          <h3 className={styles.dashSub}>Без активности в инструментах</h3>
+          <ul className={styles.inactiveList}>
+            {quiet.map((p) => (
+              <li key={p.orgId}>
+                {p.name}
+                {p.city ? <span className={styles.hint}> · {p.city}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
       {idle.length ? (
         <>
@@ -1104,11 +1122,9 @@ export function AnalyticsDashboard({
           />
           <h3 className={styles.dashSub}>Работа с инструментами</h3>
           <PartnerToolsTable
-            partners={dash.partners.map((row) => {
-              const fromCard = row.orgId ? summaryOrgs.find((org) => org.id === row.orgId) : undefined;
-              return { ...row, city: fromCard ? fromCard.city || '' : row.city || '' };
-            })}
+            partners={dash.partners}
             inactive={inactivePartners}
+            orgs={summaryOrgs}
           />
         </DashSection>
       ) : null}

@@ -433,6 +433,21 @@ button.kpi {
   font-weight: 800;
 }
 
+.noteStack {
+  display: grid;
+  gap: 4px;
+  overflow: visible;
+  scroll-margin-top: 7.5rem;
+}
+
+.noteStack b,
+.noteStack span {
+  display: block;
+  min-width: 0;
+  overflow: visible;
+  line-height: 1.45;
+}
+
 .note[data-tone='bad'] {
   border-color: color-mix(in srgb, var(--cab-danger) 16%, transparent);
   background: var(--cab-danger-soft);
@@ -683,8 +698,13 @@ button.kpi {
   }
 
   .stage {
-    grid-template-columns: 6.4rem minmax(0, 1fr) 1.6rem 2.6rem;
+    grid-template-columns: 6.4rem minmax(0, 1fr) 1.6rem 3rem;
     gap: 8px;
+  }
+
+  .pct {
+    overflow: visible;
+    white-space: nowrap;
   }
 
   .stage .track {

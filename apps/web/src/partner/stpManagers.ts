@@ -7,6 +7,14 @@ import { normalizeOrgSettings } from '../../../../packages/shared/partner';
 import { apiAdminResetPassword, hasRemoteApi, request } from './apiClient';
 import { generatePassword, loadDb, loadSession, loadToken, saveDb } from './localStore';
 
+/** «Менеджер StP» не повторяется, если имя уже с этого начинается. */
+export function managerDeleteLead(displayName: string, login: string): string {
+  const name = displayName.trim() || login;
+  const prefix = 'Менеджер StP';
+  const who = name.toLocaleLowerCase('ru').startsWith(prefix.toLocaleLowerCase('ru')) ? name : `${prefix} ${name}`;
+  return `${who} (${login}) будет удалён навсегда. Восстановить нельзя.`;
+}
+
 export type StpManagerRow = {
   id: string;
   login: string;

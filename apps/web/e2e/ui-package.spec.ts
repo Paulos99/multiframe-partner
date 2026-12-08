@@ -187,7 +187,10 @@ for (const role of ['admin', 'owner', 'sales'] as const) {
     }
     await enter(page, role);
     await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
-    await page.getByRole('button', { name: 'Показать ещё', exact: true }).first().click();
+    const more = page.getByRole('button', { name: 'Показать ещё', exact: true }).first();
+    const tools = page.getByText('Средняя комната', { exact: true });
+    await expect(more.or(tools)).toBeVisible();
+    if (await more.isVisible()) await more.click();
     await expect(page.getByRole('heading', { name: 'Динамика', exact: true })).toHaveCount(0);
     for (const label of ['Средняя комната', 'Результатов всего', 'Посчитано м²', 'Панели']) {
       await expect(page.getByText(label, { exact: true })).toHaveCount(1);
