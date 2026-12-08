@@ -83,8 +83,6 @@ export function calcUrlFromOrg(
     q.set('mode', 'area');
     q.set('source', 'cabinet');
   }
-  q.set('walls', '0');
-  q.set('surfaces', 'ceiling');
   q.set('partner', '1');
   const base = import.meta.env?.BASE_URL || '/';
   const path = `${base}calculator/index.html`.replace(/\/{2,}/g, '/');

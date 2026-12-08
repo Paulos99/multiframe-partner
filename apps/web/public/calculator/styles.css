@@ -8226,6 +8226,12 @@ body.theme-dark .sketch-inline-footer {
   color: #c5ccd4;
 }
 
+body.calc-tour [data-wall-ui],
+body.calc-tour .form-group:has(#drawHeight),
+body.calc-tour #sketchWallHeightModal {
+  display: none !important;
+}
+
 body.ceiling-only #areaWallsBlock,
 body.ceiling-only #wallSurfacesList,
 body.ceiling-only #wallMountingGroup,

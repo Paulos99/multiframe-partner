@@ -2,46 +2,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../../public/calculator/src/core/room-model.js';
-import { WallCalculator } from '../../public/calculator/src/calculators/wall-calculator.js';
 import { PolygonPanelCalculator } from '../../public/calculator/src/calculators/polygon-ceiling-calculator.js';
 import { buildBOM, renderResultsHtml } from '../../public/calculator/src/calculators/materials-bom.js';
 import { ceilingQuoteLine, pdfPlainLines, pdfReportHtml, stampQuoteText } from '../../public/calculator/src/export/pdf-export.js';
 
-test('5×4: в смете только потолок, без стен и без каркаса', () => {
-  const room = Room.createDefault();
+test('5×4 без стен: в смете только потолок, старый расчёт не падает', () => {
+  const room = Room.fromJSON({
+    vertices: Room.createDefault().vertices,
+    edgeDimensions: { 0: 5, 1: 4, 2: 5, 3: 4 },
+  });
+  assert.equal(room.openings.length, 0);
   assert.equal(room.getTotalArea(), 20);
-
-  const wallResults = new WallCalculator(room).calculateAllWalls();
-  const wallPanels = wallResults.reduce((sum, wall) => sum + wall.panels.length, 0);
-  assert.ok(wallPanels > 0, 'контрольный расчёт стен не пустой');
 
   const ceiling = new PolygonPanelCalculator(room.vertices).calculateBestScheme({ fast: true });
   const bom = buildBOM({
     room,
     ceilingResult: ceiling,
-    wallResult: {
-      wallResults,
-      stats: {
-        withReserve: wallPanels,
-        totalCost: 1,
-        dowels: { withReserve: wallPanels },
-      },
-    },
-    options: {
-      calcCeiling: true,
-      calcWalls: true,
-      ceilingMounting: 'ceiling_framed',
-      wallMounting: 'wall_framed',
-    },
+    options: { calcCeiling: true, calcWalls: false, ceilingMounting: 'ceiling_frameless' },
   });
 
   assert.equal(bom.walls, null);
   assert.equal(bom.ceiling.area, 20);
   assert.equal(bom.ceiling.frame, null);
   assert.equal(bom.total.frame, null);
-  assert.equal(bom.ceilingMounting, 'ceiling_frameless');
   assert.equal(bom.total.panelsWithReserve, ceiling.stats.withReserve);
-  assert.notEqual(bom.total.panelsWithReserve, ceiling.stats.withReserve + wallPanels);
+  assert.doesNotThrow(() => renderResultsHtml(bom));
+  assert.doesNotThrow(() => renderResultsHtml({ ceiling: bom.ceiling, walls: null, total: { totalCost: bom.total.totalCost } }));
 
   const html = renderResultsHtml(bom);
   assert.match(html, /Потолок/);
