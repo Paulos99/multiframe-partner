@@ -34,11 +34,11 @@ describe('переключатель кабинетов', () => {
     expect(markup()).toBe('');
   });
 
-  it('флаг стенда и демо открывают панель', () => {
+  it('без главного экрана кнопки нет даже при флаге стенда', () => {
     vi.stubEnv('VITE_CABINET_SWITCH', 'true');
     vi.stubEnv('VITE_DEMO_MODE', 'true');
     expect(cabinetSwitchVisible()).toBe(true);
-    expect(() => markup()).toThrow(/usePartner outside Provider/);
+    expect(markup()).toBe('');
   });
 
   it('в меню все роли кабинета и ни одной лишней', () => {
