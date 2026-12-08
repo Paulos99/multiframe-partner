@@ -397,6 +397,7 @@ export function applyDashboardProbe(
     orgId: opts.orgId,
     mode: opts.mode,
   });
+  const executors = serverExecutorCount(probe.kind === 'http' ? probe.body : null);
   return {
     events,
     objects: local.objects,
@@ -406,8 +407,41 @@ export function applyDashboardProbe(
     source: 'server',
     from: local.from,
     to: local.to,
-    dash: { ...composed.dash, source: 'api' },
+    dash: {
+      ...composed.dash,
+      source: 'api',
+      kpi: executors == null ? composed.dash.kpi : { ...composed.dash.kpi, executors },
+    },
   };
+}
+
+function serverExecutorCount(body: unknown): number | null {
+  if (!body || typeof body !== 'object') return null;
+  const kpi = (body as { kpi?: { executors?: unknown } }).kpi;
+  if (!kpi || typeof kpi.executors !== 'number' || !Number.isFinite(kpi.executors)) return null;
+  return kpi.executors;
+}
+
+/**
+ * Шапка аналитики. У админа сотрудники живут в карточках компаний (сервер),
+ * локальный список браузера при работе с сервером пуст и даёт «0 сотрудников».
+ */
+export function analyticsStaffTotal(input: {
+  mode: 'admin' | 'partner';
+  partners: ReadonlyArray<{ orgId: string; staff: number }>;
+  focusOrg: string | null;
+  localStaff: number;
+  dashboardStaff: number | null;
+}): number {
+  if (input.mode === 'admin' && input.partners.length) {
+    return input.partners.reduce((sum, row) => {
+      if (input.focusOrg && row.orgId !== input.focusOrg) return sum;
+      return sum + (Number(row.staff) || 0);
+    }, 0);
+  }
+  if (input.localStaff > 0) return input.localStaff;
+  if (input.dashboardStaff != null && input.dashboardStaff > 0) return input.dashboardStaff;
+  return input.localStaff;
 }
 
 /** Живой запрос сводки. Демо его не пропускает: пустой ответ просто не принимается. */

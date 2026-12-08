@@ -300,7 +300,7 @@ export function TrainingTab({ mode }: { mode: 'partner' | 'admin' }) {
                 <EmployeesTable rows={data.stpTeam} idleLabel="ещё не начинал" emptyText="В команде StP пока никого нет." />
               </div>
               <h3 className={ui.sectionTitle}>Компании</h3>
-              <p className={styles.lead}>Как компании проходят тренажёр возражений. Нажмите на компанию, чтобы увидеть сотрудников.</p>
+              <p className={styles.hint}>Как компании проходят тренажёр возражений. Нажмите на компанию, чтобы увидеть сотрудников.</p>
               <CompaniesTable rows={data.companies.filter((row) => row.id !== STP_ORG_ID)} />
             </>
           )}

@@ -111,10 +111,16 @@
 
   .cityField {
     order: 1;
+    flex: 1 1 100%;
   }
 
   .sortField {
     order: 2;
+    flex: 1 1 100%;
+  }
+
+  .sortRow {
+    width: 100%;
   }
 
   .nameField {

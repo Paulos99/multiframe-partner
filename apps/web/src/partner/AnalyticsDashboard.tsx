@@ -19,6 +19,7 @@ import { comfortTransitionLabel, comfortTransitionRank, mergeComfortTransitions 
 import type { DrillPeriod } from '../../../../packages/shared/staffDrill.js';
 import { goAnalytics, OVERVIEW_LOCATION, useAnalyticsRoute } from './analyticsRoute';
 import {
+  analyticsStaffTotal,
   applyDashboardProbe,
   localDemoAllowed,
   composeCabinetAnalytics,
@@ -100,6 +101,7 @@ function PartnerToolsTable({
   const dir = usePartnerDirectory(partners, {
     name: (row) => row.companyName,
     city: (row) => row.city || '',
+    extraCities: inactive.map((row) => row.city || ''),
     columns: [
       { key: 'name', kind: 'text', value: (row) => row.companyName },
       { key: 'city', kind: 'city', value: (row) => row.city || '' },
@@ -837,12 +839,22 @@ export function AnalyticsDashboard({
     return many;
   };
   const overviewSource = dash.source === 'api' ? 'Данные с сервера' : 'Сохранённая история';
-  const staffNoun = ruNoun(staffPeople.length, 'сотрудник', 'сотрудника', 'сотрудников');
+  const staffTotal = analyticsStaffTotal({
+    mode,
+    partners: partnersList.map((row) => ({
+      orgId: row.user.orgId ? String(row.user.orgId) : '',
+      staff: Number(row.executorCount) || 0,
+    })),
+    focusOrg: focusOrg || null,
+    localStaff: staffPeople.length,
+    dashboardStaff: typeof dash.kpi.executors === 'number' ? dash.kpi.executors : null,
+  });
+  const staffNoun = ruNoun(staffTotal, 'сотрудник', 'сотрудника', 'сотрудников');
   const overviewLead = user.role === 'sales'
     ? 'Только ваши клиенты · средняя по компании пунктиром'
     : mode === 'admin'
-      ? `${overviewSource} · ${summaryOrgs.length} ${ruNoun(summaryOrgs.length, 'компания', 'компании', 'компаний')} · ${staffPeople.length} ${staffNoun}`
-      : `${overviewSource} · ${staffPeople.length} ${staffNoun}`;
+      ? `${overviewSource} · ${summaryOrgs.length} ${ruNoun(summaryOrgs.length, 'компания', 'компании', 'компаний')} · ${staffTotal} ${staffNoun}`
+      : `${overviewSource} · ${staffTotal} ${staffNoun}`;
 
 
   return (

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   acceptServerEvents,
+  analyticsStaffTotal,
   applyDashboardProbe,
   shownTileNumbers,
   type AnalyticsTileModel,
@@ -103,4 +104,59 @@ test('обычный ответ сервера без событий — это 
   assert.equal(acceptServerEvents(http(200, { kpi: { panels: 0 } }), false), true);
   // Демо по-прежнему остаётся локальным.
   assert.equal(acceptServerEvents(probe, true), false);
+});
+
+test('число сотрудников с сервера не затирается пустым локальным списком', () => {
+  const probe = http(200, { source: 'api', events: [], kpi: { executors: 7, partners: 2, panels: 0, areaM2: 0 } });
+  const next = applyDashboardProbe(local, probe, { preferLocal: false, orgId: null, mode: 'admin' });
+  assert.equal(next.dash.kpi.executors, 7);
+});
+
+test('шапка считает сотрудников компаний, а не пустой локальный список', () => {
+  assert.equal(
+    analyticsStaffTotal({
+      mode: 'admin',
+      partners: [
+        { orgId: 'a', staff: 3 },
+        { orgId: 'b', staff: 2 },
+      ],
+      focusOrg: null,
+      localStaff: 0,
+      dashboardStaff: 0,
+    }),
+    5,
+  );
+  assert.equal(
+    analyticsStaffTotal({
+      mode: 'admin',
+      partners: [
+        { orgId: 'a', staff: 3 },
+        { orgId: 'b', staff: 2 },
+      ],
+      focusOrg: 'b',
+      localStaff: 0,
+      dashboardStaff: 9,
+    }),
+    2,
+  );
+  assert.equal(
+    analyticsStaffTotal({
+      mode: 'admin',
+      partners: [],
+      focusOrg: null,
+      localStaff: 0,
+      dashboardStaff: 7,
+    }),
+    7,
+  );
+  assert.equal(
+    analyticsStaffTotal({
+      mode: 'partner',
+      partners: [],
+      focusOrg: null,
+      localStaff: 4,
+      dashboardStaff: 9,
+    }),
+    4,
+  );
 });

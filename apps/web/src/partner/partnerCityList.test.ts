@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CITY_NONE, cityOptions, compareCity, filterByCityAndName, sortRows, staffCountLabel, type SortColumn } from './partnerCityList.ts';
+import { CITY_NONE, cityCatalogAll, cityOptions, compareCity, filterByCityAndName, sortRows, staffCountLabel, type SortColumn } from './partnerCityList.ts';
 
 type Row = { name: string; city: string; rooms: number | null };
 
@@ -75,4 +75,21 @@ test('фильтр города считает партнёров и ищет п
     filterByCityAndName(rows, 'Казань', 'москва', (row) => row.city, (row) => row.name),
     [],
   );
+});
+
+test('счётчики городов включают компании без активности', () => {
+  // Как в «Работе с инструментами»: активные дают 2 / 1 / 1, вместе с «без активности» — 3 / 2 / 4.
+  const active = ['', '', 'Казань', 'Москва'];
+  const idle = ['', 'Казань', 'Москва', 'Москва', 'Москва', 'Тула'];
+  const catalog = cityCatalogAll([active, idle]);
+  assert.equal(catalog.withoutCity, 3);
+  assert.deepEqual(catalog.cities, [
+    { name: 'Казань', count: 2 },
+    { name: 'Москва', count: 4 },
+    { name: 'Тула', count: 1 },
+  ]);
+  assert.deepEqual(cityCatalogAll([active]).cities, [
+    { name: 'Казань', count: 1 },
+    { name: 'Москва', count: 1 },
+  ]);
 });

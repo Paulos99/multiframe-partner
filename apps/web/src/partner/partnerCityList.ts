@@ -37,6 +37,15 @@ export function cityOptions(cities: readonly string[]): CityOption[] {
   return cityCatalog(cities).cities;
 }
 
+/** Несколько списков одних и тех же компаний: активные и «без активности» считаются вместе. */
+export function cityCatalogAll(groups: readonly (readonly string[])[]): { cities: CityOption[]; withoutCity: number } {
+  const flat: string[] = [];
+  for (const group of groups) {
+    for (const value of group) flat.push(value);
+  }
+  return cityCatalog(flat);
+}
+
 export function cityCatalog(values: readonly string[]): { cities: CityOption[]; withoutCity: number } {
   const counts = new Map<string, number>();
   let withoutCity = 0;

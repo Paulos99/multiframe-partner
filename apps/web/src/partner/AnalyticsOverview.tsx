@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ROLE_LABELS, normalizeRole, type UserRole } from '../../../../packages/shared/partner';
 import { formatRub, buildPartnerComparison, previousRange, type PartnerComparisonRow } from '../../../../packages/shared/periodSummary';
 import { refusalStats } from '../../../../packages/shared/refusal.js';
@@ -239,11 +239,12 @@ const NETWORK_SORT = [
 function NetworkPartnersTable({
   rows,
   onOpen,
-  onFiltered,
+  onRows,
 }: {
   rows: PartnerComparisonRow[];
   onOpen?: (orgId: string) => void;
-  onFiltered?: (active: boolean) => void;
+  /** Сколько строк уже на экране и сколько их в текущем списке (после фильтра). */
+  onRows?: (shown: number, total: number) => void;
 }) {
   const dir = usePartnerDirectory(rows, {
     name: (row) => row.name,
@@ -261,11 +262,9 @@ function NetworkPartnersTable({
       { key: 'status', kind: 'text', value: (row) => (row.status === 'help' ? 'Нужна помощь' : 'Растёт') },
     ],
   });
-  const filtered = Boolean(dir.city || dir.query.trim());
   useEffect(() => {
-    onFiltered?.(filtered);
-    return () => onFiltered?.(false);
-  }, [filtered, onFiltered]);
+    onRows?.(dir.rows.length, dir.matched);
+  }, [dir.rows.length, dir.matched, onRows]);
   if (!rows.length) return null;
   return (
     <section className={styles.panel} data-stagger aria-label="Компании" data-testid="analytics-partners">
@@ -367,7 +366,11 @@ export function AnalyticsOverview({
     });
   };
   const helpId = useId();
-  const [listFiltered, setListFiltered] = useState(false);
+  const [rowWindow, setRowWindow] = useState<{ shown: number; total: number } | null>(null);
+  const reportRows = useCallback((shown: number, total: number) => {
+    setRowWindow((prev) => (prev && prev.shown === shown && prev.total === total ? prev : { shown, total }));
+  }, []);
+  const allRowsShown = rowWindow != null && rowWindow.shown >= rowWindow.total;
   const trained = withTraining(people);
   const prev = previousRange(from, to);
   const mineRooms = variant === 'mine'
@@ -697,7 +700,7 @@ export function AnalyticsOverview({
       ) : null}
 
       {variant === 'network' ? (
-        <NetworkPartnersTable rows={partners} onOpen={onOpenPartner} onFiltered={setListFiltered} />
+        <NetworkPartnersTable rows={partners} onOpen={onOpenPartner} onRows={reportRows} />
       ) : null}
 
       {variant === 'company' && staff.length ? (
@@ -739,13 +742,13 @@ export function AnalyticsOverview({
         </section>
       ) : null}
 
-      {extra && !listFiltered ? (
+      {extra && !allRowsShown ? (
         <button type="button" className={styles.more} aria-expanded={more} id={helpId} onClick={() => setMore((value) => !value)}>
           {more ? 'Свернуть' : 'Показать ещё'}
         </button>
       ) : null}
     </div>
-    {extra && more && !listFiltered ? <div className={styles.foldInner}>{extra}</div> : null}
+    {extra && (more || allRowsShown) ? <div className={styles.foldInner}>{extra}</div> : null}
     </div>
   );
 }

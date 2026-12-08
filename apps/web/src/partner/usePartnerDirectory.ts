@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import {
-  cityCatalog,
+  cityCatalogAll,
   filterByCityAndName,
   sortRows,
   type SortColumn,
@@ -46,11 +46,13 @@ export function usePartnerDirectory<T>(rows: readonly T[], opts: {
   name: (row: T) => string;
   city: (row: T) => string;
   columns: readonly SortColumn<T>[];
+  /** Города строк вне `rows`, к которым применяется тот же фильтр. */
+  extraCities?: readonly string[];
 }) {
   const city = useAnalyticsCity();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortState | null>(null);
-  const catalog = cityCatalog(rows.map((row) => opts.city(row)));
+  const catalog = cityCatalogAll([rows.map((row) => opts.city(row)), opts.extraCities ?? []]);
   const cities = catalog.cities;
   const withoutCity = catalog.withoutCity;
   const filtered = filterByCityAndName(rows, city, query, opts.city, opts.name);
@@ -71,5 +73,17 @@ export function usePartnerDirectory<T>(rows: readonly T[], opts: {
     toggleSort(key);
   }
 
-  return { cities, withoutCity, city, setCity: setAnalyticsCity, query, setQuery, sort, toggleSort, pickSort, rows: visible };
+  return {
+    cities,
+    withoutCity,
+    city,
+    setCity: setAnalyticsCity,
+    query,
+    setQuery,
+    sort,
+    toggleSort,
+    pickSort,
+    matched: filtered.length,
+    rows: visible,
+  };
 }
