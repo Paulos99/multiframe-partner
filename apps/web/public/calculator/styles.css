@@ -120,6 +120,7 @@ div:focus:not([contenteditable="true"]):not(input):not(textarea) {
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-top: env(safe-area-inset-top, 0px);
     --mobile-footer-h: 72px;
+    --close-bar-h: 64px;
     /* Высота липкой «Пересчитать»: кнопка 48px + поля обёртки. */
     --calc-sticky-h: 76px;
 }
@@ -6085,14 +6086,14 @@ body.theme-dark .results-preview__fade {
 @media (max-width: 899px) {
     body.mobile-sidebar-open .workspace-sidebar__close {
         display: flex;
-        position: relative;
-        top: auto;
-        z-index: 4;
+        position: sticky;
+        top: 0;
+        z-index: 5;
         flex: 0 0 auto;
         align-self: stretch;
         justify-content: flex-end;
-        margin: 0;
-        padding: 0 0 10px;
+        margin: 0 0 12px;
+        padding: 8px 0 12px;
         background: var(--bg-page);
     }
 
@@ -7723,23 +7724,22 @@ body.theme-dark .results-drawer-backdrop {
         max-width: none;
         background: var(--bg-page);
         padding: 12px 12px 0;
-        overflow: hidden;
-    }
-
-    body.mobile-sidebar-open .workspace-sidebar__scroll {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
         overflow-x: hidden;
+        overflow-y: auto;
         -webkit-overflow-scrolling: touch;
-        padding-top: 4px;
-        padding-bottom: calc(var(--calc-sticky-h) + var(--safe-bottom));
-        scroll-padding-top: 12px;
+        scroll-padding-top: var(--close-bar-h);
         scroll-padding-bottom: calc(var(--calc-sticky-h) + var(--safe-bottom));
     }
 
-    body.mobile-sidebar-open .workspace-sidebar__scroll :is(h2, h3, .calc-panel-title) {
-        scroll-margin-top: 12px;
+    body.mobile-sidebar-open .workspace-sidebar__scroll {
+        flex: none;
+        min-height: 0;
+        overflow: visible;
+        padding-bottom: 12px;
+    }
+
+    body.mobile-sidebar-open .workspace-sidebar :is(h2, h3, .calc-panel-title) {
+        scroll-margin-top: var(--close-bar-h);
     }
 
     body.mobile-sidebar-open .sidebar-calc-wrap {
@@ -7767,8 +7767,8 @@ body.theme-dark .results-drawer-backdrop {
         min-height: var(--touch-min);
         min-width: var(--touch-min);
         padding: 8px 14px 12px;
-        position: relative;
-        top: auto;
+        position: sticky;
+        top: 0;
         background: var(--bg-page);
     }
 
@@ -7851,6 +7851,14 @@ body.theme-dark .results-drawer-backdrop {
 
     body.has-mobile-total {
         --mobile-footer-h: 108px;
+    }
+
+    #partnerTotalCard {
+        display: none !important;
+    }
+
+    .app-main {
+        padding-bottom: calc(var(--mobile-footer-h) + var(--safe-bottom)) !important;
     }
 
     .btn-mobile-params,

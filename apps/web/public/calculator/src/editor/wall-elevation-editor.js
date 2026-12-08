@@ -178,20 +178,6 @@ export class WallElevationEditor {
     this.ctx.lineWidth = 2;
     this.ctx.strokeRect(ox, oy, ww, wh);
 
-    const narrow = window.matchMedia?.('(max-width: 899px)')?.matches;
-    if (!narrow) {
-      this.ctx.fillStyle = '#5f6b73';
-      this.ctx.font = '12px system-ui';
-      this.ctx.textAlign = 'left';
-      this.ctx.textBaseline = 'bottom';
-      this.ctx.fillText(
-        `${wall.label} · ${wall.length.toFixed(2)} м × ${this.room.wallHeight.toFixed(2)} м`,
-        Math.max(8, ox),
-        oy - 12,
-      );
-      this.ctx.textBaseline = 'alphabetic';
-    }
-
     this.ctx.strokeStyle = 'rgba(0,0,0,0.08)';
     this.ctx.lineWidth = 1;
     for (let m = 1; m < wall.length; m++) {
