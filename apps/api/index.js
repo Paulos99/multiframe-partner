@@ -717,6 +717,12 @@ function findOrg(platform, orgId) {
   return (platform.orgs || []).find((o) => o.id === orgId) || null;
 }
 
+/** Нет поля — вход открыт. Так старые документы платформы не нужно переписывать. */
+function orgDisablesLogin(platform, user) {
+  if (!user?.orgId) return false;
+  return findOrg(platform, user.orgId)?.loginDisabled === true;
+}
+
 function findUser(platform, idOrLogin) {
   return (
     (platform.users || []).find((u) => u.id === idOrLogin || u.login === idOrLogin) || null
@@ -808,7 +814,7 @@ async function requireAuth(event, { readonly = false, allowPendingJoin = false }
   // Только по идентификатору из токена: совпадение по логину позволило бы старому токену
   // подойти новой учётной записи с тем же логином.
   const user = (platform.users || []).find((u) => u.id === payload.sub) || null;
-  if (!user || user.loginDisabled || (payload.sessionVersion || 0) !== (user.sessionVersion || 0)) throw Object.assign(new Error('Unauthorized'), { status: 401 });
+  if (!user || user.loginDisabled || orgDisablesLogin(platform, user) || (payload.sessionVersion || 0) !== (user.sessionVersion || 0)) throw Object.assign(new Error('Unauthorized'), { status: 401 });
   const role = normalizeRole(user.role);
   if (user.orgId && registrationRejected(findOrg(platform, user.orgId))) throw rejectionError(findOrg(platform, user.orgId));
   // Заявка сотрудника ещё не одобрена: кабинет закрыт, кроме проверки сеанса и повторной заявки.
@@ -1782,7 +1788,7 @@ async function handleRequest(event = {}) {
       const hasHash = Boolean(user) && typeof user.passwordHash === 'string' && user.passwordHash;
       const valid = hasHash ? await bcrypt.compare(password, user.passwordHash) : false;
       if (!hasHash) await dummyCompare(password);
-      if (!user || user.loginDisabled === true || !valid) {
+      if (!user || user.loginDisabled === true || orgDisablesLogin(platform, user) || !valid) {
         rateHit(ipKey, ipLimit);
         if (user && hasHash && !valid) await recordLoginFailure(platform, user, nowMs);
         return json(401, { message: 'Неверный логин или пароль' });
@@ -1844,7 +1850,7 @@ async function handleRequest(event = {}) {
             target.orgId === user.orgId &&
             STAFF_ROLES.includes(targetRole));
       if (!allowed) return json(404, { message: 'Пользователь не найден' });
-      if (target.loginDisabled === true) {
+      if (target.loginDisabled === true || orgDisablesLogin(platform, target)) {
         return json(409, { message: 'Пользователь отключён: ссылку выдать нельзя' });
       }
       const nextUser = { ...target };
@@ -1879,7 +1885,7 @@ async function handleRequest(event = {}) {
       if (!looksLikeActivationToken(token)) return json(400, invalid);
       const platform = await loadPlatform();
       const found = findUserByActivation(platform.users, token);
-      if (!found || found.loginDisabled === true) return json(400, invalid);
+      if (!found || found.loginDisabled === true || orgDisablesLogin(platform, found)) return json(400, invalid);
       const password = String(body.password ?? '');
       const weakActivation = passwordProblem(password);
       if (weakActivation) return json(400, { message: weakActivation });
@@ -2298,6 +2304,7 @@ async function handleRequest(event = {}) {
             createdAt: u.createdAt,
             lastLogin: last?.at || null,
             pendingActivation: awaitsActivation(u),
+            loginDisabled: u.loginDisabled === true,
           };
         });
       return json(200, { managers });
@@ -2345,6 +2352,36 @@ async function handleRequest(event = {}) {
         role: STP_MANAGER_ROLE,
         displayName,
       });
+    }
+
+    if (method === 'PATCH' && /\/admin\/stp-managers\/[^/]+$/.test(path)) {
+      const { platform, user } = await requireAuth(event);
+      assertRole(user, ['admin']);
+      const managerId = decodeURIComponent(path.split('/').pop() || '');
+      const idx = platform.users.findIndex((u) => u.id === managerId && normalizeRole(u.role) === STP_MANAGER_ROLE);
+      if (idx < 0) return json(404, { message: 'Менеджер StP не найден' });
+      const body = getBody(event) || {};
+      if (!Object.prototype.hasOwnProperty.call(body, 'loginDisabled')) {
+        return json(400, { message: 'Укажите, включён ли вход' });
+      }
+      const nextDisabled = body.loginDisabled === true;
+      const next = { ...platform.users[idx] };
+      if (nextDisabled) {
+        next.loginDisabled = true;
+        next.sessionVersion = (Number(next.sessionVersion) || 0) + 1;
+      } else {
+        delete next.loginDisabled;
+      }
+      platform.users[idx] = next;
+      pushActivity(platform, {
+        orgId: next.orgId || STP_ORG_ID,
+        userId: user.id,
+        login: user.login,
+        action: nextDisabled ? 'disable_stp_manager' : 'enable_stp_manager',
+        detail: next.login,
+      });
+      await savePlatform(platform);
+      return json(200, { loginDisabled: nextDisabled });
     }
 
     if (method === 'DELETE' && /\/admin\/stp-managers\/[^/]+$/.test(path)) {
@@ -2609,7 +2646,32 @@ async function handleRequest(event = {}) {
       if (!partner?.orgId) return json(404, { message: 'Партнёр не найден' });
       const idx = platform.orgs.findIndex((o) => o.id === partner.orgId);
       if (idx < 0) return json(404, { message: 'Организация не найдена' });
-      const body = parseBody(schemas.partnerCityUpdate, getBody(event));
+      const raw = getBody(event) || {};
+      if (Object.prototype.hasOwnProperty.call(raw, 'loginDisabled') && !Object.prototype.hasOwnProperty.call(raw, 'city')) {
+        const nextDisabled = raw.loginDisabled === true;
+        const org = { ...platform.orgs[idx] };
+        if (nextDisabled) {
+          org.loginDisabled = true;
+          platform.users = platform.users.map((member) =>
+            member.orgId === org.id
+              ? { ...member, sessionVersion: (Number(member.sessionVersion) || 0) + 1 }
+              : member,
+          );
+        } else {
+          delete org.loginDisabled;
+        }
+        platform.orgs[idx] = org;
+        pushActivity(platform, {
+          orgId: partner.orgId,
+          userId: user.id,
+          login: user.login,
+          action: nextDisabled ? 'disable_partner_login' : 'enable_partner_login',
+          detail: partner.login,
+        });
+        await savePlatform(platform);
+        return json(200, { loginDisabled: nextDisabled });
+      }
+      const body = parseBody(schemas.partnerCityUpdate, raw);
       // Правка города не оставляет произвольный текст. Старое невалидное значение
       // само не подменяется, пока админ не выберет город из справочника.
       const city = cityOrThrow(body.city, null);

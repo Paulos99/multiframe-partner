@@ -99,8 +99,34 @@
 }
 
 @media (max-width: 640px) {
+  .bar {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
   .field {
+    flex: 1 1 calc(50% - 4px);
+    gap: 4px;
+  }
+
+  .cityField {
+    order: 1;
+  }
+
+  .sortField {
+    order: 2;
+  }
+
+  .nameField {
+    order: 3;
     flex-basis: 100%;
+  }
+
+  .field input,
+  .field select,
+  .dirBtn {
+    min-height: 40px;
+    padding: 8px 10px;
   }
 
   .sortMobile {

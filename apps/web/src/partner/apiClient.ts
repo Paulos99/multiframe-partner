@@ -465,6 +465,13 @@ export function stripObjectDocuments<T extends Partial<JobObject>>(input: T): T 
 
 export type { JobObjectDocument };
 
+export async function apiAdminSetPartnerLoginDisabled(partnerUserId: string, loginDisabled: boolean): Promise<void> {
+  await request(`/admin/partners/${encodeURIComponent(partnerUserId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ loginDisabled }),
+  });
+}
+
 export async function apiAdminUpdatePartnerCity(
   partnerUserId: string,
   city: string,

@@ -23,7 +23,8 @@ import { CompanySection } from './CompanySection';
 import { generatePassword, usePartner } from './PartnerContext';
 import { useActivationLink } from './ActivationLinkButton';
 import { PartnerCityBar } from './PartnerCityBar';
-import { DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
+import { staffCountLabel } from './partnerCityList';
+import { AccessDialog, DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
 import { usePartnerDirectory } from './usePartnerDirectory';
 import { canIssueLinks } from './activation';
 import { FieldConnectionBanner, StageConflictDialog, SyncBanner, SyncStatus } from './SyncStatus';
@@ -243,6 +244,7 @@ function PartnerCabinetList({
     <>
       <PartnerCityBar
         cities={dir.cities}
+        withoutCity={dir.withoutCity}
         city={dir.city}
         onCity={dir.setCity}
         query={dir.query}
@@ -291,6 +293,8 @@ function PartnerCabinetRow({
   const [editCity, setEditCity] = useState(cityName);
   const [savingCity, setSavingCity] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const loginDisabled = Boolean((partner.org as { loginDisabled?: boolean } | undefined)?.loginDisabled);
 
   async function saveCity() {
     setSavingCity(true);
@@ -314,6 +318,20 @@ function PartnerCabinetRow({
     } catch (ex) {
       onNotice(null);
       onError(ex instanceof Error ? ex.message : 'Ошибка');
+    }
+  }
+
+  async function setAccess(nextDisabled: boolean) {
+    try {
+      await api.adminSetPartnerLoginDisabled(partner.user.id, nextDisabled);
+      onError(null);
+      onNotice(nextDisabled ? `Вход «${company}» отключён. Данные на месте.` : `Вход «${company}» снова открыт.`);
+      setAccessOpen(false);
+      setConfirmDelete(false);
+    } catch (ex) {
+      onNotice(null);
+      onError(ex instanceof Error ? ex.message : 'Ошибка');
+      setAccessOpen(false);
     }
   }
 
@@ -347,8 +365,20 @@ function PartnerCabinetRow({
     });
   }
   items.push(
-    { id: 'password', label: 'Новый пароль', onSelect: () => void resetPassword() },
+    {
+      id: 'password',
+      label: 'Новый пароль',
+      disabled: loginDisabled,
+      reason: loginDisabled ? 'Сначала включите вход' : undefined,
+      onSelect: () => void resetPassword(),
+    },
     'separator',
+    {
+      id: 'disable',
+      label: loginDisabled ? 'Включить вход' : 'Отключить вход',
+      hint: loginDisabled ? undefined : 'данные сохранятся, можно вернуть',
+      onSelect: () => setAccessOpen(true),
+    },
     { id: 'delete', label: 'Удалить', danger: true, onSelect: () => setConfirmDelete(true) },
   );
 
@@ -372,7 +402,9 @@ function PartnerCabinetRow({
           {registrationOf(partner)?.status === 'rejected' ? (
             <span className={`${styles.statusBadge} ${styles.statusBadgeRejected}`}>отклонён</span>
           ) : null}
-          {' · '}сотрудников: {partner.executorCount}
+          {loginDisabled ? ' · вход отключён' : ''}
+          {' · '}
+          {staffCountLabel(partner.executorCount)}
           {partner.lastLogin ? ` · вход ${new Date(partner.lastLogin).toLocaleDateString('ru-RU')}` : ''}
         </div>
       </div>
@@ -396,9 +428,27 @@ function PartnerCabinetRow({
           </div>
         </div>
       ) : null}
+      {accessOpen ? (
+        <AccessDialog
+          enable={loginDisabled}
+          lead={
+            loginDisabled
+              ? `Сотрудники «${company}» снова смогут войти.`
+              : `Сотрудники «${company}» не смогут войти. Данные сохранятся, доступ можно вернуть.`
+          }
+          onConfirm={() => void setAccess(!loginDisabled)}
+          onClose={() => setAccessOpen(false)}
+        />
+      ) : null}
       {confirmDelete ? (
         <DeleteForeverDialog
-          lead={`«${company}» (${partner.user.login}) и ${partner.executorCount} сотрудник(ов) будут удалены навсегда. Восстановить нельзя.`}
+          lead={
+            partner.executorCount
+              ? `«${company}» (${partner.user.login}) и ${staffCountLabel(partner.executorCount)} будут удалены навсегда. Восстановить нельзя.`
+              : `«${company}» (${partner.user.login}) будет удалена навсегда. Сотрудников нет. Восстановить нельзя.`
+          }
+          offerDisable={!loginDisabled}
+          onDisable={() => void setAccess(true)}
           onDelete={() => void remove()}
           onClose={() => setConfirmDelete(false)}
         />

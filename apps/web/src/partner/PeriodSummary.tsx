@@ -332,6 +332,7 @@ export function PartnerComparisonTable({
     <>
       <PartnerCityBar
         cities={dir.cities}
+        withoutCity={dir.withoutCity}
         city={dir.city}
         onCity={dir.setCity}
         query={dir.query}

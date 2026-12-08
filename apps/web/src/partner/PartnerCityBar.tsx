@@ -1,9 +1,10 @@
 import { useId } from 'react';
-import type { CityOption, SortState } from './partnerCityList';
+import { CITY_NONE, type CityOption, type SortState } from './partnerCityList';
 import styles from './PartnerCityBar.module.css';
 
 export function PartnerCityBar({
   cities,
+  withoutCity,
   city,
   onCity,
   query,
@@ -14,6 +15,7 @@ export function PartnerCityBar({
   sortPlacement = 'mobile',
 }: {
   cities: readonly CityOption[];
+  withoutCity: number;
   city: string;
   onCity: (city: string) => void;
   query: string;
@@ -28,20 +30,23 @@ export function PartnerCityBar({
   const queryId = useId();
   const sortId = useId();
   const showSort = Boolean(sortColumns?.length && onSort);
+  const known = !city || city === CITY_NONE || cities.some((option) => option.name === city);
   return (
     <div className={styles.bar} data-testid="partner-city-bar">
-      <label className={styles.field} htmlFor={cityId}>
+      <label className={`${styles.field} ${styles.cityField}`} htmlFor={cityId}>
         Город
         <select id={cityId} data-testid="partner-city-filter" value={city} onChange={(event) => onCity(event.target.value)}>
           <option value="">Все города</option>
+          <option value={CITY_NONE}>Без города ({withoutCity})</option>
           {cities.map((option) => (
             <option key={option.name} value={option.name}>
               {option.name} ({option.count})
             </option>
           ))}
+          {known ? null : <option value={city}>{city} (0)</option>}
         </select>
       </label>
-      <label className={styles.field} htmlFor={queryId}>
+      <label className={`${styles.field} ${styles.nameField}`} htmlFor={queryId}>
         Название
         <input
           id={queryId}
@@ -52,7 +57,7 @@ export function PartnerCityBar({
         />
       </label>
       {showSort ? (
-        <label className={`${styles.field} ${sortPlacement === 'always' ? styles.sortAlways : styles.sortMobile}`} htmlFor={sortId}>
+        <label className={`${styles.field} ${styles.sortField} ${sortPlacement === 'always' ? styles.sortAlways : styles.sortMobile}`} htmlFor={sortId}>
           Сортировка
           <span className={styles.sortRow}>
             <select

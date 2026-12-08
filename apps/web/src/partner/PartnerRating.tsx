@@ -215,6 +215,7 @@ export function PartnerRating({
     <div className={styles.root} data-testid="partner-rating">
       <PartnerCityBar
         cities={dir.cities}
+        withoutCity={dir.withoutCity}
         city={dir.city}
         onCity={dir.setCity}
         query={dir.query}

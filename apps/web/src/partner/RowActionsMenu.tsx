@@ -221,3 +221,49 @@ export function DeleteForeverDialog({
     document.body,
   );
 }
+
+/** Тот же вид, что у удаления: отключение и включение входа без системного окна. */
+export function AccessDialog({
+  enable,
+  lead,
+  onConfirm,
+  onClose,
+}: {
+  enable?: boolean;
+  lead: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const title = enable ? 'Включить вход?' : 'Отключить вход?';
+  return createPortal(
+    <div className={dialogStyles.backdrop} role="presentation" onClick={onClose}>
+      <div
+        className={dialogStyles.dialog}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id={titleId}>{title}</h2>
+        <p className={dialogStyles.lead}>{lead}</p>
+        <div className={dialogStyles.actions}>
+          <button type="button" className={dialogStyles.cancel} onClick={onClose}>
+            Отмена
+          </button>
+          <button type="button" className={enable ? dialogStyles.cancel : styles.dangerBtn} onClick={onConfirm}>
+            {enable ? 'Включить вход' : 'Отключить вход'}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

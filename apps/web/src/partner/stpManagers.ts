@@ -15,6 +15,7 @@ export type StpManagerRow = {
   lastLogin: string | null;
   /** Пароль ещё не задан: ждёт ссылку активации. */
   pendingActivation?: boolean;
+  loginDisabled?: boolean;
 };
 
 function talksToServer(): boolean {
@@ -39,6 +40,7 @@ export async function listStpManagers(): Promise<StpManagerRow[]> {
       displayName: u.displayName,
       createdAt: u.createdAt,
       lastLogin: null,
+      loginDisabled: Boolean((u as { loginDisabled?: boolean }).loginDisabled),
     }));
 }
 
@@ -103,6 +105,30 @@ export async function resetStpManagerPassword(id: string, password: string): Pro
   }
   saveDb({ ...db, users: db.users.map((u) => (u.id === id ? { ...u, password } : u)) });
   return password;
+}
+
+export async function setStpManagerDisabled(id: string, loginDisabled: boolean): Promise<void> {
+  if (talksToServer()) {
+    await request(`/admin/stp-managers/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ loginDisabled }),
+    });
+    return;
+  }
+  needAdmin();
+  const db = loadDb();
+  const target = db.users.find((u) => u.id === id && u.role === STP_MANAGER_ROLE);
+  if (!target) throw new Error('Менеджер не найден');
+  saveDb({
+    ...db,
+    users: db.users.map((u) => {
+      if (u.id !== id) return u;
+      const next = { ...u } as typeof u & { loginDisabled?: boolean };
+      if (loginDisabled) next.loginDisabled = true;
+      else delete next.loginDisabled;
+      return next;
+    }),
+  });
 }
 
 export async function deleteStpManager(id: string): Promise<void> {

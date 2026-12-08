@@ -119,6 +119,7 @@ function PartnerToolsTable({
     <>
       <PartnerCityBar
         cities={dir.cities}
+        withoutCity={dir.withoutCity}
         city={dir.city}
         onCity={dir.setCity}
         query={dir.query}
@@ -1090,7 +1091,13 @@ export function AnalyticsDashboard({
             }}
           />
           <h3 className={styles.dashSub}>Работа с инструментами</h3>
-          <PartnerToolsTable partners={dash.partners} inactive={inactivePartners} />
+          <PartnerToolsTable
+            partners={dash.partners.map((row) => {
+              const fromCard = row.orgId ? summaryOrgs.find((org) => org.id === row.orgId) : undefined;
+              return { ...row, city: fromCard ? fromCard.city || '' : row.city || '' };
+            })}
+            inactive={inactivePartners}
+          />
         </DashSection>
       ) : null}
 

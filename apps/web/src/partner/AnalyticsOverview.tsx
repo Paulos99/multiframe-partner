@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ROLE_LABELS, normalizeRole, type UserRole } from '../../../../packages/shared/partner';
 import { formatRub, buildPartnerComparison, previousRange, type PartnerComparisonRow } from '../../../../packages/shared/periodSummary';
 import { refusalStats } from '../../../../packages/shared/refusal.js';
@@ -236,7 +236,15 @@ const NETWORK_SORT = [
   { key: 'status', label: 'Статус' },
 ] as const;
 
-function NetworkPartnersTable({ rows, onOpen }: { rows: PartnerComparisonRow[]; onOpen?: (orgId: string) => void }) {
+function NetworkPartnersTable({
+  rows,
+  onOpen,
+  onFiltered,
+}: {
+  rows: PartnerComparisonRow[];
+  onOpen?: (orgId: string) => void;
+  onFiltered?: (active: boolean) => void;
+}) {
   const dir = usePartnerDirectory(rows, {
     name: (row) => row.name,
     city: (row) => row.city || '',
@@ -253,6 +261,11 @@ function NetworkPartnersTable({ rows, onOpen }: { rows: PartnerComparisonRow[]; 
       { key: 'status', kind: 'text', value: (row) => (row.status === 'help' ? 'Нужна помощь' : 'Растёт') },
     ],
   });
+  const filtered = Boolean(dir.city || dir.query.trim());
+  useEffect(() => {
+    onFiltered?.(filtered);
+    return () => onFiltered?.(false);
+  }, [filtered, onFiltered]);
   if (!rows.length) return null;
   return (
     <section className={styles.panel} data-stagger aria-label="Компании" data-testid="analytics-partners">
@@ -260,6 +273,7 @@ function NetworkPartnersTable({ rows, onOpen }: { rows: PartnerComparisonRow[]; 
       <p className={styles.lead}>Строка открывает карточку партнёра: воронка, команда, обучение, журнал помощи.</p>
       <PartnerCityBar
         cities={dir.cities}
+        withoutCity={dir.withoutCity}
         city={dir.city}
         onCity={dir.setCity}
         query={dir.query}
@@ -353,6 +367,7 @@ export function AnalyticsOverview({
     });
   };
   const helpId = useId();
+  const [listFiltered, setListFiltered] = useState(false);
   const trained = withTraining(people);
   const prev = previousRange(from, to);
   const mineRooms = variant === 'mine'
@@ -681,7 +696,9 @@ export function AnalyticsOverview({
         </section>
       ) : null}
 
-      {variant === 'network' ? <NetworkPartnersTable rows={partners} onOpen={onOpenPartner} /> : null}
+      {variant === 'network' ? (
+        <NetworkPartnersTable rows={partners} onOpen={onOpenPartner} onFiltered={setListFiltered} />
+      ) : null}
 
       {variant === 'company' && staff.length ? (
         <section className={styles.panel} data-stagger aria-label="Команда">
@@ -722,13 +739,13 @@ export function AnalyticsOverview({
         </section>
       ) : null}
 
-      {extra ? (
+      {extra && !listFiltered ? (
         <button type="button" className={styles.more} aria-expanded={more} id={helpId} onClick={() => setMore((value) => !value)}>
           {more ? 'Свернуть' : 'Показать ещё'}
         </button>
       ) : null}
     </div>
-    {extra && more ? <div className={styles.foldInner}>{extra}</div> : null}
+    {extra && more && !listFiltered ? <div className={styles.foldInner}>{extra}</div> : null}
     </div>
   );
 }

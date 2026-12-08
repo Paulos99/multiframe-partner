@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cityOptions, compareCity, filterByCityAndName, sortRows, type SortColumn } from './partnerCityList.ts';
+import { CITY_NONE, cityOptions, compareCity, filterByCityAndName, sortRows, staffCountLabel, type SortColumn } from './partnerCityList.ts';
 
 type Row = { name: string; city: string; rooms: number | null };
 
@@ -49,6 +49,16 @@ test('фильтр города считает партнёров и ищет п
     { name: 'Москва', count: 2 },
     { name: 'Ярославль', count: 1 },
   ]);
+  assert.deepEqual(
+    filterByCityAndName(rows, CITY_NONE, '', (row) => row.city, (row) => row.name).map((row) => row.name),
+    ['Северный Потолок'],
+  );
+  assert.equal(staffCountLabel(0), 'нет сотрудников');
+  assert.equal(staffCountLabel(1), '1 сотрудник');
+  assert.equal(staffCountLabel(3), '3 сотрудника');
+  assert.equal(staffCountLabel(5), '5 сотрудников');
+  assert.equal(staffCountLabel(11), '11 сотрудников');
+  assert.equal(staffCountLabel(21), '21 сотрудник');
   assert.deepEqual(
     filterByCityAndName(rows, 'Москва', '', (row) => row.city, (row) => row.name).map((row) => row.name),
     ['Потолки Столицы', 'Вторая Москва'],

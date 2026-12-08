@@ -4,13 +4,14 @@ import { PasswordInput } from '../ui/PasswordInput';
 import { Skeleton } from './Skeleton';
 import { generatePassword } from './PartnerContext';
 import { useActivationLink } from './ActivationLinkButton';
-import { DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
+import { AccessDialog, DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
 import { canIssueLinks } from './activation';
 import {
   createStpManager,
   deleteStpManager,
   listStpManagers,
   resetStpManagerPassword,
+  setStpManagerDisabled,
   type StpManagerRow,
 } from './stpManagers';
 import styles from './partner.module.css';
@@ -69,6 +70,18 @@ export function StpManagersAdmin() {
       const next = await resetStpManagerPassword(row.id, generatePassword());
       setErr(null);
       setNotice(`Новый пароль для ${row.login}: ${next}`);
+    } catch (ex) {
+      setNotice(null);
+      setErr(ex instanceof Error ? ex.message : 'Ошибка');
+    }
+  }
+
+  async function onSetDisabled(row: StpManagerRow, nextDisabled: boolean) {
+    try {
+      await setStpManagerDisabled(row.id, nextDisabled);
+      setErr(null);
+      setNotice(nextDisabled ? `Вход ${row.login} отключён. Данные на месте.` : `Вход ${row.login} снова открыт.`);
+      await reload();
     } catch (ex) {
       setNotice(null);
       setErr(ex instanceof Error ? ex.message : 'Ошибка');
@@ -156,7 +169,13 @@ export function StpManagersAdmin() {
       ) : null}
       <div className={styles.table}>
         {(rows || []).map((row) => (
-          <ManagerPersonRow key={row.id} row={row} onReset={() => void onReset(row)} onDelete={() => void onDelete(row)} />
+          <ManagerPersonRow
+            key={row.id}
+            row={row}
+            onReset={() => void onReset(row)}
+            onSetDisabled={(next) => void onSetDisabled(row, next)}
+            onDelete={() => void onDelete(row)}
+          />
         ))}
         {rows && !rows.length ? <p className={styles.lead}>Пока нет менеджеров StP</p> : null}
       </div>
@@ -167,26 +186,43 @@ export function StpManagersAdmin() {
 function ManagerPersonRow({
   row,
   onReset,
+  onSetDisabled,
   onDelete,
 }: {
   row: StpManagerRow;
   onReset: () => void;
+  onSetDisabled: (next: boolean) => void;
   onDelete: () => void;
 }) {
   const link = useActivationLink(row.id, row.displayName);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const disabled = Boolean(row.loginDisabled);
   const items: Array<RowMenuItem | 'separator'> = [];
   if (link.enabled) {
     items.push({
       id: 'link',
       label: link.busy ? 'Создаём…' : 'Ссылка для входа',
-      disabled: link.busy,
+      disabled: link.busy || disabled,
+      reason: disabled ? 'Сначала включите вход' : undefined,
       onSelect: () => void link.issue(),
     });
   }
   items.push(
-    { id: 'password', label: 'Новый пароль', onSelect: onReset },
+    {
+      id: 'password',
+      label: 'Новый пароль',
+      disabled,
+      reason: disabled ? 'Сначала включите вход' : undefined,
+      onSelect: onReset,
+    },
     'separator',
+    {
+      id: 'disable',
+      label: disabled ? 'Включить вход' : 'Отключить вход',
+      hint: disabled ? undefined : 'данные сохранятся, можно вернуть',
+      onSelect: () => setAccessOpen(true),
+    },
     { id: 'delete', label: 'Удалить', danger: true, onSelect: () => setConfirmDelete(true) },
   );
   return (
@@ -195,7 +231,8 @@ function ManagerPersonRow({
         <strong>{row.displayName}</strong>
         <div className={styles.hint}>
           {row.login}
-          {row.pendingActivation ? ' · ждёт активации' : ''}
+                {row.loginDisabled ? ' · вход отключён' : ''}
+                {row.pendingActivation ? ' · ждёт активации' : ''}
           {row.lastLogin ? ` · вход ${new Date(row.lastLogin).toLocaleDateString('ru-RU')}` : ''}
         </div>
       </div>
@@ -203,9 +240,29 @@ function ManagerPersonRow({
         <RowActionsMenu items={items} />
       </div>
       {link.dialog}
+      {accessOpen ? (
+        <AccessDialog
+          enable={disabled}
+          lead={
+            disabled
+              ? `${row.displayName} снова сможет войти.`
+              : `${row.displayName} не сможет войти. Данные сохранятся, доступ можно вернуть.`
+          }
+          onConfirm={() => {
+            setAccessOpen(false);
+            onSetDisabled(!disabled);
+          }}
+          onClose={() => setAccessOpen(false)}
+        />
+      ) : null}
       {confirmDelete ? (
         <DeleteForeverDialog
           lead={`Менеджер StP ${row.displayName} (${row.login}) будет удалён навсегда. Восстановить нельзя.`}
+          offerDisable={!disabled}
+          onDisable={() => {
+            setConfirmDelete(false);
+            onSetDisabled(true);
+          }}
           onDelete={() => {
             setConfirmDelete(false);
             onDelete();

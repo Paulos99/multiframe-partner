@@ -222,6 +222,7 @@ function CompaniesTable({ rows }: { rows: TrainingCompanyRow[] }) {
     <>
       <PartnerCityBar
         cities={dir.cities}
+        withoutCity={dir.withoutCity}
         city={dir.city}
         onCity={dir.setCity}
         query={dir.query}
@@ -290,7 +291,6 @@ export function TrainingTab({ mode }: { mode: 'partner' | 'admin' }) {
   if (mode === 'admin') {
     return (
       <section className={ui.section} aria-label="Обучение по компаниям" data-testid="training-tab">
-        <p className={styles.lead}>Как компании проходят тренажёр возражений. Нажмите на компанию, чтобы увидеть сотрудников.</p>
         <Status state={companiesState}>
           {(data) => (
             <>
@@ -300,6 +300,7 @@ export function TrainingTab({ mode }: { mode: 'partner' | 'admin' }) {
                 <EmployeesTable rows={data.stpTeam} idleLabel="ещё не начинал" emptyText="В команде StP пока никого нет." />
               </div>
               <h3 className={ui.sectionTitle}>Компании</h3>
+              <p className={styles.lead}>Как компании проходят тренажёр возражений. Нажмите на компанию, чтобы увидеть сотрудников.</p>
               <CompaniesTable rows={data.companies.filter((row) => row.id !== STP_ORG_ID)} />
             </>
           )}

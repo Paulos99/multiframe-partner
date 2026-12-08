@@ -51,6 +51,9 @@ test('администраторы StP внутри «Кабинеты»: спи
   const removeSelf = page.getByRole('menuitem', { name: /Удалить/ });
   await expect(removeSelf).toBeDisabled();
   await expect(removeSelf).toContainText('Нельзя удалить себя');
+  const disableSelf = page.getByRole('menuitem', { name: /Отключить вход/ });
+  await expect(disableSelf).toBeDisabled();
+  await expect(disableSelf).toContainText('Нельзя отключить себя');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();

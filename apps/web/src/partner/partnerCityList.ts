@@ -6,6 +6,9 @@ export type SortState = { key: string; dir: SortDir };
 
 export type CityOption = { name: string; count: number };
 
+/** Значение фильтра «Без города». Пустая строка по-прежнему значит «все города». */
+export const CITY_NONE = '__none__';
+
 export type SortColumn<T> = {
   key: string;
   kind: 'text' | 'number' | 'city';
@@ -31,15 +34,37 @@ export function compareCity(a: string, b: string, dir: SortDir): number {
 }
 
 export function cityOptions(cities: readonly string[]): CityOption[] {
+  return cityCatalog(cities).cities;
+}
+
+export function cityCatalog(values: readonly string[]): { cities: CityOption[]; withoutCity: number } {
   const counts = new Map<string, number>();
-  for (const raw of cities) {
-    const name = raw.trim();
-    if (!name) continue;
+  let withoutCity = 0;
+  for (const raw of values) {
+    const name = String(raw || '').trim();
+    if (!name) {
+      withoutCity += 1;
+      continue;
+    }
     counts.set(name, (counts.get(name) || 0) + 1);
   }
-  return [...counts.entries()]
-    .sort((a, b) => compareRu(a[0], b[0]))
-    .map(([name, count]) => ({ name, count }));
+  return {
+    cities: [...counts.entries()]
+      .sort((a, b) => compareRu(a[0], b[0]))
+      .map(([name, count]) => ({ name, count })),
+    withoutCity,
+  };
+}
+
+/** «нет сотрудников», «1 сотрудник», «3 сотрудника», «5 сотрудников». */
+export function staffCountLabel(count: number): string {
+  const n = Math.abs(Math.trunc(count));
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (n === 0) return 'нет сотрудников';
+  if (mod10 === 1 && mod100 !== 11) return `${n} сотрудник`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} сотрудника`;
+  return `${n} сотрудников`;
 }
 
 export function filterByCityAndName<T>(
@@ -52,7 +77,10 @@ export function filterByCityAndName<T>(
   const wanted = city.trim();
   const needle = query.trim().toLocaleLowerCase('ru');
   return rows.filter((row) => {
-    if (wanted && cityOf(row).trim() !== wanted) return false;
+    const rowCity = cityOf(row).trim();
+    if (wanted === CITY_NONE) {
+      if (rowCity) return false;
+    } else if (wanted && rowCity !== wanted) return false;
     if (needle && !nameOf(row).toLocaleLowerCase('ru').includes(needle)) return false;
     return true;
   });

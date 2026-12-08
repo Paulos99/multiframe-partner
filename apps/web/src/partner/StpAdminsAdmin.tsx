@@ -4,7 +4,7 @@ import { PasswordInput } from '../ui/PasswordInput';
 import { Skeleton } from './Skeleton';
 import { generatePassword } from './PartnerContext';
 import { useActivationLink } from './ActivationLinkButton';
-import { DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
+import { AccessDialog, DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
 import { canIssueLinks } from './activation';
 import {
   createStpAdmin,
@@ -87,15 +87,6 @@ export function StpAdminsAdmin() {
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : 'Ошибка');
     }
-  }
-
-  function askToggle(row: StpAdminRow) {
-    const nextDisabled = !row.loginDisabled;
-    const text = nextDisabled
-      ? `Отключить вход для ${row.displayName} (${row.login})? Данные сохранятся, доступ можно вернуть.`
-      : `Включить вход для ${row.displayName} (${row.login})?`;
-    if (!confirm(text)) return;
-    void applyToggle(row, nextDisabled);
   }
 
   async function onDelete(row: StpAdminRow) {
@@ -186,8 +177,7 @@ export function StpAdminsAdmin() {
             row={row}
             activeCount={activeCount}
             onReset={() => void onReset(row)}
-            onAskToggle={() => askToggle(row)}
-            onDisable={() => void applyToggle(row, true)}
+            onSetDisabled={(next) => void applyToggle(row, next)}
             onDelete={() => void onDelete(row)}
           />
         ))}
@@ -201,21 +191,20 @@ function AdminPersonRow({
   row,
   activeCount,
   onReset,
-  onAskToggle,
-  onDisable,
+  onSetDisabled,
   onDelete,
 }: {
   row: StpAdminRow;
   activeCount: number;
   onReset: () => void;
-  onAskToggle: () => void;
-  onDisable: () => void;
+  onSetDisabled: (next: boolean) => void;
   onDelete: () => void;
 }) {
   const self = Boolean(row.isSelf);
   const lastActive = !row.loginDisabled && activeCount <= 1;
   const link = useActivationLink(row.id, row.displayName);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
   const deleteReason = self
     ? 'Нельзя удалить себя'
     : lastActive
@@ -252,7 +241,7 @@ function AdminPersonRow({
       hint: row.loginDisabled ? undefined : 'данные сохранятся, можно вернуть',
       disabled: Boolean(disableReason),
       reason: disableReason,
-      onSelect: onAskToggle,
+      onSelect: () => setAccessOpen(true),
     },
     {
       id: 'delete',
@@ -280,13 +269,28 @@ function AdminPersonRow({
         <RowActionsMenu items={items} />
       </div>
       {link.dialog}
+      {accessOpen ? (
+        <AccessDialog
+          enable={Boolean(row.loginDisabled)}
+          lead={
+            row.loginDisabled
+              ? `${row.displayName} снова сможет войти.`
+              : `${row.displayName} не сможет войти. Данные сохранятся, доступ можно вернуть.`
+          }
+          onConfirm={() => {
+            setAccessOpen(false);
+            onSetDisabled(!row.loginDisabled);
+          }}
+          onClose={() => setAccessOpen(false)}
+        />
+      ) : null}
       {confirmDelete ? (
         <DeleteForeverDialog
           lead={`Администратор ${row.displayName} (${row.login}) будет удалён навсегда. Восстановить нельзя.`}
           offerDisable={!disableReason && !row.loginDisabled}
           onDisable={() => {
             setConfirmDelete(false);
-            onDisable();
+            onSetDisabled(true);
           }}
           onDelete={() => {
             setConfirmDelete(false);

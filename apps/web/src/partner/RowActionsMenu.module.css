@@ -96,6 +96,7 @@
 }
 
 .dangerBtn {
+  flex: 0 0 auto;
   min-height: 44px;
   padding: 0 16px;
   border-radius: var(--cab-radius-md);
@@ -104,6 +105,7 @@
   color: var(--cab-danger);
   font: inherit;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 
