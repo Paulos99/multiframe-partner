@@ -264,7 +264,8 @@ function syncMobileParamsBtn() {
     : 'Ввести параметры';
   const resultsBtn = $('mobileResultsBtn');
   if (resultsBtn) {
-    resultsBtn.hidden = !resultsUnlockedForUi();
+    // Итог уже посчитан — кнопку показываем сразу. Смета открывается по нажатию.
+    resultsBtn.hidden = !state.hasResults || onboardingDemoActive;
     resultsBtn.textContent = 'Результаты';
   }
 }
@@ -516,26 +517,40 @@ function paintStat(el, toValue, formatter) {
 
 function updateStatCards() {
   const bom = state.bom;
-  if (!resultsUnlockedForUi() || !bom?.total) {
+  // На телефоне цифры тоже обновляются сами, как на широком экране.
+  // Кнопка «Пересчитать» по-прежнему открывает подробную смету.
+  if (!state.hasResults || !bom?.total) {
     paintStat($('totalPanels'), 0, formatStatPanels);
     paintStat($('coverageArea'), 0, formatStatArea);
     paintStat($('totalCost'), 0, formatStatCost);
     paintStat($('partnerTotalCost'), 0, formatStatCost);
+    syncMobileTotal(null);
     updateMobileSummary();
     return;
   }
 
-  const panels = bom.ceiling?.stats?.withReserve ?? bom.ceiling?.stats?.panelsToPurchase ?? 0;
-  const area = moneyArea(bom.ceiling?.area ?? 0);
+  const panels = bom.total.panelsWithReserve ?? 0;
+  const area = moneyArea((Number(bom.ceiling?.area) || 0) + (Number(bom.walls?.area) || 0));
   const cost = bom.total.totalCost ?? 0;
   paintStat($('totalPanels'), panels, formatStatPanels);
   paintStat($('coverageArea'), area, formatStatArea);
+  const grand = partnerGrandTotal(bom, area, cost);
   if (!getPartnerPricing().hidePrices) {
     paintStat($('totalCost'), cost, formatStatCost);
-    const grand = partnerGrandTotal(bom, area, cost);
     if (grand != null) paintStat($('partnerTotalCost'), grand, formatStatCost);
   }
+  syncMobileTotal(getPartnerPricing().hidePrices ? null : grand ?? cost);
   updateMobileSummary();
+}
+
+function syncMobileTotal(amount) {
+  const bar = $('mobileTotalBar');
+  const value = $('mobileTotalValue');
+  if (!bar || !value) return;
+  const show = state.hasResults && amount != null && !getPartnerPricing().hidePrices && isMobileLayout() && !onboardingDemoActive;
+  bar.hidden = !show;
+  document.body.classList.toggle('has-mobile-total', show);
+  if (show) value.textContent = formatStatCost(amount);
 }
 
 function setCalcButtonStale(_isStale) {
@@ -615,7 +630,7 @@ function syncChromeUi() {
 
   const stats = document.querySelector('.workspace-stats');
 
-  if (stats) stats.classList.toggle('is-idle', !ready);
+  if (stats) stats.classList.toggle('is-idle', !state.hasResults);
   syncResultsAsideVisibility();
 
   if ($('downloadBtn')) $('downloadBtn').disabled = !ready;
@@ -797,12 +812,19 @@ function showValidationErrors(errors) {
 }
 
 function partnerCeilingOnly() {
+  if (onboardingDemoActive) return true;
   const params = new URLSearchParams(window.location.search);
-  return params.get('partner') === '1' || params.get('walls') === '0' || params.get('surfaces') === 'ceiling';
+  return params.get('walls') === '0' || params.get('surfaces') === 'ceiling';
 }
 
 function readSelectedWallIds() {
-  return [];
+  if (partnerCeilingOnly()) return [];
+  if (state.inputMode === 'area') {
+    return state.areaWalls.filter((w) => w.enabled && w.area > 0).map((w) => w.id);
+  }
+  const list = $('wallSurfacesList');
+  if (!list) return state.options.selectedWallIds ?? [];
+  return [...list.querySelectorAll('input[type="checkbox"]:checked')].map((el) => el.value);
 }
 
 function renderAreaWallsList() {
@@ -900,7 +922,7 @@ function updateSurfaceGroupsUi() {
   f.wallMountingGroup?.classList.toggle('is-disabled', !wallsOn);
 
   const isArea = state.inputMode === 'area';
-  $('areaWallsBlock')?.toggleAttribute('hidden', false);
+  $('areaWallsBlock')?.toggleAttribute('hidden', !isArea);
   if (isArea) renderAreaWallsList();
 
   const refine = $('refineOpeningsCta');
@@ -1495,8 +1517,11 @@ function validateBeforeCalc() {
 
   if (state.inputMode === 'area') {
     const ceilingArea = parseFloat(f.areaOnlyInput?.value) || 0;
-    if (ceilingArea <= 0) {
-      return ['Укажите площадь потолка'];
+    const walls = partnerCeilingOnly()
+      ? []
+      : state.areaWalls.filter((w) => w.enabled && w.area > 0);
+    if (ceilingArea <= 0 && walls.length === 0) {
+      return ['Укажите площадь потолка или хотя бы одну стену'];
     }
     return [];
   }
@@ -1628,36 +1653,30 @@ async function runCalculation(options = {}) {
   if (!silent) showValidationErrors([]);
 
   const f = els.form;
-  if (partnerCeilingOnly()) {
-    state.areaWalls = [];
-    state.wallResult = null;
-  }
+  const ceilingOnly = partnerCeilingOnly();
+  if (ceilingOnly) state.wallResult = null;
   if (state.inputMode === 'area') {
     const ceilingArea = parseFloat(f.areaOnlyInput?.value) || 0;
-    state.areaWalls = [];
+    const wallIds = ceilingOnly
+      ? []
+      : state.areaWalls.filter((w) => w.enabled && w.area > 0).map((w) => w.id);
     state.options = {
-      calcCeiling: ceilingArea > 0,
-      selectedWallIds: [],
-      calcWalls: false,
+      calcCeiling: ceilingArea > 0 || ceilingOnly,
+      selectedWallIds: wallIds,
+      calcWalls: wallIds.length > 0,
       // По площади нет геометрии для каркаса — только бескаркасный
       ceilingMounting: 'ceiling_frameless',
       wallMounting: 'wall_frameless',
     };
   } else {
+    const selectedWallIds = ceilingOnly ? [] : readSelectedWallIds();
     state.options = {
-      calcCeiling: true,
-      selectedWallIds: [],
-      calcWalls: false,
-      ceilingMounting: 'ceiling_frameless',
-      wallMounting: 'wall_frameless',
+      calcCeiling: ceilingOnly ? true : Boolean(f.calcCeiling?.checked),
+      selectedWallIds,
+      calcWalls: selectedWallIds.length > 0,
+      ceilingMounting: ceilingOnly ? 'ceiling_frameless' : (f.ceilingMounting?.value || 'ceiling_frameless'),
+      wallMounting: ceilingOnly ? 'wall_frameless' : (f.wallMounting?.value || 'wall_frameless'),
     };
-  }
-  if (partnerCeilingOnly()) {
-    state.options.selectedWallIds = [];
-    state.options.calcWalls = false;
-    state.options.calcCeiling = true;
-    state.options.ceilingMounting = 'ceiling_frameless';
-    state.wallResult = null;
   }
 
   let calcRoom = state.room;
@@ -2174,8 +2193,11 @@ async function publishCalcToCabinet(options = {}) {
   if (!objectId && !options.saveRequest) return;
   const area = cabinetCeilingArea();
   if (!(area > 0)) return;
-  const panels = state.bom?.ceiling?.stats?.withReserve ?? state.bom?.ceiling?.stats?.panelsToPurchase ?? 0;
-  const dowels = state.bom?.ceiling?.stats?.dowels?.withReserve ?? 0;
+  const panels = state.bom?.total?.panelsWithReserve
+    ?? state.bom?.ceiling?.stats?.withReserve
+    ?? state.bom?.ceiling?.stats?.panelsToPurchase
+    ?? 0;
+  const dowels = state.bom?.total?.dowelsWithReserve ?? state.bom?.ceiling?.stats?.dowels?.withReserve ?? 0;
   const withPdf = options.withPdf === true;
   const sig = `${objectId}|${Math.round(area * 10) / 10}|${panels}|${withPdf ? 'pdf' : 'area'}`;
   if (!withPdf && sig === lastPublishedSig) return;
@@ -2189,7 +2211,7 @@ async function publishCalcToCabinet(options = {}) {
     panels,
     dowels,
     areaM2: Math.round(area * 10) / 10,
-    panelsCost: state.bom?.ceiling?.stats?.totalCost ?? state.bom?.total?.totalCost ?? null,
+    panelsCost: state.bom?.total?.totalCost ?? state.bom?.ceiling?.stats?.totalCost ?? null,
     installCost: state.bom?.total?.installCost ?? null,
     dowelsCost: state.bom?.total?.dowelsCost ?? null,
     grandTotal: state.bom?.total?.grandTotal ?? null,
@@ -2291,10 +2313,12 @@ function setupMobileActions() {
     if (resultsUnlockedForUi()) scrollMobileResultsIntoView();
   });
   $('mobileResultsBtn')?.addEventListener('click', () => {
-    if (!resultsUnlockedForUi()) {
+    if (!state.hasResults) {
       openMobileParamsAfterSketch();
       return;
     }
+    state.mobileResultsUnlocked = true;
+    updateLayoutMode();
     closeMobileSidebar();
     scrollMobileResultsIntoView();
   });
@@ -2420,7 +2444,7 @@ function applyQueryHandoff() {
   }, 0);
 }
 
-/** Калькулятор считает только бескаркасный потолок: стены и каркас скрыты. */
+/** Ссылка «только потолок» (проблемомер): стены и каркас скрыты. Обычный кабинет считает и стены. */
 function lockPartnerCeiling() {
   document.body.classList.add('ceiling-only');
   state.areaWalls = [];
@@ -2551,7 +2575,7 @@ function init() {
   updateLayoutMode();
   updateResultsPreview();
   loadFromUrl();
-  lockPartnerCeiling();
+  if (partnerCeilingOnly()) lockPartnerCeiling();
   if (!state.inputMode) updateSchemeModeUi();
 
   const appOnboarding = setupAppOnboarding({
@@ -2570,8 +2594,14 @@ function init() {
       syncResultsAsideVisibility();
       updateStatCards();
     },
-    onDemoStart: () => { onboardingDemoActive = true; },
-    onDemoEnd: () => { onboardingDemoActive = false; },
+    onDemoStart: () => {
+      onboardingDemoActive = true;
+      document.body.classList.add('calc-tour');
+    },
+    onDemoEnd: () => {
+      onboardingDemoActive = false;
+      document.body.classList.remove('calc-tour');
+    },
     resetAfterDemo: () => resetUiAfterOnboarding(),
   });
   // Общее обучение стартует только по кнопке «Как работает?»
@@ -2641,6 +2671,7 @@ function resetUiAfterOnboarding() {
     } catch { /* ignore */ }
   } finally {
     onboardingDemoActive = false;
+    document.body.classList.remove('calc-tour');
   }
 }
 

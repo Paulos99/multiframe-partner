@@ -88,6 +88,8 @@ test('проект → калькулятор: в ссылке уже стоит
   );
   assert.match(url, /objectId=room-1/);
   assert.match(url, /area=18/);
+  assert.match(url, /partner=1/);
+  assert.match(url, /walls=0/);
   assert.match(url, /surfaces=ceiling/);
   assert.doesNotMatch(url, /ceiling_framed/);
 });

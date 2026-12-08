@@ -22,11 +22,30 @@ export class WallVisualizer {
 
   resize() {
     if (!this.wallResult) return;
-    const wallLen = this.wallResult.wall.length;
-    const scale = Math.min(600 / wallLen, 400 / this.wallHeight, 80);
-    this.currentScale = Math.max(20, scale);
-    const baseW = wallLen * this.currentScale + 80;
-    const baseH = this.wallHeight * this.currentScale + 60;
+    const wallLen = Math.max(Number(this.wallResult.wall?.length) || 0.1, 0.1);
+    const wallH = Math.max(Number(this.wallHeight) || 0.1, 0.1);
+    const stage = this.canvas.closest('.canvas-stage');
+    const card = this.canvas.closest('.scheme-card');
+    const bar = this.canvas.closest('[data-tab-content="walls"]')?.querySelector('.wall-view-bar');
+    const padX = 56;
+    const padY = 64;
+    let maxW = 640;
+    let maxH = 420;
+    if (stage && stage.clientWidth > 80 && stage.clientHeight > 80) {
+      maxW = stage.clientWidth - 8;
+      maxH = Math.min(stage.clientHeight, this.canvas.parentElement?.clientHeight || stage.clientHeight) - 8;
+    }
+    if (card && card.clientHeight > 80) {
+      const header = card.querySelector('.scheme-header');
+      const room = card.clientHeight - (header?.offsetHeight || 0) - (bar?.offsetHeight || 0) - 16;
+      if (room > 80) maxH = Math.min(maxH, room);
+    }
+    maxW = Math.max(160, maxW);
+    maxH = Math.max(140, maxH);
+    const scale = Math.min((maxW - padX) / wallLen, (maxH - padY) / wallH, 80);
+    this.currentScale = Math.max(6, scale);
+    const baseW = Math.min(maxW, Math.ceil(wallLen * this.currentScale + padX));
+    const baseH = Math.min(maxH, Math.ceil(wallH * this.currentScale + padY));
     this.canvas.style.width = `${baseW}px`;
     this.canvas.style.height = `${baseH}px`;
     this.canvas.width = Math.floor(baseW * this.dpr * 2);

@@ -244,6 +244,15 @@ function totalsRowsList(bom, hidePrices = false) {
           value: formatRub(bom.total.totalCost),
         }
       : null,
+    !hidePrices && bom.total?.installCost != null
+      ? { label: 'Монтаж', value: formatRub(bom.total.installCost) }
+      : null,
+    !hidePrices && bom.total?.dowelsCost != null
+      ? { label: 'Крепёж', value: formatRub(bom.total.dowelsCost) }
+      : null,
+    !hidePrices && (bom.total?.installCost != null || bom.total?.dowelsCost != null)
+      ? { label: 'Итого', value: formatRub(bom.total.grandTotal ?? bom.total.totalCost) }
+      : null,
   ];
 }
 
@@ -262,7 +271,7 @@ export function roomShapeLabel(room) {
   return 'Произвольная';
 }
 
-/** Текст сметы для слоя PDF: без каркаса, стен и слова «полигон». */
+/** Текст сметы для слоя PDF. Стены попадают в строки, только если они есть в расчёте. Слова «полигон» нет. */
 export function pdfPlainLines({ bom, room, hidePrices = false, areaEstimate = false }) {
   const lines = [];
   if (!areaEstimate && room) lines.push(`Форма помещения: ${roomShapeLabel(room)}`);

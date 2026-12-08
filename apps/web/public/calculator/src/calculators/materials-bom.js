@@ -5,7 +5,8 @@ import {
   RESERVES,
   getPartnerPricing,
 } from '../core/constants.js';
-import { calculateFrameMaterials, formatFrameMaterials, MOUNTING_RULES } from './mounting-rules.js';
+import { calculateFrameMaterials, formatFrameMaterials, mergeFrameTotals, MOUNTING_RULES } from './mounting-rules.js';
+import { getBounds } from '../core/polygon-geometry.js';
 
 export function applyPricing(stats) {
   if (!stats) return stats;
@@ -29,32 +30,60 @@ function partnerExtras(areaM2, dowels) {
   return { install, dowelCost };
 }
 
+function num(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function partAreaM2(part) {
+  if (!part) return 0;
+  const direct = num(part.area);
+  if (direct > 0) return direct;
+  const fromStats = num(part.stats?.netArea) || num(part.stats?.coverageArea);
+  if (fromStats > 0) return fromStats;
+  const panels = num(part.stats?.withReserve);
+  return panels > 0 ? panels * PANEL_COVERAGE_AREA : 0;
+}
+
+/** Площадь монтажа: потолок и стены. Старый расчёт без стен даёт только потолок. */
 function resolveCoveredAreaM2(bom) {
-  const area = Number(bom.ceiling?.area ?? 0);
-  const raw =
-    area > 0
-      ? area
-      : Number(bom.ceiling?.stats?.netArea ?? bom.ceiling?.stats?.coverageArea ?? 0) ||
-        (bom.ceiling?.stats?.withReserve > 0 ? bom.ceiling.stats.withReserve * PANEL_COVERAGE_AREA : 0);
+  const raw = partAreaM2(bom?.ceiling) + partAreaM2(bom?.walls);
   if (!(raw > 0)) return 0;
   return Math.round(raw * 100) / 100;
 }
 
-export function buildBOM({ room, ceilingResult, options }) {
-  const { calcCeiling = true } = options || {};
-  const ceilingMounting = 'ceiling_frameless';
+export function buildBOM({ room, ceilingResult, wallResult, options } = {}) {
+  const {
+    calcCeiling = true,
+    calcWalls = true,
+    ceilingMounting = 'ceiling_frameless',
+    wallMounting = 'wall_framed',
+  } = options || {};
 
   const bom = {
     ceiling: null,
     walls: null,
     total: null,
     ceilingMounting,
-    wallMounting: 'wall_frameless',
+    wallMounting,
   };
 
   if (calcCeiling && ceilingResult) {
-    const stats = applyPricing({ ...ceilingResult.stats });
-    const frame = null;
+    const stats = applyPricing({
+      panelsToPurchase: 0,
+      withReserve: 0,
+      ...ceilingResult.stats,
+    });
+    const bounds = getBounds(room?.vertices ?? []);
+    const frame =
+      ceilingMounting === 'ceiling_framed'
+        ? calculateFrameMaterials(
+            'ceiling_framed',
+            bounds.maxX - bounds.minX,
+            bounds.maxY - bounds.minY,
+            { panelCount: ceilingResult.stats?.total ?? ceilingResult.panels?.length ?? 0 },
+          )
+        : null;
 
     bom.ceiling = {
       stats,
@@ -62,25 +91,50 @@ export function buildBOM({ room, ceilingResult, options }) {
       panels: ceilingResult.panels,
       frame,
       mountingLabel: MOUNTING_RULES[ceilingMounting]?.label ?? ceilingMounting,
-      area: room.getTotalArea(),
+      area: typeof room?.getTotalArea === 'function' ? room.getTotalArea() : partAreaM2({ stats }),
     };
   }
 
-  const panelsTotal = bom.ceiling?.stats.withReserve ?? 0;
-  const costTotal = bom.ceiling?.stats.totalCost ?? 0;
-  const dowelsTotal = bom.ceiling?.stats.dowels?.withReserve ?? 0;
+  if (calcWalls && wallResult?.wallResults?.length) {
+    const stats = applyPricing({
+      panelsToPurchase: 0,
+      withReserve: 0,
+      ...wallResult.stats,
+    });
+    let totalFrame = null;
+    if (wallMounting === 'wall_framed') {
+      const wallHeight = num(room?.wallHeight) || 2.7;
+      const wallFrames = wallResult.wallResults.map((wr) =>
+        calculateFrameMaterials('wall_framed', num(wr.wall?.length), wallHeight, {
+          panelCount: wr.panelCount ?? wr.panels?.length ?? 0,
+          openings: wr.openings ?? [],
+        }),
+      );
+      totalFrame = mergeFrameTotals(wallFrames);
+    }
+
+    bom.walls = {
+      stats,
+      wallResults: wallResult.wallResults,
+      frame: totalFrame,
+      mountingLabel: MOUNTING_RULES[wallMounting]?.label ?? wallMounting,
+      area: wallResult.wallResults.reduce((sum, wr) => sum + num(wr.netArea), 0),
+    };
+  }
+
+  const panelsTotal = (bom.ceiling?.stats.withReserve ?? 0) + (bom.walls?.stats.withReserve ?? 0);
+  const costTotal = (bom.ceiling?.stats.totalCost ?? 0) + (bom.walls?.stats.totalCost ?? 0);
+  const dowelsTotal =
+    (bom.ceiling?.stats.dowels?.withReserve ?? 0) + (bom.walls?.stats.dowels?.withReserve ?? 0);
 
   let dowelsForCost = dowelsTotal;
   if (!(dowelsForCost > 0) && panelsTotal > 0) {
-    dowelsForCost = Math.ceil(
-      panelsTotal * RESERVES.dowelsPerPanel * (1 + RESERVES.dowels),
-    );
+    dowelsForCost = Math.ceil(panelsTotal * RESERVES.dowelsPerPanel * (1 + RESERVES.dowels));
   }
   const areaTotal = resolveCoveredAreaM2(bom);
   const extras = partnerExtras(areaTotal, dowelsForCost);
   const pricing = getPartnerPricing();
-
-  const grandTotal = costTotal + (extras.install ?? 0) + (extras.dowelCost ?? 0);
+  const frames = [bom.ceiling?.frame, bom.walls?.frame].filter(Boolean);
 
   bom.total = {
     panelsWithReserve: panelsTotal,
@@ -88,10 +142,11 @@ export function buildBOM({ room, ceilingResult, options }) {
     dowelsWithReserve: dowelsForCost || dowelsTotal,
     installCost: extras.install,
     dowelsCost: extras.dowelCost,
-    grandTotal,
+    grandTotal: costTotal + (extras.install ?? 0) + (extras.dowelCost ?? 0),
+    coveredAreaM2: areaTotal,
     partnerCompany: pricing.company || PARTNER_PRICING.company || '',
-    frame: null,
-    profileLengthM: 0,
+    frame: mergeFrameTotals(frames),
+    profileLengthM: frames.reduce((sum, frame) => sum + num(frame.totalProfileLengthM), 0),
   };
 
   return bom;
@@ -212,7 +267,7 @@ export function renderResultsHtml(bom, { mode = null } = {}) {
     const area = s.netArea ?? s.coverageArea ?? bom.ceiling.area;
     const meta = areaMode
       ? `Оценка по площади · ${fmtArea(area)}`
-      : `${esc(bom.ceiling.schemeName || 'Схема')} · ${fmtArea(area)}`;
+      : `${esc(bom.ceiling.schemeName || 'Схема')} · ${esc(bom.ceiling.mountingLabel || '')} · ${fmtArea(area)}`;
 
     parts.push(`
       <section class="rb-block">
@@ -304,9 +359,23 @@ export function renderResultsHtml(bom, { mode = null } = {}) {
         `<div class="rb-kv"><span>Компания</span><strong>${esc(bom.total.partnerCompany)}</strong></div>`,
       );
     }
-    rows.push(
-      `<div class="rb-kv"><span>Панели</span><strong>${fmtNum(panelsRub)} ₽</strong></div>`,
-    );
+    const ceilingRub = Math.round(bom.ceiling?.stats?.totalCost ?? 0);
+    const wallsRub = Math.round(bom.walls?.stats?.totalCost ?? 0);
+    if (bom.ceiling?.stats) {
+      rows.push(
+        `<div class="rb-kv"><span>Потолок</span><strong>${fmtNum(ceilingRub)} ₽</strong></div>`,
+      );
+    }
+    if (bom.walls?.stats) {
+      rows.push(
+        `<div class="rb-kv"><span>Стены</span><strong>${fmtNum(wallsRub)} ₽</strong></div>`,
+      );
+    }
+    if (!bom.ceiling?.stats && !bom.walls?.stats) {
+      rows.push(
+        `<div class="rb-kv"><span>Панели</span><strong>${fmtNum(panelsRub)} ₽</strong></div>`,
+      );
+    }
     rows.push(
       `<div class="rb-kv rb-kv--install"><span>Монтаж${installHint}</span><strong>${fmtNum(installRub)} ₽</strong></div>`,
     );
@@ -341,7 +410,9 @@ export function formatResultsText(bom, room, { mode = null } = {}) {
       lines.push(`Оценка по площади · ${fmtArea(area)}`);
       lines.push(`Панелей: ${s.panelsToPurchase ?? s.fullPanels ?? 0}`);
     } else {
-      lines.push(bom.ceiling.schemeName || 'Схема');
+      lines.push(
+        [bom.ceiling.schemeName || 'Схема', bom.ceiling.mountingLabel].filter(Boolean).join(' · '),
+      );
       const cut = s.cutPanels ?? 0;
       lines.push(cut > 0
         ? `${s.fullPanels ?? 0} целых + ${cut} с подрезкой`
@@ -358,7 +429,9 @@ export function formatResultsText(bom, room, { mode = null } = {}) {
   if (bom.walls?.stats) {
     const s = bom.walls.stats;
     lines.push('Стены');
-    lines.push(`Оценка по площади · ${fmtArea(bom.walls.area)}`);
+    lines.push(areaMode
+      ? `Оценка по площади · ${fmtArea(bom.walls.area)}`
+      : `${bom.walls.mountingLabel || 'Стены'} · ${fmtArea(bom.walls.area)}`);
     const cut = s.cutPanels ?? 0;
     lines.push((areaMode || cut === 0)
       ? `Панелей: ${s.panelsToPurchase ?? s.fullPanels ?? 0}`
