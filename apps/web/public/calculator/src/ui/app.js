@@ -516,7 +516,9 @@ function paintStat(el, toValue, formatter) {
 
 function updateStatCards() {
   const bom = state.bom;
-  if (!resultsUnlockedForUi() || !bom?.total) {
+  // На телефоне цифры тоже обновляются сами, как на широком экране.
+  // Кнопка «Пересчитать» по-прежнему открывает подробную смету.
+  if (!state.hasResults || !bom?.total) {
     paintStat($('totalPanels'), 0, formatStatPanels);
     paintStat($('coverageArea'), 0, formatStatArea);
     paintStat($('totalCost'), 0, formatStatCost);
@@ -615,7 +617,7 @@ function syncChromeUi() {
 
   const stats = document.querySelector('.workspace-stats');
 
-  if (stats) stats.classList.toggle('is-idle', !ready);
+  if (stats) stats.classList.toggle('is-idle', !state.hasResults);
   syncResultsAsideVisibility();
 
   if ($('downloadBtn')) $('downloadBtn').disabled = !ready;

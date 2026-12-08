@@ -120,6 +120,8 @@ div:focus:not([contenteditable="true"]):not(input):not(textarea) {
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-top: env(safe-area-inset-top, 0px);
     --mobile-footer-h: 72px;
+    /* Высота липкой «Пересчитать»: кнопка 48px + поля обёртки. */
+    --calc-sticky-h: 76px;
 }
 
 /* Чекбоксы в светлой теме — фирменный зелёный */
@@ -4452,6 +4454,25 @@ body {
     min-height: 0;
     display: flex;
     flex-direction: column;
+    gap: 12px;
+}
+
+.sketch-openings-modal__body > .sketch-wall-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    flex: 0 0 auto;
+}
+
+.sketch-openings-modal__body > .sketch-openings-actions--toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    flex: 0 0 auto;
 }
 
 .sketch-openings-modal__workspace {
@@ -4812,6 +4833,9 @@ body {
     overflow-y: auto;
     overflow-x: hidden;
     padding-right: 2px;
+    /* Липкая кнопка перекрывает низ колонки — запас равен её высоте. */
+    padding-bottom: var(--calc-sticky-h);
+    scroll-padding-bottom: var(--calc-sticky-h);
 }
 
 @media (min-width: 900px) {
@@ -5917,7 +5941,7 @@ body.theme-dark .results-preview__fade {
         align-items: flex-start;
     }
 
-    .canvas-wrapper--hero canvas {
+    .canvas-wrapper--hero canvas:not(#wallCanvas) {
         max-width: 100%;
         height: auto !important;
     }
@@ -7586,6 +7610,21 @@ body.theme-dark .results-drawer-backdrop {
         min-height: 0;
     }
 
+    .workspace-canvas__secondary {
+        margin-bottom: calc(var(--mobile-footer-h) + var(--safe-bottom));
+    }
+
+    .workspace[data-view="walls"] .canvas-wrapper--hero {
+        overflow: hidden;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .workspace[data-view="walls"] .canvas-wrapper--hero canvas {
+        max-width: 100%;
+        max-height: 100%;
+    }
+
     /* Let content grow so results are below the fold but scrollable */
     .workspace {
         display: flex;
@@ -7666,7 +7705,8 @@ body.theme-dark .results-drawer-backdrop {
         overflow-y: auto;
         overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
-        padding-bottom: 8px;
+        padding-bottom: calc(var(--calc-sticky-h) + var(--safe-bottom));
+        scroll-padding-bottom: calc(var(--calc-sticky-h) + var(--safe-bottom));
     }
 
     body.mobile-sidebar-open .sidebar-calc-wrap {
