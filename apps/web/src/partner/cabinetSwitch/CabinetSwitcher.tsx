@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { UserRole } from '../../../../../packages/shared/partner';
 import { CloseIcon } from '../../icons';
 import { DEMO_ACCOUNTS } from '../demoSeed';
@@ -89,6 +89,39 @@ function CabinetSwitcherUi() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const current = user?.role ?? null;
+
+  useLayoutEffect(() => {
+    const dock = dockRef.current;
+    const button = buttonRef.current;
+    if (!dock || !button) return;
+    const lift = () => {
+      dock.style.bottom = '';
+      const own = button.getBoundingClientRect();
+      let ceiling = own.top;
+      for (const node of document.body.querySelectorAll('body *')) {
+        if (!(node instanceof HTMLElement) || dock.contains(node)) continue;
+        const style = getComputedStyle(node);
+        if (style.position !== 'fixed' || style.visibility === 'hidden' || style.display === 'none') continue;
+        if (Number(style.opacity) === 0) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.width < 24 || rect.height < 24) continue;
+        const hits = rect.left < own.right - 4 && rect.right > own.left + 4 && rect.top < own.bottom - 4 && rect.bottom > own.top + 4;
+        if (hits) ceiling = Math.min(ceiling, rect.top);
+      }
+      if (ceiling < own.top - 1) {
+        const gap = 16;
+        dock.style.bottom = `${Math.round(window.innerHeight - ceiling + gap)}px`;
+      }
+    };
+    lift();
+    const observer = new MutationObserver(lift);
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', lift);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', lift);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
