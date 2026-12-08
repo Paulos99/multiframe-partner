@@ -64,7 +64,9 @@ export function TrainingVideos({
   }
   return (
     <details className={styles.fold} data-testid="training-videos-fold">
-      <summary className={styles.summary}>Обучающие видео для кабинетов ({items.length})</summary>
+      <summary className={styles.summary}>
+        <span>Обучающие видео для кабинетов ({items.length})</span>
+      </summary>
       <div className={styles.section} data-testid="training-videos">
         {body}
       </div>

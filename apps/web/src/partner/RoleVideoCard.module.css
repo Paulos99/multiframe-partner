@@ -8,10 +8,6 @@
 }
 
 .summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   cursor: pointer;
   list-style: none;
   padding: 12px 14px;
@@ -22,7 +18,14 @@
   display: none;
 }
 
-.summary::after {
+.summary span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.summary span::after {
   content: '';
   flex: 0 0 auto;
   width: 8px;
@@ -33,7 +36,7 @@
   transform: rotate(45deg);
 }
 
-.fold[open] .summary::after {
+.fold[open] .summary span::after {
   transform: rotate(-135deg);
 }
 

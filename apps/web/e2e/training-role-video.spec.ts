@@ -86,7 +86,7 @@ test('админ StP: видны все четыре видео ролей с о
   await expect(nav(page)).toBeVisible();
   await page.getByRole('tab', { name: 'Обучение', exact: true }).or(page.getByRole('button', { name: 'Обучение', exact: true })).first().click();
   await expect(page.getByRole('heading', { level: 2, name: 'Обучение' })).toBeVisible();
-  await page.getByRole('button', { name: /Обучающие видео для кабинетов/ }).click();
+  await page.locator('summary').filter({ hasText: 'Обучающие видео для кабинетов' }).click();
   for (const [, title] of roles) {
     const card = page.getByRole('region', { name: `Обучающее видео: ${title}` });
     await expect(card).toBeVisible();

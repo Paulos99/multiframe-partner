@@ -169,7 +169,7 @@ test('админ меняет роли позже; в закрытой папк�
 
 test('видео: админ удаляет ролик монтажника с подтверждением, открывает ролик замерщика монтажнику и добавляет новое', async ({ page, request }) => {
   await enter(page, 'admin');
-  await page.getByRole('button', { name: /Обучающие видео для кабинетов/ }).click();
+  await page.locator('summary').filter({ hasText: 'Обучающие видео для кабинетов' }).click();
   await shot(page, '05-admin-training-videos', page.getByTestId('training-videos'));
 
   // Удаление с подтверждением: отмена ничего не меняет.
