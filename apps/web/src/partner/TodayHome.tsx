@@ -108,7 +108,7 @@ export function TodayHome({
   const named = Boolean(greetingName(user.displayName));
 
   return (
-    <section className={styles.today} aria-label="Сегодня">
+    <section className={styles.today} aria-label="Сегодня" data-cabinet-home>
       <p className={styles.eyebrow}>Сегодня</p>
       <div className={styles.todayHead}>
         <div>

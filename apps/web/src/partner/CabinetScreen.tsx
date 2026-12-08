@@ -1130,7 +1130,9 @@ function StpManagerCabinet() {
           ) : view === 'analytics' ? (
             <AnalyticsDashboard mode="admin" initialSection="rating" />
           ) : (
-            <HelpTrainingPanel role="stp_manager" />
+            <div data-cabinet-home>
+              <HelpTrainingPanel role="stp_manager" />
+            </div>
           )}
         </TabPanel>
       </FrameBody>
