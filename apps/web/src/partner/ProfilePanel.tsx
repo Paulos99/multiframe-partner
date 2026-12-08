@@ -12,6 +12,8 @@ import { compressAvatar } from './avatar';
 import { m, motionPresets, usePrefersReducedMotion } from './motionBits';
 import { Button } from '../ui/Button';
 import { PasswordInput } from '../ui/PasswordInput';
+import { useInstallOffer } from '../app-shell/InstallAppButton';
+import { usePhoneLayout } from '../app-shell/usePhoneLayout';
 import styles from './ProfilePanel.module.css';
 import { CloseIcon } from '../icons';
 
@@ -39,6 +41,8 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const passwordBtn = useRef<HTMLButtonElement>(null);
   const reduce = usePrefersReducedMotion();
   const remote = hasRemoteApi();
+  const installOffer = useInstallOffer();
+  const narrow = usePhoneLayout();
 
   useEffect(() => {
     const element = dialog.current;
@@ -187,6 +191,18 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           <CloseIcon size="1em" />
         </button>
       </div>
+      {installOffer && !narrow ? (
+        <button
+          type="button"
+          className={styles.install}
+          onClick={() => {
+            onClose();
+            void installOffer.install();
+          }}
+        >
+          Установить приложение
+        </button>
+      ) : null}
       <form className={styles.nameForm} onSubmit={(event) => void saveName(event)}>
         <label>
           Имя

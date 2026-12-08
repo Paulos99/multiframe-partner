@@ -1,9 +1,8 @@
-.fallback {
-  display: flex;
-  justify-content: flex-end;
-  position: static;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 0;
-  background: transparent;
+.promo {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
 }
 
 button.compact.compact {
@@ -19,7 +18,7 @@ button.compact.compact {
   min-height: 40px;
   max-width: 100%;
   margin: 0;
-  padding: 0 12px 0 10px;
+  padding: 0 36px 0 10px;
   border-radius: 999px;
   border: 1px solid var(--cab-border-strong);
   background: var(--cab-card);
@@ -37,6 +36,14 @@ button.compact.compact {
 
 button.compact.compact:active {
   transform: scale(0.98);
+}
+
+button.compact.compact:focus-visible,
+.dismiss:focus-visible,
+.close:focus-visible,
+.ok:focus-visible {
+  outline: 3px solid var(--cab-accent);
+  outline-offset: 2px;
 }
 
 .btnIcon {
@@ -57,7 +64,56 @@ button.compact.compact:active {
   white-space: nowrap;
 }
 
-/* Самые узкие телефоны (360 px): в верхнем ряду шапки только значок, имя кнопки остаётся для скринридера. */
+.dismiss {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cab-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dismiss svg {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  box-sizing: border-box;
+  display: block;
+  border-radius: 999px;
+  background: var(--cab-subtle, var(--cab-accent-soft));
+}
+
+.dismissText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Самые узкие телефоны: в шапке только значок, крестик на углу. */
 @media (max-width: 374px) {
   button.compact.compact {
     width: 40px;
@@ -73,48 +129,66 @@ button.compact.compact:active {
     overflow: hidden;
     clip: rect(0 0 0 0);
   }
+
+  .dismiss {
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
-.hint {
+.float {
   position: fixed;
   z-index: 64;
-  left: max(12px, env(safe-area-inset-left));
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  width: min(220px, calc(100vw - 108px));
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  margin: 0;
-  padding: 8px 2px 8px 10px;
-  border-radius: 14px;
-  background: var(--cab-card);
-  color: var(--cab-ink);
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.float .promo {
+  gap: 8px;
+  padding: 8px;
   border: 1px solid var(--cab-border);
+  border-radius: var(--cab-radius-pill);
+  background: var(--cab-card);
   box-shadow: var(--cab-shadow-md);
 }
 
-.hint p {
-  margin: 0;
-  flex: 1 1 auto;
-  font-size: 0.86rem;
-  line-height: 1.35;
+.float button.compact.compact {
+  padding: 0 12px 0 10px;
 }
 
-.hintClose {
-  appearance: none;
-  flex: 0 0 auto;
-  border: 0;
+.float .dismiss {
+  position: static;
+  transform: none;
+  width: auto;
+  height: 40px;
+  min-height: 40px;
+  margin-left: 0;
+  padding: 0 12px;
+  border: 1px solid var(--cab-border);
+  border-radius: var(--cab-radius-pill);
   background: transparent;
-  color: var(--cab-accent-text);
-  font: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
-  width: 44px;
-  height: 44px;
-  margin: -8px -4px -8px 0;
+  color: var(--cab-muted);
+}
+
+.float .dismiss svg {
+  width: 14px;
+  height: 14px;
   padding: 0;
-  cursor: pointer;
+  background: none;
+}
+
+.float .dismissText {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
 }
 
 .backdrop {
@@ -132,11 +206,20 @@ button.compact.compact:active {
   width: min(480px, 100%);
   max-height: min(86dvh, 640px);
   overflow: auto;
-  background: var(--cab-card);
+  background-color: var(--cab-card, #fff);
   color: var(--cab-ink);
   border-radius: var(--cab-radius-xl) var(--cab-radius-xl) var(--cab-radius-md) var(--cab-radius-md);
   padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
   box-shadow: 0 16px 48px rgba(12, 28, 24, 0.28);
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+.sheet:focus-visible {
+  outline: 3px solid var(--cab-accent);
+  outline-offset: 2px;
 }
 
 .sheetHead {
@@ -154,14 +237,23 @@ button.compact.compact:active {
 
 .close {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
   border: 0;
+  border-radius: 12px;
   background: transparent;
   color: var(--cab-accent-text);
-  font: inherit;
-  font-weight: 700;
-  min-height: 44px;
-  padding: 8px;
   cursor: pointer;
+}
+
+.close svg {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .lead {
@@ -177,6 +269,7 @@ button.compact.compact:active {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  counter-reset: install-step;
 }
 
 .steps li {
@@ -187,6 +280,15 @@ button.compact.compact:active {
   line-height: 1.35;
 }
 
+.steps li::before {
+  counter-increment: install-step;
+  content: counter(install-step);
+  flex: 0 0 1.25rem;
+  font-weight: 750;
+  line-height: 36px;
+  color: var(--cab-accent-text);
+}
+
 .icon {
   width: 36px;
   height: 36px;
@@ -195,6 +297,27 @@ button.compact.compact:active {
   background: var(--cab-accent-soft);
   border-radius: 10px;
   padding: 6px;
+  box-sizing: border-box;
+}
+
+.ok {
+  appearance: none;
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--cab-radius-pill);
+  background: var(--cab-accent);
+  color: var(--cab-on-accent, #fff);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.ok:active {
+  transform: scale(0.98);
 }
 
 :global(body.theme-dark) .compact,
@@ -204,26 +327,49 @@ button.compact.compact:active {
   border-color: var(--cab-border-strong);
 }
 
-:global(body.theme-dark) .hint,
 :global(body.theme-dark) .sheet {
   background: var(--cab-card);
   color: var(--cab-ink);
 }
 
-:global(body.theme-dark) .lead {
+:global(body.theme-dark) .lead,
+:global(body.theme-dark) .dismiss {
   color: var(--cab-muted);
 }
 
 :global(body.theme-dark) .close,
-:global(body.theme-dark) .hintClose,
 :global(body.theme-dark) .icon {
   color: var(--cab-accent-text);
 }
 
-@media (display-mode: standalone), (display-mode: fullscreen) {
-  .fallback,
-  .compact,
-  .hint {
+@media (min-width: 641px) {
+  .backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sheet {
+    width: min(420px, 100%);
+    border-radius: var(--cab-radius-xl);
+    padding: 22px 22px 20px;
+  }
+
+  .ok {
+    width: auto;
+    min-width: 160px;
+    margin-left: auto;
+  }
+}
+
+@media (display-mode: standalone) {
+  .promo {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.compact.compact:active,
+  .ok:active {
+    transform: none;
   }
 }

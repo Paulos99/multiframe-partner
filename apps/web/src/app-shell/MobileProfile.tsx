@@ -5,6 +5,7 @@ import { ProfilePanel } from '../partner/ProfilePanel';
 import { usePartner } from '../partner/PartnerContext';
 import { AnimatePresence } from '../partner/motionBits';
 import { Button } from '../ui/Button';
+import { useInstallOffer } from './InstallAppButton';
 import { canSendFeedback } from '../../../../packages/shared/feedback.js';
 import { FeedbackDialog } from '../partner/feedback/FeedbackDialog';
 import styles from './MobileProfile.module.css';
@@ -63,6 +64,7 @@ export function MobileProfileScreen({
   editToken?: number;
 }) {
   const { user } = usePartner();
+  const installOffer = useInstallOffer();
   const avatar = useAvatar();
   const [editing, setEditing] = useState(false);
   const [feedback, setFeedback] = useState(false);
@@ -90,6 +92,14 @@ export function MobileProfileScreen({
         </Button>
         <p className={styles.hint}>Имя, фото, логин и пароль.</p>
       </div>
+      {installOffer ? (
+        <div className={styles.card}>
+          <Button variant="secondary" fullWidth onClick={() => void installOffer.install()}>
+            Установить приложение
+          </Button>
+          <p className={styles.hint}>Ярлык кабинета на экране телефона.</p>
+        </div>
+      ) : null}
       {canSendFeedback(user?.role) ? (
         <div className={styles.card}>
           <Button variant="secondary" fullWidth onClick={() => setFeedback(true)}>
