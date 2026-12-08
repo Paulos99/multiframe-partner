@@ -241,3 +241,50 @@ describe('демо-менеджер StP для уже развёрнутой д�
     assert.equal(ensureDemoStpManager(demo), false);
   });
 });
+
+describe('отключение входа компании и менеджера StP', () => {
+  test('компания: вход закрыт у всех, данные целы, потом вход снова открыт', async () => {
+    const admin = await login('admin', 'admin1234');
+    const ownerToken = await login('partner1', 'demo1234');
+    const owner = read(await call('GET', '/auth/me', { token: ownerToken })).user;
+    const staffToken = await login('sales1', 'exec1234');
+    const before = read(await call('GET', '/objects', { token: ownerToken }));
+    assert.equal(Array.isArray(before.objects), true);
+    const listed = read(await call('GET', '/admin/partners', { token: admin })).partners;
+    const card = listed.find((row) => row.user.id === owner.id);
+    assert.equal(card.org.loginDisabled === true, false, 'у старой компании поля нет или оно выключено');
+
+    const off = await call('PATCH', `/admin/partners/${owner.id}`, { token: admin, body: { loginDisabled: true } });
+    assert.equal(off.statusCode, 200, off.body);
+    assert.equal(read(off).loginDisabled, true);
+    assert.equal((await call('POST', '/auth/login', { body: { login: 'partner1', password: 'demo1234' } })).statusCode, 401);
+    assert.equal((await call('POST', '/auth/login', { body: { login: 'sales1', password: 'exec1234' } })).statusCode, 401);
+    assert.equal((await call('GET', '/objects', { token: ownerToken })).statusCode, 401);
+    assert.equal((await call('GET', '/objects', { token: staffToken })).statusCode, 401);
+    assert.equal((await call('POST', '/auth/invite', { token: admin, body: { userId: owner.id } })).statusCode, 409);
+
+    const on = await call('PATCH', `/admin/partners/${owner.id}`, { token: admin, body: { loginDisabled: false } });
+    assert.equal(on.statusCode, 200, on.body);
+    assert.equal(read(on).loginDisabled, false);
+    const ownerAgain = await login('partner1', 'demo1234');
+    const after = read(await call('GET', '/objects', { token: ownerAgain }));
+    assert.equal(after.objects.length, before.objects.length);
+    const city = await call('PATCH', `/admin/partners/${owner.id}`, { token: admin, body: { city: 'Казань' } });
+    assert.equal(city.statusCode, 200, city.body);
+  });
+
+  test('менеджер StP: вход и ссылка закрыты, потом снова открыты', async () => {
+    const admin = await login('admin', 'admin1234');
+    const managerToken = await login('stpmgr1', 'exec1234');
+    const manager = read(await call('GET', '/auth/me', { token: managerToken })).user;
+    const off = await call('PATCH', `/admin/stp-managers/${manager.id}`, { token: admin, body: { loginDisabled: true } });
+    assert.equal(off.statusCode, 200, off.body);
+    assert.equal(read(off).loginDisabled, true);
+    assert.equal((await call('POST', '/auth/login', { body: { login: 'stpmgr1', password: 'exec1234' } })).statusCode, 401);
+    assert.equal((await call('GET', '/auth/me', { token: managerToken })).statusCode, 401);
+    assert.equal((await call('POST', '/auth/invite', { token: admin, body: { userId: manager.id } })).statusCode, 409);
+    const on = await call('PATCH', `/admin/stp-managers/${manager.id}`, { token: admin, body: { loginDisabled: false } });
+    assert.equal(on.statusCode, 200, on.body);
+    await login('stpmgr1', 'exec1234');
+  });
+});

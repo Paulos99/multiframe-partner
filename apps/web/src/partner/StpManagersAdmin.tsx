@@ -3,13 +3,16 @@ import { Button } from '../ui/Button';
 import { PasswordInput } from '../ui/PasswordInput';
 import { Skeleton } from './Skeleton';
 import { generatePassword } from './PartnerContext';
-import { ActivationLinkButton } from './ActivationLinkButton';
+import { useActivationLink } from './ActivationLinkButton';
+import { AccessDialog, DeleteForeverDialog, RowActionsMenu, type RowMenuItem } from './RowActionsMenu';
 import { canIssueLinks } from './activation';
 import {
   createStpManager,
   deleteStpManager,
   listStpManagers,
+  managerDeleteLead,
   resetStpManagerPassword,
+  setStpManagerDisabled,
   type StpManagerRow,
 } from './stpManagers';
 import styles from './partner.module.css';
@@ -49,7 +52,7 @@ export function StpManagersAdmin() {
       setNotice(
         res.password
           ? `Создан менеджер StP ${res.login} · пароль: ${res.password}`
-          : `Создан менеджер StP ${res.login}. Пароля пока нет: нажмите «Ссылка для входа» в его строке.`,
+          : `Создан менеджер StP ${res.login}. Пароля пока нет: откройте «⋯» в строке и выберите «Ссылка для входа».`,
       );
       setLogin('');
       setPassword('');
@@ -74,8 +77,19 @@ export function StpManagersAdmin() {
     }
   }
 
+  async function onSetDisabled(row: StpManagerRow, nextDisabled: boolean) {
+    try {
+      await setStpManagerDisabled(row.id, nextDisabled);
+      setErr(null);
+      setNotice(nextDisabled ? `Вход ${row.login} отключён. Данные на месте.` : `Вход ${row.login} снова открыт.`);
+      await reload();
+    } catch (ex) {
+      setNotice(null);
+      setErr(ex instanceof Error ? ex.message : 'Ошибка');
+    }
+  }
+
   async function onDelete(row: StpManagerRow) {
-    if (!confirm(`Удалить менеджера StP ${row.displayName} (${row.login})? Доступ пропадёт сразу.`)) return;
     try {
       await deleteStpManager(row.id);
       setNotice(null);
@@ -129,7 +143,7 @@ export function StpManagersAdmin() {
             </div>
             {canIssueLinks() ? (
               <p className={styles.hint}>
-                Пароль можно не задавать: нажмите «Ссылка для входа» в строке менеджера, он придумает пароль сам.
+                Пароль можно не задавать: откройте «⋯» в строке и выберите «Ссылка для входа», он придумает пароль сам.
               </p>
             ) : null}
             {err ? (
@@ -156,28 +170,107 @@ export function StpManagersAdmin() {
       ) : null}
       <div className={styles.table}>
         {(rows || []).map((row) => (
-          <div key={row.id} className={styles.tableRow} data-stp-manager={row.login}>
-            <div>
-              <strong>{row.displayName}</strong>
-              <div className={styles.hint}>
-                {row.login}
-                {row.pendingActivation ? ' · ждёт активации' : ''}
-                {row.lastLogin ? ` · вход ${new Date(row.lastLogin).toLocaleDateString('ru-RU')}` : ''}
-              </div>
-            </div>
-            <div className={styles.rowActions}>
-              <ActivationLinkButton userId={row.id} userName={row.displayName} />
-              <button type="button" className={styles.ghost} onClick={() => void onReset(row)}>
-                Новый пароль
-              </button>
-              <button type="button" className={styles.danger} onClick={() => void onDelete(row)}>
-                Удалить
-              </button>
-            </div>
-          </div>
+          <ManagerPersonRow
+            key={row.id}
+            row={row}
+            onReset={() => void onReset(row)}
+            onSetDisabled={(next) => void onSetDisabled(row, next)}
+            onDelete={() => void onDelete(row)}
+          />
         ))}
         {rows && !rows.length ? <p className={styles.lead}>Пока нет менеджеров StP</p> : null}
       </div>
+    </div>
+  );
+}
+
+function ManagerPersonRow({
+  row,
+  onReset,
+  onSetDisabled,
+  onDelete,
+}: {
+  row: StpManagerRow;
+  onReset: () => void;
+  onSetDisabled: (next: boolean) => void;
+  onDelete: () => void;
+}) {
+  const link = useActivationLink(row.id, row.displayName);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const disabled = Boolean(row.loginDisabled);
+  const items: Array<RowMenuItem | 'separator'> = [];
+  if (link.enabled) {
+    items.push({
+      id: 'link',
+      label: link.busy ? 'Создаём…' : 'Ссылка для входа',
+      disabled: link.busy || disabled,
+      reason: disabled ? 'Сначала включите вход' : undefined,
+      onSelect: () => void link.issue(),
+    });
+  }
+  items.push(
+    {
+      id: 'password',
+      label: 'Новый пароль',
+      disabled,
+      reason: disabled ? 'Сначала включите вход' : undefined,
+      onSelect: onReset,
+    },
+    'separator',
+    {
+      id: 'disable',
+      label: disabled ? 'Включить вход' : 'Отключить вход',
+      hint: disabled ? undefined : 'данные сохранятся, можно вернуть',
+      onSelect: () => setAccessOpen(true),
+    },
+    { id: 'delete', label: 'Удалить', danger: true, onSelect: () => setConfirmDelete(true) },
+  );
+  return (
+    <div className={styles.tableRow} data-stp-manager={row.login}>
+      <div>
+        <strong>{row.displayName}</strong>
+        <div className={styles.hint}>
+          {row.login}
+                {row.loginDisabled ? ' · вход отключён' : ''}
+                {row.pendingActivation ? ' · ждёт активации' : ''}
+          {row.lastLogin ? ` · вход ${new Date(row.lastLogin).toLocaleDateString('ru-RU')}` : ''}
+        </div>
+      </div>
+      <div className={styles.rowActions}>
+        <RowActionsMenu items={items} />
+      </div>
+      {link.dialog}
+      {accessOpen ? (
+        <AccessDialog
+          enable={disabled}
+          lead={
+            disabled
+              ? `${row.displayName} снова сможет войти.`
+              : `${row.displayName} не сможет войти. Данные сохранятся, доступ можно вернуть.`
+          }
+          onConfirm={() => {
+            setAccessOpen(false);
+            onSetDisabled(!disabled);
+          }}
+          onClose={() => setAccessOpen(false)}
+        />
+      ) : null}
+      {confirmDelete ? (
+        <DeleteForeverDialog
+          lead={managerDeleteLead(row.displayName, row.login)}
+          offerDisable={!disabled}
+          onDisable={() => {
+            setConfirmDelete(false);
+            onSetDisabled(true);
+          }}
+          onDelete={() => {
+            setConfirmDelete(false);
+            onDelete();
+          }}
+          onClose={() => setConfirmDelete(false)}
+        />
+      ) : null}
     </div>
   );
 }

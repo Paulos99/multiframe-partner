@@ -1,3 +1,54 @@
+.fold {
+  margin-bottom: 14px;
+  border: 1px solid var(--cab-border);
+  border-radius: var(--cab-radius-md);
+  background: var(--cab-card);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 12px 14px;
+  font-weight: 750;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.summary span::after {
+  content: '';
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.fold[open] .summary span::after {
+  transform: rotate(-135deg);
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--cab-accent, #1f8a70);
+  outline-offset: 2px;
+}
+
+.fold .section {
+  padding: 0 14px 14px;
+}
+
 .card {
   display: grid;
   gap: 12px;

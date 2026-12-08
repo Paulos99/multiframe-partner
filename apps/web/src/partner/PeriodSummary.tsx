@@ -8,6 +8,8 @@ import {
   type SummaryConclusion,
 } from '../../../../packages/shared/periodSummary';
 import { fetchPeriodSummary, formatPeriodLabel, ymdLocal, type ServerPeriodSummary } from './analytics';
+import { PartnerCityBar, SortableTh } from './PartnerCityBar';
+import { usePartnerDirectory } from './usePartnerDirectory';
 import styles from './partner.module.css';
 
 /** Что показываем: собранная сводка, откуда она и с чем сравнивали. */
@@ -287,6 +289,20 @@ function MiniSpark({ points }: { points?: number[] }) {
   );
 }
 
+const COMPARE_SORT = [
+  { key: 'name', label: 'Партнёр' },
+  { key: 'city', label: 'Город' },
+  { key: 'spark', label: '8 недель' },
+  { key: 'rooms', label: 'Комнаты' },
+  { key: 'problemomer', label: 'Проблемомер' },
+  { key: 'quote', label: 'До КП' },
+  { key: 'completed', label: 'Завершено' },
+  { key: 'sum', label: 'Сумма' },
+  { key: 'training', label: 'Обучение' },
+  { key: 'status', label: 'Статус' },
+  { key: 'activity', label: 'Активность' },
+] as const;
+
 export function PartnerComparisonTable({
   rows,
   onOpen,
@@ -294,26 +310,49 @@ export function PartnerComparisonTable({
   rows: PartnerComparisonRow[];
   onOpen?: (orgId: string) => void;
 }) {
+  const dir = usePartnerDirectory(rows, {
+    name: (row) => row.name,
+    city: (row) => row.city || '',
+    columns: [
+      { key: 'name', kind: 'text', value: (row) => row.name },
+      { key: 'city', kind: 'city', value: (row) => row.city || '' },
+      { key: 'spark', kind: 'number', value: (row) => (row.spark || []).reduce((sum, value) => sum + value, 0) },
+      { key: 'rooms', kind: 'number', value: (row) => row.rooms },
+      { key: 'problemomer', kind: 'number', value: (row) => row.problemomer },
+      { key: 'quote', kind: 'number', value: (row) => row.quotePct },
+      { key: 'completed', kind: 'number', value: (row) => row.completed },
+      { key: 'sum', kind: 'number', value: (row) => row.salesSum },
+      { key: 'training', kind: 'number', value: (row) => (row.trainingTotal ? (row.trainingPassed ?? 0) / row.trainingTotal : null) },
+      { key: 'status', kind: 'text', value: (row) => (row.status === 'help' ? 'Нужна помощь' : 'Растёт') },
+      { key: 'activity', kind: 'number', value: (row) => row.inactiveDays },
+    ],
+  });
   if (!rows.length) return <p className={styles.lead}>Партнёров пока нет</p>;
   return (
+    <>
+      <PartnerCityBar
+        cities={dir.cities}
+        withoutCity={dir.withoutCity}
+        city={dir.city}
+        onCity={dir.setCity}
+        query={dir.query}
+        onQuery={dir.setQuery}
+        sort={dir.sort}
+        sortColumns={COMPARE_SORT}
+        onSort={dir.pickSort}
+      />
+      {dir.rows.length ? (
     <div className={styles.dashTableScroll} data-partner-comparison>
       <table className={styles.dashTable}>
         <thead>
           <tr>
-            <th>Партнёр</th>
-            <th>8 недель</th>
-            <th>Комнаты</th>
-            <th>Проблемомер</th>
-            <th>До КП</th>
-            <th>Завершено</th>
-            <th>Сумма</th>
-            <th>Обучение</th>
-            <th>Статус</th>
-            <th>Активность</th>
+            {COMPARE_SORT.map((column) => (
+              <SortableTh key={column.key} label={column.label} column={column.key} sort={dir.sort} onSort={dir.toggleSort} />
+            ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {dir.rows.map((r) => (
             <tr
               key={r.orgId}
               data-partner-row={r.orgId}
@@ -328,8 +367,8 @@ export function PartnerComparisonTable({
                 ) : (
                   r.name
                 )}
-                {r.city ? <span className={styles.hint}> · {r.city}</span> : null}
               </td>
+              <td data-label="Город">{r.city || '—'}</td>
               <td data-label="8 недель"><MiniSpark points={r.spark} /></td>
               <td data-label="Комнаты">
                 <TrendCell value={String(r.rooms)} trend={r.trendRooms} />
@@ -353,5 +392,9 @@ export function PartnerComparisonTable({
         </tbody>
       </table>
     </div>
+      ) : (
+        <p className={styles.lead}>Ничего не найдено</p>
+      )}
+    </>
   );
 }

@@ -1,6 +1,6 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ROLE_LABELS, normalizeRole, type UserRole } from '../../../../packages/shared/partner';
-import { formatRub, buildPartnerComparison, previousRange } from '../../../../packages/shared/periodSummary';
+import { formatRub, buildPartnerComparison, previousRange, type PartnerComparisonRow } from '../../../../packages/shared/periodSummary';
 import { refusalStats } from '../../../../packages/shared/refusal.js';
 import {
   ROOM_FUNNEL_STAGES,
@@ -18,6 +18,8 @@ import { demoTrainingFor } from '../../../../packages/shared/trainingDemo.js';
 import { summarizeUserTraining } from '../../../../packages/shared/trainingStats.js';
 import type { TrainerRoute } from '../trainer/route';
 import { AnimatedNumber, useStaggerIn } from '../ui/gsapMotion';
+import { PartnerCityBar, SortableTh } from './PartnerCityBar';
+import { usePartnerDirectory } from './usePartnerDirectory';
 import styles from './AnalyticsOverview.module.css';
 
 type Room = {
@@ -193,7 +195,12 @@ function Funnel({
           );
         })}
       </ol>
-      {current.sentence ? <p className={styles.note} data-tone={tone}><b>Вывод:</b> {current.sentence}</p> : null}
+      {current.sentence ? (
+        <p className={`${styles.note} ${styles.noteStack}`} data-tone={tone}>
+          <b>Вывод:</b>
+          <span>{current.sentence}</span>
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -219,6 +226,104 @@ function signalAction(id: string): string {
   if (id.endsWith(':stuck')) return 'Открыть';
   if (id.endsWith(':example')) return 'Подробнее';
   return 'Карточка';
+}
+
+const NETWORK_SORT = [
+  { key: 'name', label: 'Компания' },
+  { key: 'city', label: 'Город' },
+  { key: 'rooms', label: 'Комнаты' },
+  { key: 'quote', label: 'До КП' },
+  { key: 'sales', label: 'Завершено, ₽' },
+  { key: 'refusals', label: 'Отказы' },
+  { key: 'spark', label: '8 недель' },
+  { key: 'training', label: 'Обучение' },
+  { key: 'activity', label: 'Последняя активность' },
+  { key: 'status', label: 'Статус' },
+] as const;
+
+function NetworkPartnersTable({
+  rows,
+  onOpen,
+  onRows,
+}: {
+  rows: PartnerComparisonRow[];
+  onOpen?: (orgId: string) => void;
+  /** Сколько строк уже на экране и сколько их в текущем списке (после фильтра). */
+  onRows?: (shown: number, total: number) => void;
+}) {
+  const dir = usePartnerDirectory(rows, {
+    name: (row) => row.name,
+    city: (row) => row.city || '',
+    columns: [
+      { key: 'name', kind: 'text', value: (row) => row.name },
+      { key: 'city', kind: 'city', value: (row) => row.city || '' },
+      { key: 'rooms', kind: 'number', value: (row) => row.rooms },
+      { key: 'quote', kind: 'number', value: (row) => row.quotePct },
+      { key: 'sales', kind: 'number', value: (row) => row.salesSum },
+      { key: 'refusals', kind: 'number', value: (row) => row.refusedPct },
+      { key: 'spark', kind: 'number', value: (row) => (row.spark || []).reduce((sum, value) => sum + value, 0) },
+      { key: 'training', kind: 'number', value: (row) => (row.trainingTotal ? (row.trainingPassed ?? 0) / row.trainingTotal : null) },
+      { key: 'activity', kind: 'number', value: (row) => row.inactiveDays },
+      { key: 'status', kind: 'text', value: (row) => (row.status === 'help' ? 'Нужна помощь' : 'Растёт') },
+    ],
+  });
+  useEffect(() => {
+    onRows?.(dir.rows.length, dir.matched);
+  }, [dir.rows.length, dir.matched, onRows]);
+  if (!rows.length) return null;
+  return (
+    <section className={styles.panel} data-stagger aria-label="Компании" data-testid="analytics-partners">
+      <h3>Компании</h3>
+      <p className={styles.lead}>Строка открывает карточку партнёра: воронка, команда, обучение, журнал помощи.</p>
+      <PartnerCityBar
+        cities={dir.cities}
+        withoutCity={dir.withoutCity}
+        city={dir.city}
+        onCity={dir.setCity}
+        query={dir.query}
+        onQuery={dir.setQuery}
+        sort={dir.sort}
+        sortColumns={NETWORK_SORT}
+        onSort={dir.pickSort}
+      />
+      {dir.rows.length ? (
+        <div className={`${styles.tableWrap} ${styles.cards}`}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                {NETWORK_SORT.map((column) => (
+                  <SortableTh key={column.key} label={column.label} column={column.key} sort={dir.sort} onSort={dir.toggleSort} />
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {dir.rows.map((row) => (
+                <tr key={row.orgId}>
+                  <td data-label="Компания">
+                    <button type="button" className={styles.action} onClick={() => onOpen?.(row.orgId)}>
+                      <span className={styles.who}>{row.name}</span>
+                    </button>
+                  </td>
+                  <td data-label="Город">{row.city || '—'}</td>
+                  <td data-label="Комнаты">{row.rooms} {row.trendRooms === 'up' ? <span className={styles.up}>▲</span> : row.trendRooms === 'down' ? <span className={styles.down}>▼</span> : null}</td>
+                  <td data-label="До КП">{row.quotePct == null ? '—' : `${row.quotePct}%`}</td>
+                  <td data-label="Завершено, ₽">{formatRub(row.salesSum)} {row.trendSales === 'up' ? <span className={styles.up}>▲</span> : row.trendSales === 'down' ? <span className={styles.down}>▼</span> : null}</td>
+                  <td data-label="Отказы" className={row.refusedPct != null && row.refusedPct >= 40 ? styles.down : undefined}>{row.refusedPct == null ? '—' : `${row.refusedPct}%`}</td>
+                  <td data-label="8 недель">{row.spark ? <Spark points={row.spark} /> : '—'}</td>
+                  <td data-label="Обучение">{row.trainingTotal ? `${row.trainingPassed ?? 0} из ${row.trainingTotal}` : '—'}</td>
+                  <td data-label="Последняя активность">{row.inactiveDays == null ? 'нет данных' : row.inactiveDays <= 0 ? 'сегодня' : `${row.inactiveDays} дн. назад`}</td>
+                  <td data-label="Статус">{row.status === 'help' ? <span className={styles.badge} data-status="help">Нужна помощь</span> : <span className={styles.badge} data-status="growing">Растёт</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className={styles.lead}>Ничего не найдено</p>
+      )}
+      <p className={styles.foot}>Колонки «Входы · Проблемомер · Калькулятор · PDF · Шаринг · м² · Панели» остаются на вкладке «Компании», раздел «Работа с инструментами».</p>
+    </section>
+  );
 }
 
 export function AnalyticsOverview({
@@ -266,6 +371,11 @@ export function AnalyticsOverview({
     });
   };
   const helpId = useId();
+  const [rowWindow, setRowWindow] = useState<{ shown: number; total: number } | null>(null);
+  const reportRows = useCallback((shown: number, total: number) => {
+    setRowWindow((prev) => (prev && prev.shown === shown && prev.total === total ? prev : { shown, total }));
+  }, []);
+  const allRowsShown = rowWindow != null && rowWindow.shown >= rowWindow.total;
   const trained = withTraining(people);
   const prev = previousRange(from, to);
   const mineRooms = variant === 'mine'
@@ -594,49 +704,8 @@ export function AnalyticsOverview({
         </section>
       ) : null}
 
-      {variant === 'network' && partners.length ? (
-        <section className={styles.panel} data-stagger aria-label="Компании">
-          <h3>Компании</h3>
-          <p className={styles.lead}>Строка открывает карточку партнёра: воронка, команда, обучение, журнал помощи.</p>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Компания</th>
-                  <th>Комнаты</th>
-                  <th>До КП</th>
-                  <th>Завершено, ₽</th>
-                  <th>Отказы</th>
-                  <th>8 недель</th>
-                  <th>Обучение</th>
-                  <th>Последняя активность</th>
-                  <th>Статус</th>
-                </tr>
-              </thead>
-              <tbody>
-                {partners.map((row) => (
-                  <tr key={row.orgId}>
-                    <td>
-                      <button type="button" className={styles.action} onClick={() => onOpenPartner?.(row.orgId)}>
-                        <span className={styles.who}>{row.name}</span>
-                        {row.city ? <span className={styles.city}> · {row.city}</span> : null}
-                      </button>
-                    </td>
-                    <td>{row.rooms} {row.trendRooms === 'up' ? <span className={styles.up}>▲</span> : row.trendRooms === 'down' ? <span className={styles.down}>▼</span> : null}</td>
-                    <td>{row.quotePct == null ? '—' : `${row.quotePct}%`}</td>
-                    <td>{formatRub(row.salesSum)} {row.trendSales === 'up' ? <span className={styles.up}>▲</span> : row.trendSales === 'down' ? <span className={styles.down}>▼</span> : null}</td>
-                    <td className={row.refusedPct != null && row.refusedPct >= 40 ? styles.down : undefined}>{row.refusedPct == null ? '—' : `${row.refusedPct}%`}</td>
-                    <td>{row.spark ? <Spark points={row.spark} /> : '—'}</td>
-                    <td>{row.trainingTotal ? `${row.trainingPassed ?? 0} из ${row.trainingTotal}` : '—'}</td>
-                    <td>{row.inactiveDays == null ? 'нет данных' : row.inactiveDays <= 0 ? 'сегодня' : `${row.inactiveDays} дн. назад`}</td>
-                    <td>{row.status === 'help' ? <span className={styles.badge} data-status="help">Нужна помощь</span> : <span className={styles.badge} data-status="growing">Растёт</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className={styles.foot}>Колонки «Входы · Проблемомер · Калькулятор · PDF · Шаринг · м² · Панели» остаются на вкладке «Компании», раздел «Работа с инструментами».</p>
-        </section>
+      {variant === 'network' ? (
+        <NetworkPartnersTable rows={partners} onOpen={onOpenPartner} onRows={reportRows} />
       ) : null}
 
       {variant === 'company' && staff.length ? (
@@ -678,13 +747,13 @@ export function AnalyticsOverview({
         </section>
       ) : null}
 
-      {extra ? (
+      {extra && !allRowsShown ? (
         <button type="button" className={styles.more} aria-expanded={more} id={helpId} onClick={() => setMore((value) => !value)}>
           {more ? 'Свернуть' : 'Показать ещё'}
         </button>
       ) : null}
     </div>
-    {extra && more ? <div className={styles.foldInner}>{extra}</div> : null}
+    {extra && (more || allRowsShown) ? <div className={styles.foldInner}>{extra}</div> : null}
     </div>
   );
 }

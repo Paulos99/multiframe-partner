@@ -36,11 +36,11 @@
 
 | Путь | Назначение |
 |---|---|
-| `/admin/partners`, `/admin/partners/{partnerUserId}` | партнёры: список, создание, удаление |
+| `/admin/partners`, `/admin/partners/{partnerUserId}` | партнёры: список, создание, удаление. `PATCH` с `{loginDisabled}` закрывает или открывает вход всей компании, данные не удаляются. Нет поля — вход открыт |
 | `POST /admin/partners/{partnerUserId}/approve`, `POST /admin/partners/{partnerUserId}/reject` | заявка самостоятельной регистрации: подтвердить или отклонить (`{reason}` необязательно). Отклонение закрывает вход всем пользователям компании (403, `code: registration_rejected`); подтверждение открывает снова |
 | `/admin/partners/reset-password` | новый пароль владельца партнёра или менеджера StP |
 | `/admin/stp-managers` | менеджеры StP: `GET` список, `POST` создание |
-| `/admin/stp-managers/{managerId}` | `DELETE` удаление менеджера StP |
+| `/admin/stp-managers/{managerId}` | `DELETE` удаление менеджера StP. `PATCH` с `{loginDisabled}` закрывает или открывает его вход |
 | `/admin/stp-admins` | администраторы StP: `GET` список, `POST` создание |
 | `/admin/stp-admins/reset-password` | новый пароль администратора StP |
 | `/admin/stp-admins/{adminId}` | `PATCH` отключить/включить или переименовать; `DELETE` удаление. Нельзя удалить/отключить себя и последнего активного администратора |
@@ -91,7 +91,7 @@
 | `/analytics/partner-rating` | Рейтинг партнёров за период (`from`, `to`) и сигналы «кому позвонить». Админ StP. Менеджер StP — только при `networkAccess`. Владелец, менеджер, замерщик и монтажник — 403. Новых переменных окружения нет |
 | `/training/sync` | журнал тренажёра сотрудника |
 | `/training/me`, `/training/org` | своя сводка, сводка компании (owner) |
-| `/training/companies`, `/training/user/{userId}` | сеть компаний и сотрудник (admin) |
+| `/training/companies`, `/training/user/{userId}` | сеть компаний и сотрудник (admin). В `/training/companies` поле `stpTeam`: админы и менеджеры StP |
 
 ## Материалы
 

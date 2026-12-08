@@ -45,8 +45,16 @@ test('администраторы StP внутри «Кабинеты»: спи
   await expect(block.getByRole('status')).toContainText('ui.new.admin');
   await expect(block.locator('[data-stp-admin="ui.new.admin"]')).toContainText('Анна Админова');
 
-  // Себя удалить нельзя: кнопка неактивна.
-  await expect(block.locator('[data-stp-admin="ui.admin"]').getByRole('button', { name: 'Удалить', exact: true })).toBeDisabled();
+  // Себя удалить нельзя: пункт меню неактивен и объясняет почему.
+  const selfRow = block.locator('[data-stp-admin="ui.admin"]');
+  await selfRow.getByRole('button', { name: 'Действия', exact: true }).click();
+  const removeSelf = page.getByRole('menuitem', { name: /Удалить/ });
+  await expect(removeSelf).toBeDisabled();
+  await expect(removeSelf).toContainText('Нельзя удалить себя');
+  const disableSelf = page.getByRole('menuitem', { name: /Отключить вход/ });
+  await expect(disableSelf).toBeDisabled();
+  await expect(disableSelf).toContainText('Нельзя отключить себя');
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
   await enter(page, 'ui.new.admin', 'new-admin-password');

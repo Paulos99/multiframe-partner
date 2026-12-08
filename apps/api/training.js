@@ -8,8 +8,9 @@
  *   POST /training/sync                {attempts:[], materials:[]} — свой журнал, любой сотрудник компании и владелец
  *   GET  /training/me                  сводка по себе
  *   GET  /training/org[?orgId=]        таблица по сотрудникам: владелец — своей компании, админ — любой (orgId обязателен)
- *   GET  /training/companies           сводка по всем компаниям — только админ
- *   GET  /training/user/<id сотрудника> страница сотрудника: владелец — своей компании, админ — любой, сотрудник — себя
+ *   GET  /training/companies           сводка по всем компаниям и команда StP (stpTeam) — только админ
+ *   GET  /training/user/<id сотрудника> страница сотрудника: владелец — своей компании, админ — любой, сотрудник — себя.
+ *                                Админ также открывает админов и менеджеров StP, даже без занятий.
  *
  * Менеджер, замерщик и монтажник чужого обучения не видят. Для демо-компаний к настоящим записям добавляются
  * готовые данные (`packages/shared/trainingDemo.js`), в бакет они не пишутся.
@@ -23,6 +24,7 @@ import {
   mergeTrainingDocument,
   normalizeTrainingDoc,
   viewTrainingMe,
+  viewStpTeam,
   viewTrainingOrg,
   viewTrainingUser,
 } from '../../packages/shared/trainingService.js';
@@ -103,28 +105,40 @@ export async function handleTraining({ path, method, requireAuth, getQuery, json
   if (action === 'companies') {
     if (role !== 'admin') return deny(403, 'Обучение по компаниям доступно администратору');
     const companies = [];
+    const docsByOrg = {};
     for (const org of platform.orgs || []) {
-      companies.push(companyTrainingSummary({ org, staff: staffOf(org.id), doc: await loadDoc(org.id), nowMs }));
+      const doc = await loadDoc(org.id);
+      docsByOrg[org.id] = doc;
+      companies.push(companyTrainingSummary({ org, staff: staffOf(org.id), doc, nowMs }));
     }
     companies.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ru'));
-    return json(200, { companies });
+    const stpTeam = viewStpTeam({ users: platform.users || [], docsByOrg, nowMs, roleOf: normalizeRole });
+    return json(200, { companies, stpTeam });
   }
 
   // action === 'user'
   const target = (platform.users || []).find((u) => u.id === param);
   const targetRole = target ? normalizeRole(target.role) : null;
+  const isTeam = targetRole === 'admin' || targetRole === 'stp_manager';
   const isStaff = Boolean(target?.orgId && TRAINEE_ROLES.includes(targetRole));
   const isSelf = Boolean(target && target.id === user.id);
-  if (!target || !isStaff) {
+  if (!target || (!isStaff && !isTeam)) {
     // Чужую и несуществующую запись не различаем: ответ один.
     return role === 'owner' || role === 'admin' || isSelf ? deny(404, 'Сотрудник не найден') : deny(403, 'Обучение других сотрудников недоступно');
   }
-  const allowed = role === 'admin' || (role === 'owner' && target.orgId === user.orgId) || (WRITE_ROLES.includes(role) && isSelf);
+  const allowed = role === 'admin' || (role === 'owner' && isStaff && target.orgId === user.orgId) || (WRITE_ROLES.includes(role) && isSelf && isStaff);
   if (!allowed) {
     return role === 'owner' ? deny(404, 'Сотрудник не найден') : deny(403, 'Обучение других сотрудников недоступно');
   }
+  const orgId = target.orgId && ORG_ID_RE.test(String(target.orgId)) ? target.orgId : '';
   return json(
     200,
-    viewTrainingUser({ user: target, role: targetRole, org: orgOf(target.orgId), doc: await loadDoc(target.orgId), nowMs }),
+    viewTrainingUser({
+      user: target,
+      role: targetRole,
+      org: orgId ? orgOf(orgId) : null,
+      doc: orgId ? await loadDoc(orgId) : emptyTrainingDoc(),
+      nowMs,
+    }),
   );
 }

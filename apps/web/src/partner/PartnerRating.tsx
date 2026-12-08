@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatRub } from '../../../../packages/shared/periodSummary.js';
 import { sortPartnerRows, type PartnerRatingCall, type PartnerRatingRow, type PartnerRatingSortKey } from '../../../../packages/shared/partnerRating.js';
 import { Skeleton } from './Skeleton';
 import { loadPartnerRating, type PartnerRating } from './partnerRating';
 import { AnimatedNumber } from '../ui/gsapMotion';
 import { Segmented } from '../ui/Segmented';
+import { PartnerCityBar } from './PartnerCityBar';
+import { filterByCityAndName } from './partnerCityList';
+import { usePartnerDirectory } from './usePartnerDirectory';
 import styles from './PartnerRating.module.css';
 
 const SORTS: Array<{ key: PartnerRatingSortKey; label: string }> = [
@@ -14,6 +17,7 @@ const SORTS: Array<{ key: PartnerRatingSortKey; label: string }> = [
   { key: 'trainedPct', label: 'Обучение' },
   { key: 'lastActivityAt', label: 'Активность' },
   { key: 'name', label: 'Название' },
+  { key: 'city', label: 'Город' },
 ];
 
 function formatArea(value: number): string {
@@ -171,7 +175,13 @@ export function PartnerRating({
   }, [from, to, attempt]);
 
   const rows = data?.rows ?? [];
-  const sorted = useMemo(() => sortPartnerRows(rows, sortKey, sortDir), [rows, sortKey, sortDir]);
+  const dir = usePartnerDirectory(rows, {
+    name: (row) => row.name,
+    city: (row) => row.city || '',
+    columns: [{ key: 'name', kind: 'text', value: (row) => row.name }],
+  });
+  const sorted = sortPartnerRows(dir.rows, sortKey, sortDir);
+  const calls = filterByCityAndName(data?.calls ?? [], dir.city, dir.query, (call) => call.city || '', (call) => call.name);
   const maxArea = Math.max(0, ...rows.map((row) => row.areaM2));
   const maxSum = Math.max(0, ...rows.map((row) => row.sumRub));
 
@@ -181,7 +191,7 @@ export function PartnerRating({
       return;
     }
     setSortKey(key);
-    setSortDir(key === 'name' ? 'asc' : 'desc');
+    setSortDir(key === 'name' || key === 'city' ? 'asc' : 'desc');
   }
 
   if (loading && !data) {
@@ -203,6 +213,14 @@ export function PartnerRating({
 
   return (
     <div className={styles.root} data-testid="partner-rating">
+      <PartnerCityBar
+        cities={dir.cities}
+        withoutCity={dir.withoutCity}
+        city={dir.city}
+        onCity={dir.setCity}
+        query={dir.query}
+        onQuery={dir.setQuery}
+      />
       <p className={styles.hint}>
         Метры и сумма — по договорам и закрытым комнатам за период. Конверсия — сколько замеров дошло до договора.
         Обучение и последняя активность — на сегодня. Полоска метров и суммы сравнивает с лидером периода.
@@ -212,9 +230,9 @@ export function PartnerRating({
         <h3 id="partner-calls-title" className={styles.sectionTitle}>
           Кому позвонить
         </h3>
-        {data.calls.length ? (
+        {calls.length ? (
           <div className={styles.callList}>
-            {data.calls.map((call) => (
+            {calls.map((call) => (
               <CallCard key={call.orgId} call={call} onOpen={onOpenPartner} />
             ))}
           </div>
@@ -242,7 +260,7 @@ export function PartnerRating({
           ))}
         </div>
       ) : (
-        <p className={styles.quiet}>Партнёров пока нет</p>
+        <p className={styles.quiet}>{rows.length ? 'Ничего не найдено' : 'Партнёров пока нет'}</p>
       )}
     </div>
   );

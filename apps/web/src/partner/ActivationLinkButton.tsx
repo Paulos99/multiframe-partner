@@ -86,21 +86,11 @@ export function ActivationLinkDialog({
   );
 }
 
-/** Кнопка «Ссылка для входа» для сохранённого пользователя. Она же сбрасывает пароль. */
-export function ActivationLinkButton({
-  userId,
-  userName,
-  className,
-}: {
-  userId: string;
-  userName: string;
-  className?: string;
-}) {
+/** Ссылка для входа: кнопка в кабинете владельца и пункт меню у администратора StP. */
+export function useActivationLink(userId: string, userName: string) {
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-
-  if (!canIssueLinks()) return null;
 
   async function issue() {
     setBusy(true);
@@ -115,17 +105,38 @@ export function ActivationLinkButton({
     }
   }
 
-  return (
+  const dialog = (
     <>
-      <button type="button" className={className ?? styles.ghost} disabled={busy} onClick={() => void issue()}>
-        {busy ? 'Создаём…' : 'Ссылка для входа'}
-      </button>
       {err ? (
         <span className={styles.error} role="alert">
           {err}
         </span>
       ) : null}
       {url ? <ActivationLinkDialog url={url} name={userName} onClose={() => setUrl(null)} /> : null}
+    </>
+  );
+
+  return { issue, busy, dialog, enabled: canIssueLinks() };
+}
+
+/** Кнопка «Ссылка для входа» для сохранённого пользователя. Она же сбрасывает пароль. */
+export function ActivationLinkButton({
+  userId,
+  userName,
+  className,
+}: {
+  userId: string;
+  userName: string;
+  className?: string;
+}) {
+  const link = useActivationLink(userId, userName);
+  if (!link.enabled) return null;
+  return (
+    <>
+      <button type="button" className={className ?? styles.ghost} disabled={link.busy} onClick={() => void link.issue()}>
+        {link.busy ? 'Создаём…' : 'Ссылка для входа'}
+      </button>
+      {link.dialog}
     </>
   );
 }

@@ -1,4 +1,4 @@
-export const PARTNER_RATING_SORTS: readonly ['name', 'areaM2', 'sumRub', 'conversionPct', 'trainedPct', 'lastActivityAt'];
+export const PARTNER_RATING_SORTS: readonly ['name', 'city', 'areaM2', 'sumRub', 'conversionPct', 'trainedPct', 'lastActivityAt'];
 
 export type PartnerRatingSortKey = (typeof PARTNER_RATING_SORTS)[number];
 

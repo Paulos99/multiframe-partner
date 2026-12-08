@@ -33,6 +33,7 @@ import {
   apiAdminDeletePartner,
   apiAdminListPartners,
   apiAdminResetPassword,
+  apiAdminSetPartnerLoginDisabled,
   apiAdminUpdatePartnerCity,
   apiBase,
   apiCreateProject,
@@ -115,6 +116,7 @@ import {
   peekObjectQueue,
   resetPartnerPassword,
   resetStaffPassword,
+  setPartnerLoginDisabled,
   updatePartnerCity,
   saveSession,
   saveToken,
@@ -244,6 +246,7 @@ type PartnerApi = {
   adminResetPassword: (partnerUserId: string, password: string) => Promise<string>;
   adminDeletePartner: (partnerUserId: string) => Promise<void>;
   adminUpdatePartnerCity: (partnerUserId: string, city: string) => Promise<string>;
+  adminSetPartnerLoginDisabled: (partnerUserId: string, loginDisabled: boolean) => Promise<void>;
   adminListPartners: () => Array<{
     user: StoredUser | StaffMember;
     org: StoredOrg | { id: string; settings: OrgSettings; registration?: OrgRegistration | null } | undefined;
@@ -942,6 +945,20 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
     [user, remote],
   );
 
+  const adminSetPartnerLoginDisabled = useCallback(
+    async (partnerUserId: string, loginDisabled: boolean) => {
+      if (!user) throw new Error('Нет сессии');
+      if (remote && loadToken()) {
+        await apiAdminSetPartnerLoginDisabled(partnerUserId, loginDisabled);
+        setTick((n) => n + 1);
+        return;
+      }
+      setPartnerLoginDisabled(partnerUserId, loginDisabled, user);
+      setTick((n) => n + 1);
+    },
+    [user, remote],
+  );
+
   const adminResetPassword = useCallback(
     async (partnerUserId: string, password: string) => {
       if (!user) throw new Error('Нет сессии');
@@ -1545,6 +1562,7 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       submitStaffJoin,
       listStaffJoins: () => staffJoinCache,
       decideStaffJoin,
+      adminSetPartnerLoginDisabled,
       adminUpdatePartnerCity,
       adminListPartners: () => (remote ? partnersCache : listPartners()),
       adminActivity: () => listActivity(),
@@ -1647,6 +1665,7 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       registerStaff,
       submitStaffJoin,
       decideStaffJoin,
+      adminSetPartnerLoginDisabled,
       adminUpdatePartnerCity,
       partnerCreateStaff,
       partnerResetStaffPassword,

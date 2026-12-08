@@ -95,6 +95,8 @@ export type StoredUser = {
   pendingActivation?: boolean;
   /** Локальная одноразовая ссылка: hash + срок, как на сервере. */
   activation?: { hash: string; expiresAt: string };
+  /** Вход закрыт, данные учётки на месте. Нет поля — вход открыт. */
+  loginDisabled?: boolean;
 };
 
 export type StoredOrg = {
@@ -104,6 +106,8 @@ export type StoredOrg = {
   createdBy: string;
   /** Самостоятельная регистрация владельца (только на сервере). */
   registration?: import('./registration').OrgRegistration | null;
+  /** Вход всей компании закрыт. Нет поля — вход открыт, старые данные не переписываются. */
+  loginDisabled?: boolean;
 };
 
 export type PartnerDb = {
@@ -519,7 +523,11 @@ export function localLogin(login: string, password: string): SessionUser {
   if (u.pendingActivation || !u.password) {
     throw new Error('Сначала активируйте аккаунт по ссылке');
   }
-  if (u.password !== password) {
+  if (u.password !== password || u.loginDisabled) {
+    throw new Error('Неверный логин или пароль');
+  }
+  const home = u.orgId ? db.orgs.find((org) => org.id === u.orgId) : null;
+  if (home?.loginDisabled) {
     throw new Error('Неверный логин или пароль');
   }
   const session = userToSession(u, db);
@@ -638,6 +646,30 @@ export function updatePartnerCity(
   });
   saveDb(next);
   return resolvedCity.city;
+}
+
+/** Закрыть или открыть вход всей компании. Данные организации и сотрудников не удаляются. */
+export function setPartnerLoginDisabled(partnerUserId: string, loginDisabled: boolean, admin: SessionUser): void {
+  if (admin.role !== 'admin') throw new Error('Только администратор');
+  const db = loadDb();
+  const partner = db.users.find((u) => u.id === partnerUserId && u.role === 'owner');
+  if (!partner?.orgId) throw new Error('Партнёр не найден');
+  const idx = db.orgs.findIndex((o) => o.id === partner.orgId);
+  if (idx < 0) throw new Error('Организация не найдена');
+  const orgs = [...db.orgs];
+  const org = { ...orgs[idx]! };
+  if (loginDisabled) org.loginDisabled = true;
+  else delete org.loginDisabled;
+  orgs[idx] = org;
+  let next: PartnerDb = { ...db, orgs };
+  next = pushActivity(next, {
+    orgId: partner.orgId,
+    userId: admin.id,
+    login: admin.login,
+    action: loginDisabled ? 'disable_partner_login' : 'enable_partner_login',
+    detail: partner.login,
+  });
+  saveDb(next);
 }
 
 export function resetPartnerPassword(

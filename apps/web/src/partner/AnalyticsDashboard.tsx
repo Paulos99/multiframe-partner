@@ -4,6 +4,7 @@ import type {
   AnalyticsBreakdownItem,
   AnalyticsDashboard as DashData,
   AnalyticsKpi,
+  AnalyticsPartnerRow,
   AnalyticsSeriesPoint,
 } from '../../../../packages/shared/partner';
 import {
@@ -18,6 +19,7 @@ import { comfortTransitionLabel, comfortTransitionRank, mergeComfortTransitions 
 import type { DrillPeriod } from '../../../../packages/shared/staffDrill.js';
 import { goAnalytics, OVERVIEW_LOCATION, useAnalyticsRoute } from './analyticsRoute';
 import {
+  analyticsStaffTotal,
   applyDashboardProbe,
   localDemoAllowed,
   composeCabinetAnalytics,
@@ -59,7 +61,11 @@ import { companyActivity, tileAreaBreakdown } from '../../../../packages/shared/
 import type { TrainerRoute } from '../trainer/route';
 import { StaffPersonalAnalytics } from './StaffPersonalAnalytics';
 import { listStaffForOrg } from './localStore';
+import { PartnerCityBar, SortableTh } from './PartnerCityBar';
+import { filterByCityAndName } from './partnerCityList';
+import { assembleToolCompanies } from './toolCompanies';
 import { PartnerComparisonTable, PeriodSummaryBlock, usePeriodSummary } from './PeriodSummary';
+import { usePartnerDirectory } from './usePartnerDirectory';
 import { PartnerRating } from './PartnerRating';
 import { analyticsFiltersKey, analyticsSectionTitle, shouldFlashAnalyticsReload } from './analyticsReload';
 import { AnimatePresence, m, usePrefersReducedMotion } from './motionBits';
@@ -72,6 +78,123 @@ const HOUSE_LABELS = Object.fromEntries(
 const STAGE_LABELS = Object.fromEntries(
   OBJECT_STAGE_OPTIONS.map((o) => [o.id, o.label]),
 ) as Record<ObjectStageOption, string>;
+
+const TOOL_SORT = [
+  { key: 'name', label: 'Компания' },
+  { key: 'city', label: 'Город' },
+  { key: 'logins', label: 'Входы' },
+  { key: 'problemomer', label: 'Пробл.' },
+  { key: 'calculator', label: 'Кальк.' },
+  { key: 'pdf', label: 'PDF' },
+  { key: 'shares', label: 'Шаринг' },
+  { key: 'area', label: 'м²' },
+  { key: 'panels', label: 'Пан.' },
+  { key: 'activity', label: 'Активность' },
+] as const;
+
+function PartnerToolsTable({
+  partners,
+  inactive,
+  orgs,
+}: {
+  partners: AnalyticsPartnerRow[];
+  inactive: Array<{ orgId: string; name: string; city?: string }>;
+  orgs: Array<{ id: string; name: string; city: string }>;
+}) {
+  const roster = assembleToolCompanies({ orgs, partners, inactive });
+  const dir = usePartnerDirectory(roster.rows, {
+    name: (row) => row.companyName,
+    city: (row) => row.city || '',
+    catalogCities: roster.cities,
+    columns: [
+      { key: 'name', kind: 'text', value: (row) => row.companyName },
+      { key: 'city', kind: 'city', value: (row) => row.city || '' },
+      { key: 'logins', kind: 'number', value: (row) => row.logins },
+      { key: 'problemomer', kind: 'number', value: (row) => row.problemomer },
+      { key: 'calculator', kind: 'number', value: (row) => row.calculator },
+      { key: 'pdf', kind: 'number', value: (row) => row.pdf },
+      { key: 'shares', kind: 'number', value: (row) => row.shares },
+      { key: 'area', kind: 'number', value: (row) => row.areaM2 },
+      { key: 'panels', kind: 'number', value: (row) => row.panels },
+      { key: 'activity', kind: 'number', value: (row) => (row.lastActiveAt ? Date.parse(row.lastActiveAt) : null) },
+    ],
+  });
+  const idle = filterByCityAndName(inactive, dir.city, dir.query, (row) => row.city || '', (row) => row.name);
+  const quiet = filterByCityAndName(roster.quiet, dir.city, dir.query, (row) => row.city || '', (row) => row.name);
+  if (!roster.rows.length && !inactive.length && !roster.quiet.length) return <p className={styles.lead}>Пока нет данных</p>;
+  return (
+    <>
+      <PartnerCityBar
+        cities={dir.cities}
+        withoutCity={dir.withoutCity}
+        city={dir.city}
+        onCity={dir.setCity}
+        query={dir.query}
+        onQuery={dir.setQuery}
+        sort={dir.sort}
+        sortColumns={TOOL_SORT}
+        onSort={dir.pickSort}
+      />
+      {dir.rows.length ? (
+        <div className={styles.dashTableScroll}>
+          <table className={styles.dashTable}>
+            <thead>
+              <tr>
+                {TOOL_SORT.map((column) => (
+                  <SortableTh key={column.key} label={column.label} column={column.key} sort={dir.sort} onSort={dir.toggleSort} />
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {dir.rows.map((p) => (
+                <tr key={p.orgId || p.companyName}>
+                  <td data-label="Компания">{p.companyName}</td>
+                  <td data-label="Город">{p.city || '—'}</td>
+                  <td data-label="Входы">{p.logins}</td>
+                  <td data-label="Пробл.">{p.problemomer}</td>
+                  <td data-label="Кальк.">{p.calculator}</td>
+                  <td data-label="PDF">{p.pdf}</td>
+                  <td data-label="Шаринг">{p.shares}</td>
+                  <td data-label="м²">{formatNum(p.areaM2)}</td>
+                  <td data-label="Пан.">{formatNum(p.panels)}</td>
+                  <td data-label="Активность">{formatWhen(p.lastActiveAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : partners.length ? (
+        <p className={styles.lead}>Ничего не найдено</p>
+      ) : null}
+      {quiet.length ? (
+        <>
+          <h3 className={styles.dashSub}>Без активности в инструментах</h3>
+          <ul className={styles.inactiveList}>
+            {quiet.map((p) => (
+              <li key={p.orgId}>
+                {p.name}
+                {p.city ? <span className={styles.hint}> · {p.city}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {idle.length ? (
+        <>
+          <h3 className={styles.dashSub}>Без активности за период</h3>
+          <ul className={styles.inactiveList}>
+            {idle.map((p) => (
+              <li key={p.orgId}>
+                {p.name}
+                {p.city ? <span className={styles.hint}> · {p.city}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
 
 function formatWhen(iso: string | null): string {
   if (!iso) return '—';
@@ -734,12 +857,22 @@ export function AnalyticsDashboard({
     return many;
   };
   const overviewSource = dash.source === 'api' ? 'Данные с сервера' : 'Сохранённая история';
-  const staffNoun = ruNoun(staffPeople.length, 'сотрудник', 'сотрудника', 'сотрудников');
+  const staffTotal = analyticsStaffTotal({
+    mode,
+    partners: partnersList.map((row) => ({
+      orgId: row.user.orgId ? String(row.user.orgId) : '',
+      staff: Number(row.executorCount) || 0,
+    })),
+    focusOrg: focusOrg || null,
+    localStaff: staffPeople.length,
+    dashboardStaff: typeof dash.kpi.executors === 'number' ? dash.kpi.executors : null,
+  });
+  const staffNoun = ruNoun(staffTotal, 'сотрудник', 'сотрудника', 'сотрудников');
   const overviewLead = user.role === 'sales'
     ? 'Только ваши клиенты · средняя по компании пунктиром'
     : mode === 'admin'
-      ? `${overviewSource} · ${summaryOrgs.length} ${ruNoun(summaryOrgs.length, 'компания', 'компании', 'компаний')} · ${staffPeople.length} ${staffNoun}`
-      : `${overviewSource} · ${staffPeople.length} ${staffNoun}`;
+      ? `${overviewSource} · ${summaryOrgs.length} ${ruNoun(summaryOrgs.length, 'компания', 'компании', 'компаний')} · ${staffTotal} ${staffNoun}`
+      : `${overviewSource} · ${staffTotal} ${staffNoun}`;
 
 
   return (
@@ -988,55 +1121,11 @@ export function AnalyticsDashboard({
             }}
           />
           <h3 className={styles.dashSub}>Работа с инструментами</h3>
-          <div className={styles.dashTableScroll}>
-            <table className={styles.dashTable}>
-              <thead>
-                <tr>
-                  <th>Компания</th>
-                  <th>Город</th>
-                  <th>Входы</th>
-                  <th>Пробл.</th>
-                  <th>Кальк.</th>
-                  <th>PDF</th>
-                  <th>Шаринг</th>
-                  <th>м²</th>
-                  <th>Пан.</th>
-                  <th>Активность</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dash.partners.map((p) => (
-                  <tr key={p.orgId || p.companyName}>
-                    <td data-label="Компания">{p.companyName}</td>
-                    <td data-label="Город">{p.city || '—'}</td>
-                    <td data-label="Входы">{p.logins}</td>
-                    <td data-label="Пробл.">{p.problemomer}</td>
-                    <td data-label="Кальк.">{p.calculator}</td>
-                    <td data-label="PDF">{p.pdf}</td>
-                    <td data-label="Шаринг">{p.shares}</td>
-                    <td data-label="м²">{formatNum(p.areaM2)}</td>
-                    <td data-label="Пан.">{formatNum(p.panels)}</td>
-                    <td data-label="Активность">{formatWhen(p.lastActiveAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!dash.partners.length ? <p className={styles.lead}>Пока нет данных</p> : null}
-
-          {inactivePartners.length ? (
-            <>
-              <h3 className={styles.dashSub}>Без активности за период</h3>
-              <ul className={styles.inactiveList}>
-                {inactivePartners.map((p) => (
-                  <li key={p.orgId}>
-                    {p.name}
-                    {p.city ? <span className={styles.hint}> · {p.city}</span> : null}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
+          <PartnerToolsTable
+            partners={dash.partners}
+            inactive={inactivePartners}
+            orgs={summaryOrgs}
+          />
         </DashSection>
       ) : null}
 

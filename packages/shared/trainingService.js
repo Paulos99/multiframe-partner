@@ -143,6 +143,20 @@ export function companyTrainingSummary({ org, staff, doc, nowMs }) {
   return { id: org.id, name: orgName(org), city: org.settings?.city || '', summary: summarizeCompanyTraining(summaries, nowMs) };
 }
 
+const STP_TEAM_ROLES = new Set(['admin', 'stp_manager']);
+
+/** Админы и менеджеры StP, в том числе без единого занятия. Права проверяет вызывающий. */
+export function viewStpTeam({ users, docsByOrg, nowMs, roleOf }) {
+  const rows = [];
+  for (const user of users || []) {
+    const role = roleOf(user.role);
+    if (!STP_TEAM_ROLES.has(role)) continue;
+    const doc = (user.orgId && docsByOrg?.[user.orgId]) || emptyTrainingDoc();
+    rows.push(compactRow(user, role, userSummary(doc, user, nowMs).summary));
+  }
+  return rows.sort(byActivityThenName);
+}
+
 /**
  * Сколько сотрудников прошло обучение или тренажёр.
  * Прошёл — есть хотя бы один подход тренажёра или открытый материал.

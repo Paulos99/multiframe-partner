@@ -33,6 +33,9 @@ export function issueLocalActivation(userId: string): { path: string; expiresAt:
   const db = loadDb();
   const idx = db.users.findIndex((u) => u.id === userId);
   if (idx < 0) throw new Error('Сотрудник не найден');
+  const person = db.users[idx]!;
+  const home = person.orgId ? db.orgs.find((org) => org.id === person.orgId) : null;
+  if (person.loginDisabled || home?.loginDisabled) throw new Error('Пользователь отключён: ссылку выдать нельзя');
   const token = newToken();
   const expiresAt = new Date(Date.now() + LOCAL_ACTIVATION_TTL_MS).toISOString();
   const users = [...db.users];
@@ -72,7 +75,9 @@ export function activateLocal(
   if (weak) throw new Error(weak);
   const db = loadDb();
   const found = findByToken(db.users, token);
-  if (!found) throw new Error('Ссылка недействительна или срок истёк');
+  if (!found || found.loginDisabled) throw new Error('Ссылка недействительна или срок истёк');
+  const home = found.orgId ? db.orgs.find((org) => org.id === found.orgId) : null;
+  if (home?.loginDisabled) throw new Error('Ссылка недействительна или срок истёк');
   const idx = db.users.findIndex((u) => u.id === found.id);
   if (idx < 0) throw new Error('Ссылка недействительна или срок истёк');
   let nextLogin = found.login;

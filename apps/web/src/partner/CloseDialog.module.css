@@ -114,6 +114,7 @@
   gap: 10px;
 }
 .cancel {
+  flex: 0 0 auto;
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--cab-border, #0003);
@@ -121,6 +122,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 .srOnly {
