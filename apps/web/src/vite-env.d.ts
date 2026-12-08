@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_STP_CALCULATOR_URL?: string;
   /** "true" — боевая сборка: демо-режим недоступен. */
   readonly VITE_DISABLE_DEMO?: string;
+  /** "true" — переключатель демо-кабинетов. Только стенд GitHub Pages. */
+  readonly VITE_CABINET_SWITCH?: string;
 }
 
 interface ImportMeta {

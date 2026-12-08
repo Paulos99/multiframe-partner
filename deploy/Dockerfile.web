@@ -18,7 +18,10 @@ COPY apps/web/package.json apps/web/package-lock.json apps/web/
 RUN cd apps/web && npm ci --no-audit --no-fund
 COPY apps/web apps/web
 COPY packages packages
-RUN cd apps/web && npx tsc -b && npx vite build
+COPY scripts/cabinet-switch-bundle.mjs scripts/cabinet-switch-bundle.mjs
+# VITE_CABINET_SWITCH здесь не задаётся: переключатель только на стенде GitHub Pages.
+RUN cd apps/web && npx tsc -b && npx vite build \
+ && node /app/scripts/cabinet-switch-bundle.mjs /app/apps/web/dist
 
 FROM nginx:1.27-alpine
 COPY deploy/nginx/cabinet.conf /etc/nginx/conf.d/default.conf

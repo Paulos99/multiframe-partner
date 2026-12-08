@@ -233,7 +233,11 @@ type PartnerApi = {
   calculations: CachedCalculation[];
   /** JWT expired while the outbox still has rows. Queue is kept until the next login. */
   authHold: boolean;
-  login: (login: string, password: string, options?: { demoAccount?: boolean }) => Promise<void>;
+  login: (
+    login: string,
+    password: string,
+    options?: { demoAccount?: boolean; localOnly?: boolean },
+  ) => Promise<void>;
   logout: () => void;
   saveOrg: (patch: Partial<OrgSettings>) => Promise<void>;
   /** Пустой пароль при работе с сервером: владелец получит ссылку активации и задаст пароль сам. */
@@ -793,7 +797,7 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const login = useCallback(
-    async (loginName: string, password: string, options?: { demoAccount?: boolean }) => {
+    async (loginName: string, password: string, options?: { demoAccount?: boolean; localOnly?: boolean }) => {
       setError(null);
       setCalcRequest(null);
       setDiagnosisRequest(null);
@@ -806,7 +810,17 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       setLoading(true);
       try {
         let session: SessionUser;
-        if (remote) {
+        // Локальный демо-вход переключателя. В боевой сборке условие ложно и ветка вырезается.
+        // Пароль обязателен и проверяется локальной учёткой. На сервер запрос не уходит.
+        if (
+          import.meta.env.VITE_CABINET_SWITCH === 'true' &&
+          options?.localOnly === true &&
+          isDemoModeEnabled()
+        ) {
+          if (!String(password || '').trim()) throw new Error('Неверный логин или пароль');
+          session = localLogin(loginName, password);
+          setLocalOnlySession(true);
+        } else if (remote) {
           try {
             let res: Awaited<ReturnType<typeof apiLogin>>;
             try {

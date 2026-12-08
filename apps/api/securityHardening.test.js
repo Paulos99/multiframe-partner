@@ -67,6 +67,24 @@ async function tokenFor(name) {
   return res.body.token;
 }
 
+test('вход без пароля не принимается и не выдаёт сессию', async () => {
+  for (const body of [
+    {},
+    { login: 'Admin' },
+    { login: 'Admin', password: '' },
+    { login: 'Admin', password: '   ' },
+    { login: 'owner.a', password: null },
+  ]) {
+    const res = await call('POST', '/auth/login', { body });
+    assert.equal(res.status, 400, JSON.stringify(res.body));
+    assert.equal(res.body.message, 'Укажите пароль');
+    assert.equal(res.body.token, undefined);
+  }
+  const ok = await login('Admin');
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(typeof ok.body.token, 'string');
+});
+
 test('аналитика: без входа нельзя, заголовки роли и организации больше не дают доступ', async () => {
   assert.equal((await call('GET', '/analytics/dashboard')).status, 401);
   const spoofed = await call('GET', '/analytics/dashboard', {

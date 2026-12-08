@@ -1,0 +1,204 @@
+.dock {
+  position: fixed;
+  z-index: 46;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: calc(100vw - 32px);
+}
+
+.fab,
+.item,
+.close {
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fab,
+.item {
+  border: 1px solid var(--cab-border);
+  background: var(--cab-card);
+  color: var(--cab-ink);
+  font-weight: 700;
+}
+
+.fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: var(--cab-shadow-sm);
+}
+
+.fab[aria-expanded='true'] {
+  background: var(--cab-accent);
+  border-color: var(--cab-accent);
+  color: var(--cab-on-accent);
+}
+
+.menu,
+.sheet {
+  margin: 0;
+  border: 1px solid var(--cab-border);
+  border-radius: var(--cab-radius-md);
+  background: var(--cab-card);
+  box-shadow: var(--cab-shadow-md);
+}
+
+.menu {
+  width: min(260px, calc(100vw - 32px));
+  max-width: 260px;
+  padding: 6px;
+  list-style: none;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: var(--cab-radius-sm);
+  text-align: left;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.item:hover {
+  background: var(--cab-subtle);
+}
+
+.itemOn {
+  background: var(--cab-accent-soft);
+  color: var(--cab-accent-text);
+}
+
+.now {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cab-accent-text);
+}
+
+.error {
+  margin: 0;
+  max-width: min(360px, calc(100vw - 32px));
+  color: var(--cab-danger);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.fab:focus-visible,
+.item:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--cab-accent);
+  outline-offset: 2px;
+}
+
+.backdrop,
+.scrim {
+  position: fixed;
+  inset: 0;
+}
+
+.backdrop {
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(20, 28, 36, 0.4);
+  padding: 0;
+}
+
+.scrim {
+  z-index: 45;
+  background: rgba(20, 28, 36, 0.28);
+}
+
+.sheet {
+  width: min(480px, 100%);
+  max-height: min(86dvh, 640px);
+  overflow: auto;
+  border-radius: var(--cab-radius-lg) var(--cab-radius-lg) 0 0;
+  padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.sheetHead h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 0;
+  border-radius: var(--cab-radius-sm);
+  background: transparent;
+  color: var(--cab-ink);
+}
+
+/* Главный экран не заходит в угол кнопки: контент прокручивается выше неё. */
+:global([data-cabinet-home]) {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1280px) {
+  :global([data-cabinet-home]) {
+    padding-right: 276px;
+    padding-bottom: 72px;
+  }
+}
+
+/* Телефон: нижняя панель разделов. Кнопка — над ней, контент не под иконкой. */
+@media (max-width: 640px) {
+  .dock {
+    bottom: calc(16px + 64px + env(safe-area-inset-bottom));
+  }
+
+  :global([data-cabinet-home]) {
+    padding-right: 60px;
+    padding-bottom: calc(44px + 24px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .item,
+  .backdrop,
+  .sheet {
+    transition: none;
+  }
+}

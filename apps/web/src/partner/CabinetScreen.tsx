@@ -1248,7 +1248,9 @@ function StpManagerCabinet() {
           ) : view === 'analytics' ? (
             <AnalyticsDashboard mode="admin" initialSection="rating" />
           ) : (
-            <HelpTrainingPanel role="stp_manager" />
+            <div data-cabinet-home>
+              <HelpTrainingPanel role="stp_manager" />
+            </div>
           )}
         </TabPanel>
       </FrameBody>
@@ -1263,16 +1265,16 @@ export function CabinetScreen({ onNavigate }: { onNavigate: (r: Route) => void }
 
   const openCalc = () => api.requestCalculator(null);
 
-  if (user.role === 'admin') return <AdminCabinet onNavigate={onNavigate} />;
+  if (user.role === 'admin') return <AdminCabinet key={user.id} onNavigate={onNavigate} />;
   if (user.role === 'owner') {
-    return <OwnerCabinet onNavigate={onNavigate} onOpenCalc={openCalc} />;
+    return <OwnerCabinet key={user.id} onNavigate={onNavigate} onOpenCalc={openCalc} />;
   }
   if (user.role === 'sales') {
-    return <SalesCabinet onNavigate={onNavigate} onOpenCalc={openCalc} />;
+    return <SalesCabinet key={user.id} onNavigate={onNavigate} onOpenCalc={openCalc} />;
   }
-  if (user.role === 'stp_manager') return <StpManagerCabinet />;
+  if (user.role === 'stp_manager') return <StpManagerCabinet key={user.id} />;
   if (user.role === 'crew' || user.role === 'measurer') {
-    return <FieldCabinet role={user.role} onNavigate={onNavigate} onOpenCalc={openCalc} />;
+    return <FieldCabinet key={user.id} role={user.role} onNavigate={onNavigate} onOpenCalc={openCalc} />;
   }
   return null;
 }

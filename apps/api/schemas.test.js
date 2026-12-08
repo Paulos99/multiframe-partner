@@ -30,8 +30,14 @@ test('вход: логин обрезается и режется до 200 зн�
   const data = pass(schemas.loginRequest, { login: `  ${'a'.repeat(300)} `, password: ' пароль ' });
   assert.equal(data.login.length, 200);
   assert.equal(data.password, ' пароль ');
-  assert.deepEqual(pass(schemas.loginRequest, {}), { login: '', password: '' });
-  assert.equal(pass(schemas.loginRequest, { login: 0, password: null }).login, '');
+});
+
+test('вход без пароля отклоняется', () => {
+  for (const body of [{}, { login: 'admin' }, { login: 'admin', password: '' }, { login: 'admin', password: '   ' }, { password: null }]) {
+    const rejected = fail(schemas.loginRequest, body);
+    assert.equal(rejected.message, 'Укажите пароль');
+    assert.equal(rejected.status, 400);
+  }
 });
 
 test('любое тело, не объект, отклоняется с 400', () => {

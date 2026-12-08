@@ -25,6 +25,9 @@ jobs:
         working-directory: apps/api
       - run: npm run lint && npm run typecheck && npm run test:unit && npm run build
         working-directory: apps/web
+      - name: В сборке без флага нет переключателя кабинетов
+        working-directory: apps/web
+        run: node ../../scripts/cabinet-switch-bundle.mjs dist
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
       - run: npm run test:e2e
