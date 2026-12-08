@@ -25,6 +25,7 @@ export class WallVisualizer {
     const wallLen = Math.max(Number(this.wallResult.wall?.length) || 0.1, 0.1);
     const wallH = Math.max(Number(this.wallHeight) || 0.1, 0.1);
     const stage = this.canvas.closest('.canvas-stage');
+    const card = this.canvas.closest('.scheme-card');
     const bar = this.canvas.closest('[data-tab-content="walls"]')?.querySelector('.wall-view-bar');
     const padX = 56;
     const padY = 64;
@@ -32,7 +33,12 @@ export class WallVisualizer {
     let maxH = 420;
     if (stage && stage.clientWidth > 80 && stage.clientHeight > 80) {
       maxW = stage.clientWidth - 8;
-      maxH = stage.clientHeight - (bar?.offsetHeight || 0) - 8;
+      maxH = Math.min(stage.clientHeight, this.canvas.parentElement?.clientHeight || stage.clientHeight) - 8;
+    }
+    if (card && card.clientHeight > 80) {
+      const header = card.querySelector('.scheme-header');
+      const room = card.clientHeight - (header?.offsetHeight || 0) - (bar?.offsetHeight || 0) - 16;
+      if (room > 80) maxH = Math.min(maxH, room);
     }
     maxW = Math.max(160, maxW);
     maxH = Math.max(140, maxH);
