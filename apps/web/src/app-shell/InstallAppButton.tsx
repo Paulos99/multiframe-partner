@@ -1,224 +1,147 @@
 import { ModalSurface } from '../partner/motionBits';
+import { usePartner } from '../partner/PartnerContext';
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useId,
-  useLayoutEffect,
-  useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { DownloadIcon } from '../icons';
 import styles from './InstallAppButton.module.css';
-import { CheckCircleIcon, CloseIcon, DownloadIcon, MoreIcon, PlusSquareIcon, ShareIcon } from '../icons';
+import { usePhoneLayout } from './usePhoneLayout';
+import {
+  detectBrowser,
+  dismissInstallBanner,
+  guideFor,
+  installMode,
+  isBannerDismissed,
+  readInstalled,
+  readInstallEnv,
+  shouldShowInstallBanner,
+  shouldShowInstallMenu,
+  type DismissStore,
+  type GuideIcon,
+} from './installGuide';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-type BrowserKind = 'ios-safari' | 'ios-other' | 'firefox' | 'yandex' | 'opera' | 'edge' | 'chrome' | 'other';
-
-const HINT_KEY = 'mf_install_hint_dismissed_v1';
-
-type UserAgentDataLite = {
-  mobile?: boolean;
-  platform?: string;
-};
-
-/** Кнопка и подсказка установки: только Android и iOS/iPadOS. */
-function isMobileInstallTarget(): boolean {
-  if (typeof navigator === 'undefined') return false;
-
-  const uaData = (navigator as Navigator & { userAgentData?: UserAgentDataLite }).userAgentData;
-  if (uaData && (typeof uaData.mobile === 'boolean' || typeof uaData.platform === 'string')) {
-    const platform = (uaData.platform ?? '').toLowerCase();
-    if (uaData.mobile === true) return true;
-    if (platform === 'android' || platform === 'ios') return true;
-    // iPadOS 13+ в Client Hints тоже может назваться macOS.
-    if (platform === 'macos' && navigator.maxTouchPoints > 1) return true;
-    return false;
-  }
-
-  const ua = navigator.userAgent;
-  if (/android/i.test(ua)) return true;
-  if (/iphone|ipad|ipod/i.test(ua)) return true;
-  // iPadOS 13+ сообщает Macintosh; мультитач отличает его от Mac.
-  if (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return true;
-  return false;
-}
-
-function isIos(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent;
-  return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
-function isStandalone(): boolean {
-  if (typeof window === 'undefined') return false;
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
-    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
-  );
-}
-
-function detectBrowser(): BrowserKind {
-  const ua = navigator.userAgent;
-  if (isIos()) {
-    const safari = /safari/i.test(ua) && !/crios|fxios|edgios|opios|yabrowser|opt/i.test(ua);
-    return safari ? 'ios-safari' : 'ios-other';
-  }
-  if (/firefox|fxios/i.test(ua)) return 'firefox';
-  if (/YaBrowser/i.test(ua)) return 'yandex';
-  if (/OPR\/|Opera/i.test(ua)) return 'opera';
-  if (/Edg\//i.test(ua)) return 'edge';
-  if (/Chrome|Chromium/i.test(ua)) return 'chrome';
-  return 'other';
-}
-
-function hintDismissed(): boolean {
-  try {
-    return localStorage.getItem(HINT_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function IconShare() {
-  return <ShareIcon className={styles.icon} />;
-}
-
-function IconPlus() {
-  return <PlusSquareIcon className={styles.icon} />;
-}
-
-function IconMenu() {
-  return <MoreIcon className={styles.icon} />;
-}
-
-function IconCheck() {
-  return <CheckCircleIcon className={styles.icon} />;
-}
-
-type Step = { icon: 'share' | 'plus' | 'menu' | 'check'; text: string };
-
-function stepsFor(kind: BrowserKind): { title: string; steps: Step[] } {
-  if (kind === 'ios-safari') {
-    return {
-      title: 'iPhone · Safari',
-      steps: [
-        { icon: 'share', text: 'Нажмите «Поделиться» внизу Safari.' },
-        { icon: 'plus', text: 'Пролистайте список и выберите «На экран Домой».' },
-        { icon: 'check', text: 'Нажмите «Добавить». Иконка StP появится на экране.' },
-      ],
-    };
-  }
-  if (kind === 'ios-other') {
-    return {
-      title: 'iPhone',
-      steps: [
-        { icon: 'share', text: 'Откройте эту страницу в Safari: в Chrome, Firefox или Яндексе нажмите «Поделиться» → Safari.' },
-        { icon: 'plus', text: 'В Safari нажмите «Поделиться», затем «На экран Домой».' },
-        { icon: 'check', text: 'Нажмите «Добавить».' },
-      ],
-    };
-  }
-  if (kind === 'firefox') {
-    return {
-      title: 'Firefox',
-      steps: [
-        { icon: 'menu', text: 'Откройте меню браузера (три полоски).' },
-        { icon: 'plus', text: 'На телефоне выберите «Установить». На компьютере Firefox не ставит приложение как Chrome.' },
-        { icon: 'check', text: 'Если пункта нет, добавьте закладку на панель или откройте кабинет в Chrome, Яндекс Браузере или Edge и нажмите эту кнопку ещё раз.' },
-      ],
-    };
-  }
-  if (kind === 'yandex') {
-    return {
-      title: 'Яндекс Браузер',
-      steps: [
-        { icon: 'menu', text: 'Откройте меню (три полоски справа).' },
-        { icon: 'plus', text: 'Выберите «Установить приложение» или «Добавить на главный экран».' },
-        { icon: 'check', text: 'Подтвердите установку. Если в адресе есть значок монитора — нажмите его.' },
-      ],
-    };
-  }
-  if (kind === 'opera') {
-    return {
-      title: 'Opera',
-      steps: [
-        { icon: 'menu', text: 'Откройте меню Opera.' },
-        { icon: 'plus', text: 'Выберите «На главный экран» или «Установить приложение».' },
-        { icon: 'check', text: 'Подтвердите. Кабинет откроется без адресной строки.' },
-      ],
-    };
-  }
-  if (kind === 'edge') {
-    return {
-      title: 'Edge',
-      steps: [
-        { icon: 'menu', text: 'Откройте меню «…» справа вверху.' },
-        { icon: 'plus', text: 'Приложения → «Установить этот сайт как приложение».' },
-        { icon: 'check', text: 'Подтвердите установку.' },
-      ],
-    };
-  }
-  return {
-    title: kind === 'chrome' ? 'Chrome' : 'Браузер',
-    steps: [
-      { icon: 'menu', text: 'Откройте меню браузера (три точки справа вверху).' },
-      { icon: 'plus', text: 'Выберите «Установить приложение» или значок установки в адресной строке.' },
-      { icon: 'check', text: 'Подтвердите. Ярлык появится на рабочем столе или на экране телефона.' },
-    ],
-  };
-}
-
-function StepIcon({ name }: { name: Step['icon'] }) {
-  if (name === 'share') return <IconShare />;
-  if (name === 'plus') return <IconPlus />;
-  if (name === 'menu') return <IconMenu />;
-  return <IconCheck />;
-}
-
 type InstallApi = {
-  hidden: boolean;
+  enabled: boolean;
+  installed: boolean;
+  showBanner: boolean;
   install: () => Promise<void>;
-  register: () => () => void;
+  dismissBanner: () => void;
 };
 
 const InstallContext = createContext<InstallApi | null>(null);
 
+function browserStore(): DismissStore | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function useInstall(): InstallApi {
   const ctx = useContext(InstallContext);
-  if (!ctx) throw new Error('InstallAppButton вне InstallPromptHost');
+  if (!ctx) throw new Error('Установка вне InstallPromptHost');
   return ctx;
 }
 
-function IconInstall() {
-  return <DownloadIcon className={styles.btnIcon} />;
+/** Пункт профиля. null — приложение уже установлено или установка здесь не нужна. */
+export function useInstallOffer(): { install: () => Promise<void> } | null {
+  const ctx = useContext(InstallContext);
+  if (!ctx || !ctx.enabled || !shouldShowInstallMenu({ installed: ctx.installed })) return null;
+  return { install: ctx.install };
 }
 
-function CompactButton() {
-  const { install } = useInstall();
+function IconShare() {
   return (
-    <button type="button" className={styles.compact} onClick={() => void install()} aria-label="Установить на устройство">
-      <IconInstall />
-      <span className={styles.label}>Установить</span>
-    </button>
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 3.2 6.7 8.5l1.4 1.4 2.9-2.9V15h2V7l2.9 2.9 1.4-1.4L12 3.2ZM6 19.2V17h12v2.2c0 .5-.4.8-.8.8H6.8c-.4 0-.8-.3-.8-.8Z"
+      />
+    </svg>
   );
 }
 
+function IconMenu() {
+  return (
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="6" r="1.7" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.7" fill="currentColor" />
+      <circle cx="12" cy="18" r="1.7" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IconPlus() {
+  return (
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm4 4.2v3.6H7.2v2.4H11v3.6h2.4V13.2h3.6V10.8H13.4V7.2H11Z"
+      />
+    </svg>
+  );
+}
+
+function IconCheck() {
+  return (
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-1.1 12.2-3.2-3.2 1.5-1.5 1.7 1.7 3.9-3.9 1.5 1.5-5.4 5.4Z"
+      />
+    </svg>
+  );
+}
+
+function StepIcon({ name }: { name: GuideIcon }) {
+  if (name === 'share') return <IconShare />;
+  if (name === 'menu') return <IconMenu />;
+  if (name === 'plus') return <IconPlus />;
+  return <IconCheck />;
+}
+
+function PromoButton() {
+  const { install, dismissBanner } = useInstall();
+  return (
+    <div className={styles.promo} data-testid="install-banner">
+      <button type="button" className={styles.compact} onClick={() => void install()} aria-label="Установить на устройство">
+        <DownloadIcon className={styles.btnIcon} />
+        <span className={styles.label}>Установить</span>
+      </button>
+      <button type="button" className={styles.dismiss} onClick={dismissBanner} aria-label="Не сейчас">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M7.1 5.7 12 10.6l4.9-4.9 1.4 1.4-4.9 4.9 4.9 4.9-1.4 1.4-4.9-4.9-4.9 4.9-1.4-1.4 4.9-4.9-4.9-4.9 1.4-1.4Z"
+          />
+        </svg>
+        <span className={styles.dismissText}>Не сейчас</span>
+      </button>
+    </div>
+  );
+}
+
+/** Кнопка в шапке телефона. На широком экране плашка рисуется отдельно, чтобы не ломать шапку. */
 export function InstallAppButton() {
-  const { hidden, register } = useInstall();
-  useLayoutEffect(() => {
-    if (hidden) return;
-    return register();
-  }, [hidden, register]);
-  if (hidden) return null;
-  return <CompactButton />;
+  const ctx = useContext(InstallContext);
+  const phone = usePhoneLayout();
+  if (!ctx?.showBanner || !phone) return null;
+  return <PromoButton />;
 }
 
 export function InstallPromptHost({
@@ -228,12 +151,19 @@ export function InstallPromptHost({
   children: ReactNode;
   enabled?: boolean;
 }) {
+  const { user } = usePartner();
+  const userId = user?.id ?? null;
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [standalone, setStandalone] = useState(isStandalone);
+  const [installed, setInstalled] = useState(readInstalled);
   const [open, setOpen] = useState(false);
-  const [places, setPlaces] = useState(0);
-  const [showHint, setShowHint] = useState(() => !hintDismissed());
+  const [dismissed, setDismissed] = useState(() => isBannerDismissed(browserStore(), userId));
+  const seenUser = useRef(userId);
+  if (seenUser.current !== userId) {
+    seenUser.current = userId;
+    setDismissed(isBannerDismissed(browserStore(), userId));
+  }
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--mf-install-h', '0px');
@@ -241,30 +171,41 @@ export function InstallPromptHost({
   }, []);
 
   useEffect(() => {
-    const mq = window.matchMedia('(display-mode: standalone)');
-    const sync = () => setStandalone(isStandalone());
+    const sync = () => setInstalled(readInstalled());
     sync();
-    mq.addEventListener('change', sync);
+    const mq = window.matchMedia('(display-mode: standalone)');
     const onBip = (event: Event) => {
-      if (!isMobileInstallTarget()) return;
       event.preventDefault();
       setDeferred(event as BeforeInstallPromptEvent);
     };
+    const onInstalled = () => setInstalled(true);
+    mq.addEventListener('change', sync);
     window.addEventListener('beforeinstallprompt', onBip);
+    window.addEventListener('appinstalled', onInstalled);
     return () => {
       mq.removeEventListener('change', sync);
       window.removeEventListener('beforeinstallprompt', onBip);
+      window.removeEventListener('appinstalled', onInstalled);
     };
   }, []);
 
-  const register = useCallback(() => {
-    setPlaces((n) => n + 1);
-    return () => setPlaces((n) => n - 1);
-  }, []);
+  useEffect(() => {
+    if (!enabled) setOpen(false);
+  }, [enabled]);
+
+  const dismissBanner = useCallback(() => {
+    setDismissed(true);
+    setOpen(false);
+    dismissInstallBanner(browserStore(), userId);
+  }, [userId]);
 
   const install = useCallback(async () => {
-    if (deferred) {
-      await deferred.prompt();
+    if (installMode(Boolean(deferred)) === 'native' && deferred) {
+      try {
+        await deferred.prompt();
+      } catch {
+        /* окно уже закрыто или браузер его не показал */
+      }
       setDeferred(null);
       setOpen(false);
       return;
@@ -272,67 +213,102 @@ export function InstallPromptHost({
     setOpen(true);
   }, [deferred]);
 
-  const hidden = standalone || !enabled || !isMobileInstallTarget();
-  const value = useMemo(
-    () => ({ hidden, install, register }),
-    [hidden, install, register],
-  );
+  const showBanner = enabled && shouldShowInstallBanner({ installed, dismissed });
+  const value: InstallApi = {
+    enabled,
+    installed,
+    showBanner,
+    install,
+    dismissBanner,
+  };
 
-  function dismissHint() {
-    setShowHint(false);
-    try {
-      localStorage.setItem(HINT_KEY, '1');
-    } catch {
-      /* сессия всё равно закроет карточку */
-    }
-  }
+  const guide = guideFor(detectBrowser(readInstallEnv()));
+  const guideOpen = enabled && !installed && open;
+  const phone = usePhoneLayout();
 
-  const guide = stepsFor(detectBrowser());
+  useEffect(() => {
+    if (!guideOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    dialog?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const items = dialog.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!items.length) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
+  }, [guideOpen]);
 
   return (
     <InstallContext.Provider value={value}>
-      {!hidden && places === 0 ? (
-        <div className={styles.fallback}>
-          <CompactButton />
-        </div>
-      ) : null}
       {children}
-      {!hidden && showHint ? (
-        <aside className={styles.hint} role="note">
-          <p>Установка — кнопка «Установить» в шапке справа вверху.</p>
-          <button type="button" className={styles.hintClose} onClick={dismissHint} aria-label="Закрыть подсказку">
-            <CloseIcon size="1em" />
-          </button>
-        </aside>
-      ) : null}
-      {!hidden && open ? createPortal(
-        <div className={styles.backdrop} role="presentation" onClick={() => setOpen(false)}>
-          <ModalSurface
-            className={styles.sheet}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.sheetHead}>
-              <h2 id={titleId}>Установить на устройство</h2>
-              <button type="button" className={styles.close} onClick={() => setOpen(false)}>
-                Закрыть
-              </button>
-            </div>
-            <p className={styles.lead}>{guide.title}. Три шага:</p>
-            <ol className={styles.steps}>
-              {guide.steps.map((step) => (
-                <li key={step.text}>
-                  <StepIcon name={step.icon} />
-                  <span>{step.text}</span>
-                </li>
-              ))}
-            </ol>
-          </ModalSurface>
-        </div>,
-        document.body,
-      ) : null}
+      {showBanner && !phone
+        ? createPortal(
+            <div className={styles.float}>
+              <PromoButton />
+            </div>,
+            document.body,
+          )
+        : null}
+      {guideOpen
+        ? createPortal(
+            <div className={styles.backdrop} role="presentation" onClick={() => setOpen(false)}>
+              <ModalSurface
+                ref={dialogRef}
+                className={styles.sheet}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+                tabIndex={-1}
+                data-testid="install-guide"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className={styles.sheetHead}>
+                  <h2 id={titleId}>{guide.title}</h2>
+                  <button type="button" className={styles.close} onClick={() => setOpen(false)} aria-label="Закрыть">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M7.1 5.7 12 10.6l4.9-4.9 1.4 1.4-4.9 4.9 4.9 4.9-1.4 1.4-4.9-4.9-4.9 4.9-1.4-1.4 4.9-4.9-4.9-4.9 1.4-1.4Z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+                <p className={styles.lead}>{guide.lead}</p>
+                <ol className={styles.steps}>
+                  {guide.steps.map((step) => (
+                    <li key={step.text}>
+                      <StepIcon name={step.icon} />
+                      <span>{step.text}</span>
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" className={styles.ok} onClick={() => setOpen(false)}>
+                  Понятно
+                </button>
+              </ModalSurface>
+            </div>,
+            document.body,
+          )
+        : null}
     </InstallContext.Provider>
   );
 }
