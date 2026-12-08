@@ -264,7 +264,8 @@ function syncMobileParamsBtn() {
     : 'Ввести параметры';
   const resultsBtn = $('mobileResultsBtn');
   if (resultsBtn) {
-    resultsBtn.hidden = !resultsUnlockedForUi();
+    // Итог уже посчитан — кнопку показываем сразу. Смета открывается по нажатию.
+    resultsBtn.hidden = !state.hasResults || onboardingDemoActive;
     resultsBtn.textContent = 'Результаты';
   }
 }
@@ -523,6 +524,7 @@ function updateStatCards() {
     paintStat($('coverageArea'), 0, formatStatArea);
     paintStat($('totalCost'), 0, formatStatCost);
     paintStat($('partnerTotalCost'), 0, formatStatCost);
+    syncMobileTotal(null);
     updateMobileSummary();
     return;
   }
@@ -532,12 +534,23 @@ function updateStatCards() {
   const cost = bom.total.totalCost ?? 0;
   paintStat($('totalPanels'), panels, formatStatPanels);
   paintStat($('coverageArea'), area, formatStatArea);
+  const grand = partnerGrandTotal(bom, area, cost);
   if (!getPartnerPricing().hidePrices) {
     paintStat($('totalCost'), cost, formatStatCost);
-    const grand = partnerGrandTotal(bom, area, cost);
     if (grand != null) paintStat($('partnerTotalCost'), grand, formatStatCost);
   }
+  syncMobileTotal(getPartnerPricing().hidePrices ? null : grand ?? cost);
   updateMobileSummary();
+}
+
+function syncMobileTotal(amount) {
+  const bar = $('mobileTotalBar');
+  const value = $('mobileTotalValue');
+  if (!bar || !value) return;
+  const show = state.hasResults && amount != null && !getPartnerPricing().hidePrices && isMobileLayout() && !onboardingDemoActive;
+  bar.hidden = !show;
+  document.body.classList.toggle('has-mobile-total', show);
+  if (show) value.textContent = formatStatCost(amount);
 }
 
 function setCalcButtonStale(_isStale) {
@@ -2300,10 +2313,12 @@ function setupMobileActions() {
     if (resultsUnlockedForUi()) scrollMobileResultsIntoView();
   });
   $('mobileResultsBtn')?.addEventListener('click', () => {
-    if (!resultsUnlockedForUi()) {
+    if (!state.hasResults) {
       openMobileParamsAfterSketch();
       return;
     }
+    state.mobileResultsUnlocked = true;
+    updateLayoutMode();
     closeMobileSidebar();
     scrollMobileResultsIntoView();
   });

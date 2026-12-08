@@ -2044,7 +2044,7 @@ body.sketch-modal-open {
     flex: 0 0 45%;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     min-height: 0;
     min-width: 0;
     background: #fff;
@@ -4603,7 +4603,7 @@ body {
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 12px;
         overflow: hidden;
     }
 
@@ -5875,6 +5875,28 @@ body.theme-dark .results-preview__fade {
         flex-direction: column;
     }
 
+    /* На «Стенах» развёртка короче, чтобы «Итого» было над панелью без прокрутки. */
+    .workspace[data-view="walls"] .scheme-card {
+        height: auto;
+        max-height: none;
+        min-height: 0;
+    }
+
+    .workspace[data-view="walls"] .canvas-stage {
+        flex: 0 0 auto;
+        height: auto;
+        min-height: 0;
+        max-height: none;
+    }
+
+    .workspace[data-view="walls"] .canvas-wrapper--hero {
+        flex: 0 0 112px;
+        height: 112px;
+        min-height: 0;
+        max-height: 112px;
+        overflow: hidden;
+    }
+
     .scheme-card .canvas-stage {
         flex: 1;
         min-height: 0;
@@ -6062,11 +6084,16 @@ body.theme-dark .results-preview__fade {
 
 @media (max-width: 899px) {
     body.mobile-sidebar-open .workspace-sidebar__close {
-        display: inline-flex;
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        margin: 0 0 8px auto;
+        display: flex;
+        position: relative;
+        top: auto;
+        z-index: 4;
+        flex: 0 0 auto;
+        align-self: stretch;
+        justify-content: flex-end;
+        margin: 0;
+        padding: 0 0 10px;
+        background: var(--bg-page);
     }
 
     body.mobile-sidebar-open .app-footer {
@@ -7705,8 +7732,14 @@ body.theme-dark .results-drawer-backdrop {
         overflow-y: auto;
         overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
+        padding-top: 4px;
         padding-bottom: calc(var(--calc-sticky-h) + var(--safe-bottom));
+        scroll-padding-top: 12px;
         scroll-padding-bottom: calc(var(--calc-sticky-h) + var(--safe-bottom));
+    }
+
+    body.mobile-sidebar-open .workspace-sidebar__scroll :is(h2, h3, .calc-panel-title) {
+        scroll-margin-top: 12px;
     }
 
     body.mobile-sidebar-open .sidebar-calc-wrap {
@@ -7733,7 +7766,10 @@ body.theme-dark .results-drawer-backdrop {
     body.mobile-sidebar-open .workspace-sidebar__close {
         min-height: var(--touch-min);
         min-width: var(--touch-min);
-        padding: 8px 14px;
+        padding: 8px 14px 12px;
+        position: relative;
+        top: auto;
+        background: var(--bg-page);
     }
 
     /* Results column: full width, no max-height trap */
@@ -7791,6 +7827,30 @@ body.theme-dark .results-drawer-backdrop {
         align-items: stretch;
         gap: 8px;
         padding: 8px 10px calc(8px + var(--safe-bottom));
+    }
+
+    .mobile-toolbar__total {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 8px 14px 0;
+        color: #152018;
+        font-size: 14px;
+    }
+
+    .mobile-toolbar__total strong {
+        font-size: 18px;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent-color, #01644f);
+    }
+
+    .mobile-toolbar__total[hidden] {
+        display: none !important;
+    }
+
+    body.has-mobile-total {
+        --mobile-footer-h: 108px;
     }
 
     .btn-mobile-params,
