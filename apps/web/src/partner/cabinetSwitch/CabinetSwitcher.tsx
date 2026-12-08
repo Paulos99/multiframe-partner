@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { UserRole } from '../../../../../packages/shared/partner';
+import { UserSwitch } from '@phosphor-icons/react';
 import { CloseIcon } from '../../icons';
 import { DEMO_ACCOUNTS } from '../demoSeed';
 import { usePartner } from '../PartnerContext';
@@ -83,6 +84,7 @@ function CabinetSwitcherUi() {
   const { user, login } = usePartner();
   const narrow = useNarrowScreen();
   const [open, setOpen] = useState(false);
+  const [overlay, setOverlay] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -105,12 +107,14 @@ function CabinetSwitcherUi() {
         if (Number(style.opacity) === 0) continue;
         const rect = node.getBoundingClientRect();
         if (rect.width < 24 || rect.height < 24) continue;
+        if (rect.top > window.innerHeight - 8) continue;
         const hits = rect.left < own.right - 4 && rect.right > own.left + 4 && rect.top < own.bottom - 4 && rect.bottom > own.top + 4;
         if (hits) ceiling = Math.min(ceiling, rect.top);
       }
       if (ceiling < own.top - 1) {
-        const gap = 16;
-        dock.style.bottom = `${Math.round(window.innerHeight - ceiling + gap)}px`;
+        const raised = window.innerHeight - ceiling + 16;
+        const base = window.innerHeight - own.bottom;
+        dock.style.bottom = `${Math.round(Math.min(base + 200, Math.max(base, raised)))}px`;
       }
     };
     lift();
@@ -122,6 +126,21 @@ function CabinetSwitcherUi() {
       window.removeEventListener('resize', lift);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!open || narrow) {
+      setOverlay(false);
+      return;
+    }
+    const menu = document.getElementById(menuId);
+    const home = document.querySelector('[data-cabinet-home]');
+    if (!menu || !home) return;
+    const menuBox = menu.getBoundingClientRect();
+    const homeBox = home.getBoundingClientRect();
+    const pad = Number.parseFloat(getComputedStyle(home).paddingRight) || 0;
+    const contentRight = homeBox.right - pad;
+    setOverlay(menuBox.left < contentRight - 4);
+  }, [open, narrow, menuId]);
 
   useEffect(() => {
     if (!open) return;
@@ -183,6 +202,7 @@ function CabinetSwitcherUi() {
 
   return (
     <>
+      {open && !narrow && overlay ? <div className={styles.scrim} onClick={() => setOpen(false)} /> : null}
       <div className={styles.dock} ref={dockRef} data-mf-switch={CABINET_SWITCH_MARKER}>
         <button
           ref={buttonRef}
@@ -191,9 +211,10 @@ function CabinetSwitcherUi() {
           aria-expanded={open}
           aria-haspopup={narrow ? 'dialog' : 'menu'}
           aria-controls={menuId}
+          aria-label="Кабинеты"
           onClick={() => setOpen((value) => !value)}
         >
-          Кабинеты
+          <UserSwitch size={22} weight="fill" aria-hidden />
         </button>
         {open && !narrow ? items : null}
         {error && !narrow ? (

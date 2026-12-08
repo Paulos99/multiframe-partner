@@ -42,12 +42,48 @@ const ROLES = [
 
 const buttonOf = (page: Page) => page.getByRole('button', { name: 'Кабинеты', exact: true });
 
+async function dismissCornerPrompt(page: Page) {
+  const later = page.getByRole('button', { name: 'Не сейчас' });
+  if ((await later.count()) > 0 && (await later.isVisible())) await later.click();
+}
+
 async function openMenu(page: Page) {
+  await dismissCornerPrompt(page);
   const button = buttonOf(page);
   const menu = page.getByRole('menu', { name: 'Демо-кабинеты' });
   if (!(await menu.isVisible())) await button.click();
   await expect(menu).toBeVisible();
   return { button, menu };
+}
+
+async function scrollHome(page: Page, edge: 'start' | 'end') {
+  await page.evaluate((where) => {
+    const home = document.querySelector('[data-cabinet-home]');
+    let node: Element | null = home;
+    let scroller: Element | null = null;
+    while (node) {
+      const style = getComputedStyle(node);
+      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 4) {
+        scroller = node;
+        break;
+      }
+      node = node.parentElement;
+    }
+    const top = where === 'start' ? 0 : 1e7;
+    if (scroller) scroller.scrollTop = top;
+    else window.scrollTo(0, top);
+  }, edge);
+}
+
+async function assertRoomActionsClear(page: Page) {
+  const fab = await box(buttonOf(page));
+  for (const name of ['Проблемомер', 'Калькулятор', 'Обучение'] as const) {
+    const action = page.getByRole('button', { name, exact: true });
+    if ((await action.count()) === 0) continue;
+    const target = await action.boundingBox();
+    if (!target || target.height < 2) continue;
+    expect(intersects(fab, target), name).toBe(false);
+  }
 }
 
 async function switchRole(page: Page, role: (typeof ROLES)[number]) {
@@ -113,20 +149,34 @@ for (const viewport of [
     }
     await expect(button).toBeVisible();
 
+    const trigger = await box(button);
+    expect(trigger.width).toBeGreaterThanOrEqual(44);
+    expect(trigger.width).toBeLessThanOrEqual(46);
+    expect(trigger.height).toBeGreaterThanOrEqual(44);
+    expect(trigger.height).toBeLessThanOrEqual(46);
+
     for (const role of ROLES) {
       await switchRole(page, role);
+      if (viewport.width <= 640) {
+        await scrollHome(page, 'start');
+        await assertRoomActionsClear(page);
+        await scrollHome(page, 'end');
+        await assertRoomActionsClear(page);
+        await scrollHome(page, 'start');
+      }
       if (viewport.width === 1440 && (role.label === 'Замерщик' || role.label === 'Монтажник/бригада')) {
         const { menu } = await openMenu(page);
         const menuBox = await box(menu);
+        expect(menuBox.width).toBeLessThanOrEqual(260);
         for (const name of ['Проблемомер', 'Калькулятор'] as const) {
           const target = await box(page.getByRole('button', { name, exact: true }));
           expect(intersects(menuBox, target)).toBe(false);
         }
         const title = await box(page.getByRole('heading', { name: 'Для комнаты', exact: true }));
         expect(intersects(menuBox, title)).toBe(false);
-        const trigger = await box(button);
-        expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(trigger.y + 8);
-        expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(trigger.x + trigger.width + 8);
+        const fab = await box(button);
+        expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(fab.y + 8);
+        expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(fab.x + fab.width + 8);
         await page.keyboard.press('Escape');
       }
     }
