@@ -7723,7 +7723,7 @@ body.theme-dark .results-drawer-backdrop {
         width: auto;
         max-width: none;
         background: var(--bg-page);
-        padding: 12px 12px 0;
+        padding: 0;
         overflow-x: hidden;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
@@ -7735,7 +7735,7 @@ body.theme-dark .results-drawer-backdrop {
         flex: none;
         min-height: 0;
         overflow: visible;
-        padding-bottom: 12px;
+        padding: 0 12px 12px;
     }
 
     body.mobile-sidebar-open .workspace-sidebar :is(h2, h3, .calc-panel-title) {
@@ -7747,7 +7747,7 @@ body.theme-dark .results-drawer-backdrop {
         position: sticky;
         bottom: 0;
         z-index: 3;
-        margin-top: 0;
+        margin: 0 12px;
         padding: 10px 0 calc(10px + var(--safe-bottom));
         background: var(--bg-page);
         border-top: 1px solid var(--border-color);
@@ -7765,11 +7765,17 @@ body.theme-dark .results-drawer-backdrop {
 
     body.mobile-sidebar-open .workspace-sidebar__close {
         min-height: var(--touch-min);
-        min-width: var(--touch-min);
-        padding: 8px 14px 12px;
+        width: calc(100% + 24px);
+        margin: 0 -12px 12px;
+        padding: 12px 14px;
         position: sticky;
         top: 0;
+        z-index: 6;
         background: var(--bg-page);
+        box-sizing: border-box;
+        border-radius: 0;
+        border: 0;
+        box-shadow: none;
     }
 
     /* Results column: full width, no max-height trap */
@@ -7857,7 +7863,24 @@ body.theme-dark .results-drawer-backdrop {
         display: none !important;
     }
 
+    .workspace-stats .stat-card[data-stat="cost"] {
+        grid-column: 1 / -1;
+    }
+
+    .app-header {
+        margin: 0;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .scheme-card {
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+        margin-top: 0;
+    }
+
     .app-main {
+        padding-top: 0 !important;
         padding-bottom: calc(var(--mobile-footer-h) + var(--safe-bottom)) !important;
     }
 
