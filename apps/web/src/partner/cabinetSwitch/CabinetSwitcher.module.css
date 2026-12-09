@@ -1,6 +1,6 @@
 .dock {
   position: fixed;
-  z-index: 46;
+  z-index: 65;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
   display: flex;
@@ -115,8 +115,7 @@
   outline-offset: 2px;
 }
 
-.backdrop,
-.scrim {
+.backdrop {
   position: fixed;
   inset: 0;
 }
@@ -128,11 +127,6 @@
   justify-content: center;
   background: rgba(20, 28, 36, 0.4);
   padding: 0;
-}
-
-.scrim {
-  z-index: 45;
-  background: rgba(20, 28, 36, 0.28);
 }
 
 .sheet {
@@ -170,27 +164,10 @@
   color: var(--cab-ink);
 }
 
-/* Главный экран не заходит в угол кнопки: контент прокручивается выше неё. */
-:global([data-cabinet-home]) {
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
-}
-
-@media (min-width: 1280px) {
-  :global([data-cabinet-home]) {
-    padding-right: 276px;
-    padding-bottom: 72px;
-  }
-}
-
-/* Телефон: нижняя панель разделов. Кнопка — над ней, контент не под иконкой. */
+/* Телефон: нижняя панель разделов. Кнопка висит над ней, но в вёрстку не вмешивается. */
 @media (max-width: 640px) {
   .dock {
     bottom: calc(16px + 64px + env(safe-area-inset-bottom));
-  }
-
-  :global([data-cabinet-home]) {
-    padding-right: 60px;
-    padding-bottom: calc(44px + 24px + env(safe-area-inset-bottom));
   }
 }
 

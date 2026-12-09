@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { UserRole } from '../../../../../packages/shared/partner';
 import { UserSwitch } from '@phosphor-icons/react';
 import { CloseIcon } from '../../icons';
@@ -84,63 +84,12 @@ function CabinetSwitcherUi() {
   const { user, login } = usePartner();
   const narrow = useNarrowScreen();
   const [open, setOpen] = useState(false);
-  const [overlay, setOverlay] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const current = user?.role ?? null;
-
-  useLayoutEffect(() => {
-    const dock = dockRef.current;
-    const button = buttonRef.current;
-    if (!dock || !button) return;
-    const lift = () => {
-      dock.style.bottom = '';
-      const own = button.getBoundingClientRect();
-      let ceiling = own.top;
-      for (const node of document.body.querySelectorAll('body *')) {
-        if (!(node instanceof HTMLElement) || dock.contains(node)) continue;
-        const style = getComputedStyle(node);
-        if (style.position !== 'fixed' || style.visibility === 'hidden' || style.display === 'none') continue;
-        if (Number(style.opacity) === 0) continue;
-        const rect = node.getBoundingClientRect();
-        if (rect.width < 24 || rect.height < 24) continue;
-        if (rect.top > window.innerHeight - 8) continue;
-        const hits = rect.left < own.right - 4 && rect.right > own.left + 4 && rect.top < own.bottom - 4 && rect.bottom > own.top + 4;
-        if (hits) ceiling = Math.min(ceiling, rect.top);
-      }
-      if (ceiling < own.top - 1) {
-        const raised = window.innerHeight - ceiling + 16;
-        const base = window.innerHeight - own.bottom;
-        dock.style.bottom = `${Math.round(Math.min(base + 200, Math.max(base, raised)))}px`;
-      }
-    };
-    lift();
-    const observer = new MutationObserver(lift);
-    observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener('resize', lift);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', lift);
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open || narrow) {
-      setOverlay(false);
-      return;
-    }
-    const menu = document.getElementById(menuId);
-    const home = document.querySelector('[data-cabinet-home]');
-    if (!menu || !home) return;
-    const menuBox = menu.getBoundingClientRect();
-    const homeBox = home.getBoundingClientRect();
-    const pad = Number.parseFloat(getComputedStyle(home).paddingRight) || 0;
-    const contentRight = homeBox.right - pad;
-    setOverlay(menuBox.left < contentRight - 4);
-  }, [open, narrow, menuId]);
 
   useEffect(() => {
     if (!open) return;
@@ -202,7 +151,6 @@ function CabinetSwitcherUi() {
 
   return (
     <>
-      {open && !narrow && overlay ? <div className={styles.scrim} onClick={() => setOpen(false)} /> : null}
       <div className={styles.dock} ref={dockRef} data-mf-switch={CABINET_SWITCH_MARKER}>
         <button
           ref={buttonRef}
