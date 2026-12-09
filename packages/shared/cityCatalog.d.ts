@@ -16,3 +16,8 @@ export function resolveCity(
   previous?: unknown,
 ): { ok: true; city: string } | { ok: false; message: string };
 export function isKnownCity(input: unknown): boolean;
+export const MANUAL_CITY_HINT: string;
+export function parseManualCity(
+  raw: string,
+  catalog?: CityRow[] | null,
+): { ok: true; city: string } | { ok: false; message: string };

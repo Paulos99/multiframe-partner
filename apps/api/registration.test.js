@@ -192,3 +192,32 @@ describe('самостоятельная регистрация владельц
     assert.equal(read(back).user.registration.reason, undefined);
   });
 });
+
+describe('регистрация с городом из других стран', { concurrency: false }, () => {
+  test('город СНГ из справочника и ручной город мира принимаются, кабинет показывает его как есть', async () => {
+    resetRateLimitsForTests();
+    const cases = [
+      ['reg.yerevan', 'Ереван', 'Ереван — Армения'],
+      ['reg.bishkek', 'бишкек', 'Бишкек — Кыргызстан'],
+      ['reg.tbilisi', 'Тбилиси, Грузия', 'Тбилиси — Грузия'],
+      ['reg.berlin', '  Берлин ,  Германия ', 'Берлин — Германия'],
+      ['reg.ny', 'Нью-Йорк — США', 'Нью-Йорк — США'],
+    ];
+    for (const [loginName, city, expected] of cases) {
+      resetRateLimitsForTests();
+      const res = await call('POST', '/auth/register', { body: form({ login: loginName, city }) });
+      assert.equal(res.statusCode, 200, `${city}: ${res.body}`);
+      assert.equal(read(res).user.org.city, expected);
+    }
+  });
+
+  test('мусор вместо города отклоняется', async () => {
+    resetRateLimitsForTests();
+    const junk = ['Берлин', 'ГГ', '1', '123, Германия', '<script>, Германия', 'Берлин, ', ', Германия', 'Б'.repeat(80) + ', Германия', 'Берлин, Германия, Земля, Космос'];
+    for (const city of junk) {
+      resetRateLimitsForTests();
+      const res = await call('POST', '/auth/register', { body: form({ login: 'reg.junk', city }) });
+      assert.equal(res.statusCode, 400, `${city}: ${res.body}`);
+    }
+  });
+});

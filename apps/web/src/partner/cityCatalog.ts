@@ -2,6 +2,8 @@ import {
   citiesReady,
   ensureIndexFromTsv,
   isKnownCity,
+  MANUAL_CITY_HINT,
+  parseManualCity,
   resolveCity,
   searchCities,
   type CityRow,
@@ -28,5 +30,5 @@ export function loadCities(): Promise<void> {
   return pending;
 }
 
-export { citiesReady, isKnownCity, resolveCity, searchCities };
+export { citiesReady, isKnownCity, MANUAL_CITY_HINT, parseManualCity, resolveCity, searchCities };
 export type { CityRow };

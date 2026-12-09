@@ -1,6 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CityRow } from './cityCatalog';
-import { citiesReady, isKnownCity, loadCities, resolveCity, searchCities } from './cityCatalog';
+import {
+  citiesReady,
+  isKnownCity,
+  loadCities,
+  MANUAL_CITY_HINT,
+  resolveCity,
+  searchCities,
+} from './cityCatalog';
 import styles from './partner.module.css';
 
 type CityFieldProps = {
@@ -44,6 +51,8 @@ export function CityField({
   }, [value, focused]);
 
   const hits: CityRow[] = ready && query.trim() ? searchCities(query, 8) : [];
+  const manualResolved = ready && query.trim() ? resolveCity(query, null) : null;
+  const manual = hits.length === 0 && manualResolved?.ok ? manualResolved : null;
   const invalid =
     ready &&
     !focused &&
@@ -137,8 +146,21 @@ export function CityField({
                 </button>
               </li>
             ))
+          ) : manual ? (
+            <li role="presentation">
+              <button
+                type="button"
+                role="option"
+                aria-selected
+                className={styles.comboOptionOn}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose({ name: manual.city, subject: '', population: 0, label: manual.city })}
+              >
+                <span>Указать: {manual.city}</span>
+              </button>
+            </li>
           ) : (
-            <li className={styles.comboEmpty}>Такого города нет</li>
+            <li className={styles.comboEmpty}>{MANUAL_CITY_HINT}</li>
           )}
         </ul>
       ) : null}
@@ -146,11 +168,7 @@ export function CityField({
         <span className={styles.fieldError} role="alert">
           {message}
         </span>
-      ) : (
-        <span className={styles.hint}>
-          Город из справочника РФ, Беларуси, Казахстана и Узбекистана · Википедия, CC BY-SA 4.0
-        </span>
-      )}
+      ) : null}
     </div>
   );
 }
