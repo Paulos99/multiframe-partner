@@ -78,6 +78,8 @@ async function scrollHome(page: Page, edge: 'start' | 'end') {
 async function switchRole(page: Page, role: (typeof ROLES)[number]) {
   const { menu } = await openMenu(page);
   await menu.getByRole('menuitemradio', { name: role.label }).click();
+  // Вход идёт через API стенда (с одним повтором при сбое связи): ждём, пока меню закроется.
+  await expect(menu).toBeHidden({ timeout: 15000 });
   await expect(page.getByRole('complementary', { name: 'Разделы кабинета' })).toBeVisible();
   await expect(page.getByRole('heading', { name: role.heading }).first()).toBeVisible();
   await expect(page.getByText(role.proof).first()).toBeVisible();
