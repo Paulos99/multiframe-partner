@@ -33,11 +33,12 @@ test('вход стёрт во время работы (401): экран вхо�
   await expect(page.locator('body')).not.toContainText('Потолки Столицы');
 });
 
-test('ключ истёк, пока приложение было закрыто: после открытия экран входа с понятной причиной', async ({ page }) => {
+test('ключ истёк, пока приложение было закрыто: после открытия просто экран входа', async ({ page }) => {
   await enter(page, 'ui.owner');
   await page.route('**/auth/me', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{"message":"Unauthorized"}' }));
   await page.reload();
   await expect(page.getByLabel('Логин', { exact: true })).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText(/Сессия истекла/)).toBeVisible();
+  await expect(page.getByText(/Сессия истекла/)).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'Разделы кабинета' })).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('Потолки Столицы');
 });

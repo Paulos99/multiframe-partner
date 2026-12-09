@@ -675,7 +675,7 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
   }, [remote, flushObjectQueue]);
 
   // Боевой кабинет без ключа входа никогда не показывает локальные демо-данные:
-  // ключ истёк или сервер ответил 401 — возвращаем на экран входа. Снятое офлайн остаётся в очереди на телефоне.
+  // ключ истёк или сервер ответил 401 — молча возвращаем на экран входа. Снятое офлайн остаётся в очереди на телефоне.
   useEffect(() => {
     if (!ready || !remote || isDemoModeEnabled()) return;
     const check = () => {
@@ -688,7 +688,7 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       setPartnersCache([]);
       setStaffCache([]);
       setStaffJoinCache([]);
-      setError('Сессия истекла. Войдите снова: всё, что вы сохранили, на месте.');
+      setError(null);
     };
     check();
     window.addEventListener(TOKEN_CHANGE_EVENT, check);
