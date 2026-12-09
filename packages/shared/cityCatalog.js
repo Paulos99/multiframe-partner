@@ -1,8 +1,10 @@
 /**
- * Справочник городов РФ, Беларуси, Казахстана и Узбекистана.
+ * Справочник городов РФ и остальных стран СНГ + ручной ввод «Город — Страна»
+ * для любой страны мира.
  * Данные: packages/shared/data/ru-cities.tsv + cis-cities.tsv
  * Источники: Википедия (CC BY-SA 4.0).
  */
+import { canonicalCountry } from './worldCountries.js';
 
 /** @typedef {{ name: string, subject: string, population: number, label: string }} CityRow */
 
@@ -25,6 +27,72 @@ export function foldCity(value) {
 
 export function cityLabel(name, subject) {
   return `${name} — ${subject}`;
+}
+
+export const MANUAL_CITY_HINT =
+  'Нет в списке? Впишите город и страну через запятую, например «Берлин, Германия»';
+
+const MANUAL_SPLIT = /\s*,\s*|\s*[—–]\s*|\s+-\s+/;
+/** Буквы любого алфавита, пробелы, дефис, апостроф, точка. Начинается и кончается буквой. */
+const MANUAL_PART = /^\p{L}(?:[\p{L}\p{M} .'’-]{0,58}\p{L})?$|^\p{L}$/u;
+/** Страны СНГ: для них название города из справочника важнее, чем написанная страна. */
+const CIS_COUNTRIES = new Set(
+  [
+    'Россия',
+    'Беларусь',
+    'Казахстан',
+    'Узбекистан',
+    'Армения',
+    'Азербайджан',
+    'Киргизия',
+    'Таджикистан',
+    'Молдова',
+    'Туркменистан',
+    'Грузия',
+  ].map(foldCity),
+);
+
+/** «нью-йорк» → «Нью-Йорк»; если человек уже писал с заглавных, не трогаем. */
+function capitalizeLower(part) {
+  if (part !== part.toLocaleLowerCase('ru-RU')) return part;
+  return part.replace(/(^|[ -])(\p{L})/gu, (_m, sep, ch) => sep + ch.toLocaleUpperCase('ru-RU'));
+}
+
+/**
+ * Ручной ввод города не из справочника: «Город, Страна» или «Город — Страна».
+ * Страна из списка стран мира приводится к каноническому названию,
+ * любая другая страна принимается как текст (только буквы, 3–40 знаков).
+ * Результат всегда «Город — Страна».
+ * @param {string} raw уже нормализованная строка
+ * @param {CityRow[] | null} [catalog]
+ * @returns {{ ok: true, city: string } | { ok: false, message: string }}
+ */
+export function parseManualCity(raw, catalog = rows) {
+  const text = String(raw ?? '').trim().replace(/\s+/g, ' ');
+  const bad = { ok: false, message: MANUAL_CITY_HINT };
+  if (!text || text.length > 120) return bad;
+  const parts = text.split(MANUAL_SPLIT).map((p) => p.trim());
+  if (parts.length < 2 || parts.length > 3 || parts.some((p) => !p)) return bad;
+  if (!parts.every((p) => MANUAL_PART.test(p) && p.length <= 60)) return bad;
+  const countryRaw = parts[parts.length - 1];
+  const cityParts = parts.slice(0, -1);
+  const known = canonicalCountry(countryRaw);
+  if (!known && (countryRaw.length < 3 || countryRaw.length > 40)) return bad;
+  const country = known ?? countryRaw;
+  if (cityParts.length === 1 && catalog && CIS_COUNTRIES.has(foldCity(country))) {
+    const key = foldCity(cityParts[0]);
+    const matches = catalog.filter((row) => foldCity(row.name) === key);
+    if (matches.length === 1) return { ok: true, city: matches[0].label };
+    const sameCountry = matches.filter((row) => foldCity(row.subject) === foldCity(country));
+    if (sameCountry.length === 1) return { ok: true, city: sameCountry[0].label };
+    if (matches.length > 1) {
+      return {
+        ok: false,
+        message: 'Несколько городов с таким названием — выберите с регионом',
+      };
+    }
+  }
+  return { ok: true, city: `${cityParts.map(capitalizeLower).join(', ')} — ${country}` };
 }
 
 /** @param {string} text */
@@ -131,7 +199,7 @@ export function resolveCity(input, previous) {
       message: 'Несколько городов с таким названием — выберите с регионом',
     };
   }
-  return { ok: false, message: 'Такого города нет' };
+  return parseManualCity(raw, rows);
 }
 
 /** @param {unknown} input */
