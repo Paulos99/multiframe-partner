@@ -1425,15 +1425,16 @@ function listResponse(event, { version, user, name, query, build, field }) {
   const paged = Number.isFinite(limitRaw) && limitRaw > 0;
   const limit = paged ? Math.min(2000, Math.floor(limitRaw)) : 0;
   const offset = paged ? Math.max(0, Math.floor(Number(query?.offset) || 0)) : 0;
-  const etag = version
-    ? listEtag(version, [name, user.id, user.role, user.orgId || '', limit, offset])
-    : null;
-  const headers = etag ? { ETag: etag } : {};
-  if (etag && ifNoneMatchHas(event, etag)) {
-    return { statusCode: 304, headers: { ...json(200, {}).headers, ...headers }, body: '' };
-  }
-  const cached = etag ? listCacheGet(etag) : null;
+  const parts = [name, user.id, user.role, user.orgId || '', limit, offset];
+  // Ключ кэша — версия документа. ETag для клиента — по содержимому ответа: правка в чужой компании
+  // меняет версию документа, но список этого пользователя тот же, и опрос получает 304 без тела.
+  const versionKey = version ? listEtag(version, parts) : null;
+  const cached = versionKey ? listCacheGet(versionKey) : null;
   if (cached) {
+    const headers = { ETag: cached.etag };
+    if (ifNoneMatchHas(event, cached.etag)) {
+      return { statusCode: 304, headers: { ...json(200, {}).headers, ...headers }, body: '' };
+    }
     return { statusCode: 200, headers: { ...json(200, {}).headers, ...headers }, body: cached.body };
   }
   const all = build();
@@ -1443,8 +1444,12 @@ function listResponse(event, { version, user, name, query, build, field }) {
     payload.total = all.length;
     payload.nextOffset = offset + limit < all.length ? offset + limit : null;
   }
-  const out = json(200, payload, headers);
-  if (etag) listCachePut(etag, { body: out.body });
+  const out = json(200, payload);
+  if (!version) return out;
+  const etag = listEtag(createHash('sha1').update(out.body).digest('hex'), parts);
+  out.headers.ETag = etag;
+  listCachePut(versionKey, { body: out.body, etag });
+  if (ifNoneMatchHas(event, etag)) return { statusCode: 304, headers: out.headers, body: '' };
   return out;
 }
 

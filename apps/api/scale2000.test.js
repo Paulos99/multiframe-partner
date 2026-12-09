@@ -227,6 +227,15 @@ describe('нагрузка на 2000 пользователей', { concurrency:
     const changed = await call('GET', '/objects', { token: owner, headers: { 'If-None-Match': etag } });
     assert.equal(changed.statusCode, 200, 'после изменения версия новая');
     assert.notEqual(changed.headers.ETag, etag);
+
+    // Правка в другой компании меняет версию документа, но не список этого владельца: опрос получает 304.
+    const other = await tokenFor('partner2', 'demo1234');
+    const otherRooms = parse(await call('GET', '/objects', { token: other })).objects;
+    assert.ok(otherRooms.length > 0);
+    const edited = await call('PATCH', `/objects/${otherRooms[0].id}`, { token: other, body: { roomName: 'Спальня' } });
+    assert.equal(edited.statusCode, 200, edited.body);
+    const untouched = await call('GET', '/objects', { token: owner, headers: { 'If-None-Match': changed.headers.ETag } });
+    assert.equal(untouched.statusCode, 304, 'чужая правка не заставляет перекачивать свой список');
   });
 
   test('версия списка зависит от пользователя: чужой ETag не даёт 304', async () => {
