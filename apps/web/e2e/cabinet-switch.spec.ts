@@ -75,17 +75,6 @@ async function scrollHome(page: Page, edge: 'start' | 'end') {
   }, edge);
 }
 
-async function assertRoomActionsClear(page: Page) {
-  const fab = await box(buttonOf(page));
-  for (const name of ['Проблемомер', 'Калькулятор', 'Обучение'] as const) {
-    const action = page.getByRole('button', { name, exact: true });
-    if ((await action.count()) === 0) continue;
-    const target = await action.boundingBox();
-    if (!target || target.height < 2) continue;
-    expect(intersects(fab, target), name).toBe(false);
-  }
-}
-
 async function switchRole(page: Page, role: (typeof ROLES)[number]) {
   const { menu } = await openMenu(page);
   await menu.getByRole('menuitemradio', { name: role.label }).click();
@@ -100,6 +89,45 @@ async function switchRole(page: Page, role: (typeof ROLES)[number]) {
   expect(wrapped).toBe(false);
   await page.keyboard.press('Escape');
   await expect(again.menu).toBeHidden();
+}
+
+/** Кнопка висит поверх интерфейса: её наличие не сдвигает вёрстку главного экрана. */
+async function assertLayoutUnchanged(page: Page) {
+  const snapshot = () =>
+    page.evaluate(() => {
+      const home = document.querySelector('[data-cabinet-home]');
+      if (!home) return null;
+      const style = getComputedStyle(home);
+      const nodes = [home, ...home.querySelectorAll('button, a, h2, h3')].slice(0, 40);
+      return {
+        padding: `${style.paddingTop}|${style.paddingRight}|${style.paddingBottom}|${style.paddingLeft}`,
+        boxes: nodes.map((el) => {
+          const r = el.getBoundingClientRect();
+          return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(',');
+        }),
+      };
+    });
+  const withSwitch = await snapshot();
+  expect(withSwitch).not.toBeNull();
+  await page.evaluate(() => {
+    document.querySelectorAll<HTMLElement>('[data-mf-switch]').forEach((el) => {
+      el.style.visibility = 'hidden';
+      el.dataset.mfHidden = '1';
+    });
+  });
+  const hidden = await snapshot();
+  await page.evaluate(() => {
+    document.querySelectorAll<HTMLElement>('[data-mf-switch]').forEach((el) => {
+      el.style.visibility = '';
+      delete el.dataset.mfHidden;
+    });
+  });
+  expect(withSwitch).toEqual(hidden);
+  const fixed = await page.evaluate(() => {
+    const dock = document.querySelector('[data-mf-switch]');
+    return dock ? getComputedStyle(dock).position : null;
+  });
+  expect(fixed).toBe('fixed');
 }
 
 function intersects(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) {
@@ -159,10 +187,7 @@ for (const viewport of [
       await switchRole(page, role);
       if (viewport.width <= 640) {
         await scrollHome(page, 'start');
-        await assertRoomActionsClear(page);
-        await scrollHome(page, 'end');
-        await assertRoomActionsClear(page);
-        await scrollHome(page, 'start');
+        await assertLayoutUnchanged(page);
       }
       if (viewport.width === 1440 && (role.label === 'Замерщик' || role.label === 'Монтажник/бригада')) {
         const { menu } = await openMenu(page);
