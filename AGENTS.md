@@ -8,9 +8,21 @@
 
 Общайтесь, ведите отчёты и пишите документы для владельца по-русски, коротко и по делу. Не заявляйте о проверках, которых не запускали. В отчёте перечислите: что изменено, какие проверки прошли, что упало, что нужно сделать владельцу.
 
-## Spec Kit и Graphify
+## SDD-порядок (OpenSpec + Graphify)
 
-Перед любой задачей прочитайте `graphify-out/GRAPH_REPORT.md` и спецификации в `specs/` (снимок текущего кабинета: `specs/000-current-state/`). Новую функциональность ведите через `/speckit-specify`, затем `/speckit-plan`, `/speckit-tasks` и `/speckit-implement`. После крупных правок кода пересоберите граф командой `graphify update .` (разбор кода локальный, ключ модели не нужен; исключения лежат в `.graphifyignore`).
+С 11 декабря 2026 любая правка кода идёт по спекам (spec-driven development) через [OpenSpec](https://github.com/Fission-AI/OpenSpec). Spec Kit (`specs/`, `.specify/`) остаётся как архив: `specs/000-current-state/` по-прежнему лучший обзор кабинета, но новые изменения ведём только в `openspec/`.
+
+1. **Каждое изменение начинается с OpenSpec change.** `openspec new change <имя-через-дефисы>` (или навык `/openspec-propose`). В папке `openspec/changes/<имя>/` лежат `proposal.md` (зачем, «было / станет», что не входит), `specs/<возможность>/spec.md` (дельта требований: ADDED / MODIFIED / REMOVED), `design.md`, `tasks.md`. Текущее поведение описано в `openspec/specs/`.
+2. **Перед design.md запускаем Graphify.** `graphify update .` (только код, ключ модели не нужен), затем `python3 tools/graphify-impact.py <файлы, которые будем править>`. Вывод кладём в раздел `## Затронутые модули (Graphify)` в design.md и заканчиваем строкой `Итого затронуто: N модулей (` + список в обратных кавычках + `)`.
+3. **Без «ок» Павла код не пишем.** Павлу уходит короткий пересказ proposal и картинка доски. После его «ок» в proposal.md добавляем строку `Одобрено Павлом: <дата>`.
+4. **Работа идёт по tasks.md**, отмечаем `- [x]` сразу после каждой задачи. `openspec validate --all` перед коммитом.
+5. **Пулреквест содержит изменение и код вместе**: папку change, код, тесты и обновлённую доску `docs/sdd/board.html`. Сливает только Павел.
+6. **Каждый отчёт Павлу** содержит строку:
+   `SDD: спека ✅/⏳, план ✅/⏳, задачи X из Y. Graphify: затронуты N модулей (список)`
+   и картинку доски: `node tools/sdd-board.mjs`, затем снимок `docs/sdd/board.html` шириной 390 px.
+7. **После слияния** `openspec archive <имя>`: дельта переносится в `openspec/specs/`, папка уходит в `openspec/changes/archive/`. Доску пересобрать.
+
+Навыки OpenSpec для Cursor лежат в `.cursor/skills/openspec*` (обновление: `openspec update`), навык Graphify в `.cursor/skills/graphify`. Контекст проекта для OpenSpec: `openspec/config.yaml`.
 
 ## Состав репозитория
 

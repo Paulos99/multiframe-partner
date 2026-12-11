@@ -1,0 +1,36 @@
+schema: spec-driven
+
+# Контекст проекта для всех артефактов OpenSpec.
+context: |
+  Кабинет партнёра MultiFrame (StP): веб-приложение для компаний, которые продают и монтируют
+  звукоизоляционные потолки MultiFrame. Роли: admin, stp_manager, owner, sales, measurer, crew,
+  клиент без входа по ссылке комнаты. Путь сотрудника: вход, кабинет по роли, проблемомер,
+  калькулятор, проекты (доска стадий) и комнаты, КП в PDF, календарь, материалы, аналитика.
+  Состав: apps/web (React 19 + Vite + TypeScript, PWA, база /cabinet), apps/api (один обработчик
+  index.js, он же HTTP-сервер и облачная функция Yandex Cloud, данные в S3), packages/shared
+  (права ролей, схемы zod через createSchemas(z), справочники). Границы проверяет
+  npm run architecture:check. Права ролей только в packages/shared/rolePermissions.js.
+  Владелец продукта Павел не программист: все артефакты пишем по-русски, простыми словами,
+  без англицизмов в текстах интерфейса. Секреты только в Yandex Lockbox, в репозиторий их не кладём.
+  Тесты против боевого сервера не запускаем. Перед design.md пересобираем граф `graphify update .`
+  и перечисляем затронутые модули (python3 tools/graphify-impact.py <файлы>).
+
+rules:
+  proposal:
+    - Пиши для Павла простыми словами, раздел «Было / станет» обязателен
+    - Отдельно перечисли, что в изменение не входит
+  design:
+    - Обязателен раздел «Затронутые модули (Graphify)» с выводом tools/graphify-impact.py
+  tasks:
+    - Задача не больше пары часов работы, последняя группа задач всегда проверка и доска SDD
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
