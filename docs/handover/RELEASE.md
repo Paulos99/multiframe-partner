@@ -29,10 +29,12 @@
 ## Установка и откат
 
 ```bash
-./deploy/release.sh v1.3.0     # установка
+./deploy/release.sh v1.3.0     # свой сервер: в deploy/.env строка BUILD_LOCAL=1
 ./deploy/rollback.sh           # откат на предыдущую метку
 ./deploy/rollback.sh v1.2.0    # откат на указанную метку
 ```
+
+Сервер владельца ставит ту же метку workflow **Deploy production**: образы собираются в GitHub Actions, на ВМ только скачиваются ([PROD_YC.md](PROD_YC.md)).
 
 Подробности и проверки скрипта — в [DEPLOY.md](DEPLOY.md).
 
