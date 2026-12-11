@@ -50,18 +50,18 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--panel)
 footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 @media (max-width:480px){.wrap{padding:20px 14px 36px}.top h1{font-size:24px}.grid{grid-template-columns:1fr}.tally li{padding:5px 8px}}
 </style></head><body><div class="wrap">
-<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 11 декабря в 14:17 (МСК)</p></div>
-<ul class="tally"><li class="hot"><b>1</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>0</b>в работе</li><li><b>0</b>готово</li></ul></div>
-<div class="grid"><article class="chg s-proposal">
-  <header><span class="badge">Ждёт твоего «ок»</span><time>11 декабря в 14:16</time></header>
+<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 11 декабря в 14:37 (МСК)</p></div>
+<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>1</b>в работе</li><li><b>0</b>готово</li></ul></div>
+<div class="grid"><article class="chg s-progress">
+  <header><span class="badge">В работе</span><time>11 декабря в 14:22</time></header>
   <h2>Перенос карточки на телефоне до дальней колонки</h2>
   <p class="id"><code>phone-kanban-autoscroll</code></p>
   <p class="why">На телефоне (экран 390 px) доска проектов не помещается: видно одну-две колонки. Чтобы перенести проект, например, из «Замера» в «Предложение», карточку надо довести до края экрана, и доска должна сама прокрутиться. На сервере проверок эта прокрутка не сраб…</p>
-  <ol class="steps"><li class="now">Спека</li><li class="">«Ок» Павла</li><li class="">Задачи</li><li class="">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:7"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><b>0<span> из 7 задач</span></b><em>0%</em></div>
-  
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="now">Задачи</li><li class="">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:7"><i class="on"></i><i class=""></i><i class="on"></i><i class="on"></i><i class=""></i><i class="on"></i><i class="on"></i></div><b>5<span> из 7 задач</span></b><em>71%</em></div>
+  <p class="next"><span>Дальше:</span> Проверить жест руками на телефоне на стенде</p>
   <div class="mods"><h3>Graphify: затронуто 3 модуля</h3><ul><li><code>ProjectDesk.tsx</code></li><li><code>ObjectsPanel.tsx</code></li><li><code>project-kanban-drag.spec.ts</code></li></ul></div>
-  <details open><summary>План задач</summary><div class="grp"><h4>Замер</h4><ul><li class="">Убрать из телефонного теста ручную прокрутку и повтор, прогнать 20 раз (<code>--repeat-each=20</code>) на ширине 390 px и записать, срабатывает ли прокрутка у края</li><li class="">Проверить жест руками на телефоне на стенде</li></ul></div><div class="grp"><h4>Правка</h4><ul><li class="">Если прокрутка не работает: задать <code>autoScroll</code> у <code>DndContext</code> в <code>ProjectDesk.tsx</code> и прокручивать контейнер доски</li><li class="">Переписать жест в тесте: долгое касание, шаги к краю, ожидание колонки «Предложение», отпускание</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Телефонный тест проходит 20 из 20 локально и на сервере проверок</li><li class="">Прогнать <code>npm run check</code> и тесты доски: <code>kanban-drag-delete</code>, <code>motion-analytics-kanban</code>, <code>ui-package</code></li><li class="">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>) и приложить картинку к отчёту Павлу</li></ul></div></details>
+  <details open><summary>План задач</summary><div class="grp"><h4>Замер</h4><ul><li class="ok">Убрать из телефонного теста ручную прокрутку и повтор, прогнать 20 раз (<code>--repeat-each=20</code>) на ширине 390 px и записать, срабатывает ли прокрутка у края</li><li class="">Проверить жест руками на телефоне на стенде</li></ul></div><div class="grp"><h4>Правка</h4><ul><li class="ok">Если прокрутка не работает: задать <code>autoScroll</code> у <code>DndContext</code> в <code>ProjectDesk.tsx</code> и прокручивать контейнер доски</li><li class="ok">Переписать жест в тесте: долгое касание, шаги к краю, ожидание колонки «Предложение», отпускание</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Телефонный тест проходит 20 из 20 локально и на сервере проверок</li><li class="ok">Прогнать <code>npm run check</code> и тесты доски: <code>kanban-drag-delete</code>, <code>motion-analytics-kanban</code>, <code>ui-package</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>) и приложить картинку к отчёту Павлу</li></ul></div></details>
 </article></div>
 <footer>Собрано из <code>openspec/changes</code> командой <code>node tools/sdd-board.mjs</code>. Модули берутся из раздела «Затронутые модули (Graphify)» в design.md.</footer>
 </div></body></html>
