@@ -2,6 +2,8 @@
 # Не запускается от push/merge. Нужны GitHub Secrets: PROD_DEPLOY_HOST, PROD_DEPLOY_USER,
 # PROD_DEPLOY_SSH_KEY, PROD_DEPLOY_KNOWN_HOSTS, и для резервной копии бакетов —
 # PROD_S3_ACCESS_KEY_ID, PROD_S3_SECRET_ACCESS_KEY, PROD_PARTNERS_BUCKET, PROD_MATERIALS_BUCKET.
+# Копия: данные целиком в _backups/<метка>-<тег>/partners, материалы одной папкой _backups/materials-latest/.
+# После успешной выкладки scripts/prune-backups.sh оставляет две новейшие папки копий.
 name: Deploy production
 on:
   workflow_dispatch:
@@ -46,6 +48,12 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
+      - name: Скрипты из репозитория
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
       - name: Резервная копия бакетов
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.PROD_S3_ACCESS_KEY_ID }}
@@ -58,11 +66,14 @@ jobs:
           STAMP=$(date -u +%Y%m%dT%H%M%SZ)
           DEST="s3://${PARTNERS_BUCKET}/_backups/${STAMP}-${TAG}"
           echo "Backup prefix: ${DEST} (keys not printed)"
+          # Данные кабинета копируем целиком в папку этой выкладки (это около 0,4 ГБ).
           aws --endpoint-url https://storage.yandexcloud.net s3 sync \
             "s3://${PARTNERS_BUCKET}" "${DEST}/partners" \
             --exclude '_backups/*' --only-show-errors
+          # Материалы (около 4,5 ГБ) не копируем целиком каждый раз: одна постоянная копия,
+          # sync докидывает только то, что изменилось. Старые версии файлов уходят по правилу бакета (30 дней).
           aws --endpoint-url https://storage.yandexcloud.net s3 sync \
-            "s3://${MATERIALS_BUCKET}" "${DEST}/materials" \
+            "s3://${MATERIALS_BUCKET}" "s3://${PARTNERS_BUCKET}/_backups/materials-latest" \
             --only-show-errors
           echo "BACKUP_OK ${STAMP}"
 
@@ -100,6 +111,17 @@ jobs:
           echo HEALTH_FAIL
           exit 1
           REMOTE
+
+      - name: Чистка старых копий
+        # Выкладка уже прошла: сбой чистки только предупреждает и выкладку не ломает.
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.PROD_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PROD_S3_SECRET_ACCESS_KEY }}
+          PARTNERS_BUCKET: ${{ secrets.PROD_PARTNERS_BUCKET }}
+          KEEP: '2'
+          DRY_RUN: 'false'
+        run: |
+          bash scripts/prune-backups.sh || echo "::warning::Чистка старых копий не удалась. Выкладка не затронута, запустите Prune prod backups позже."
 
       - name: Откат при неудаче
         if: failure() && (steps.release.outcome == 'failure' || steps.health.outcome == 'failure')
