@@ -15,7 +15,7 @@
 
 - [x] 3.1 `shellcheck`, `actionlint`, разбор YAML, `node --test scripts/*.test.mjs`
 - [x] 3.2 Обновить доску SDD (`node tools/sdd-board.mjs`)
-- [ ] 3.3 Проверки на сервере зелёные
+- [x] 3.3 Проверки на сервере зелёные
 
 ## Workflow follow-up
 
