@@ -33,8 +33,22 @@ const origins = new WeakMap();
 /** Значения из запасного варианта, которых нет в хранилище (локальный режим). */
 const unsavedLocal = new WeakSet();
 
-const ID_LISTS = new Set(['users', 'orgs', 'objects', 'projects', 'materials', 'roomShares', 'offerShares', 'visits', 'reminderAcks', 'feedback']);
-const LIST_CAPS = { history: 50, documents: 40, photos: 60 };
+const ID_LISTS = new Set([
+  'users',
+  'orgs',
+  'objects',
+  'projects',
+  'materials',
+  'roomShares',
+  'offerShares',
+  'visits',
+  'reminderAcks',
+  'feedback',
+  // Заявки сотрудников в компанию: две одновременные заявки не должны затирать друг друга.
+  'staffJoinRequests',
+]);
+// Списки внутри записи: одновременные добавления складываются. notes — заметки к комнате (до 200).
+const LIST_CAPS = { history: 50, documents: 40, photos: 60, notes: 200 };
 
 function cacheMap() {
   return cacheSlots.getStore() || rootCache;
@@ -111,7 +125,11 @@ function unionItems(base, desired, fresh, cap) {
   const desiredArr = Array.isArray(desired) ? desired : [];
   const freshArr = Array.isArray(fresh) ? fresh : [];
   const baseKeys = new Set(baseArr.map(itemKey));
-  const seen = new Set();
+  // Удалённое одной из сторон не воскресает: элемент был в снимке, а у одной из сторон его уже нет.
+  const desiredKeys = new Set(desiredArr.map(itemKey));
+  const freshKeys = new Set(freshArr.map(itemKey));
+  const removed = new Set([...baseKeys].filter((key) => !desiredKeys.has(key) || !freshKeys.has(key)));
+  const seen = new Set(removed);
   const out = [];
   const push = (item) => {
     const key = itemKey(item);
@@ -155,6 +173,10 @@ function mergeFields(base, desired, fresh, desiredWinsConflicts) {
       if (same(d, b)) out[key] = f;
       else if (f === undefined || same(f, b)) out[key] = d;
       else out[key] = unionItems(b, d, f, LIST_CAPS[key]);
+      // Заметки показываются по времени: после слияния порядок восстанавливается.
+      if (key === 'notes' && Array.isArray(out[key])) {
+        out[key] = [...out[key]].sort((x, y) => (String(x?.at || '') < String(y?.at || '') ? -1 : 1));
+      }
       continue;
     }
     if (same(d, b)) {
@@ -546,60 +568,97 @@ function pause(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * Запись документа. Одновременные сохранения одного документа уходят одной пачкой: правки по очереди
+ * накладываются на свежую версию в памяти и записываются одним PutObject. Пока идёт запись, новые
+ * сохранения копятся и уходят следующей пачкой. Под пиком это десяток правок за одну выгрузку вместо десятка.
+ */
 export async function saveStoredDocument(spec, value, loadedFrom) {
   if (!partnerBucket()) {
     saveLocal(spec, value);
     return value;
   }
   const origin = (loadedFrom && origins.get(loadedFrom)) || origins.get(value) || null;
+  const row = slot(spec.key());
+  return new Promise((resolve, reject) => {
+    (row.pendingSaves ||= []).push({ value, origin, resolve, reject });
+    if (!row.saveScheduled) {
+      row.saveScheduled = true;
+      withWriteLock(row, () => flushSaves(spec, row));
+    }
+  });
+}
+
+async function flushSaves(spec, row) {
+  row.saveScheduled = false;
+  const batch = row.pendingSaves || [];
+  row.pendingSaves = [];
+  if (!batch.length) return;
+  try {
+    const { body, etag, written } = await writeBatch(spec, row, batch);
+    batch.forEach((item) => {
+      // Записан ровно этот экземпляр (без чужих правок) — он и остаётся у запроса, как раньше.
+      // Иначе каждому запросу свой разбор итоговой версии: общие вложенные объекты между запросами недопустимы.
+      const saved = written === item.value ? item.value : assignMerged(item.value, parseBody(spec, body));
+      if (item.origin) {
+        item.origin.etag = etag;
+        item.origin._body = body;
+        item.origin._base = undefined;
+        item.origin.base = undefined;
+      }
+      item.resolve(saved);
+    });
+  } catch (error) {
+    for (const item of batch) item.reject(error);
+  }
+}
+
+async function writeBatch(spec, row, batch) {
   const bucket = partnerBucket();
   const key = spec.key();
-  const row = slot(key);
-  return withWriteLock(row, async () => {
-    let lastError = null;
-    for (let attempt = 1; attempt <= WRITE_ATTEMPTS; attempt += 1) {
-      const remote = await readRemote(spec, { force: true });
-      let next = value;
-      if (!remote.missing && origin && (!origin.etag || origin.etag !== remote.etag)) {
-        const fresh = parseBody(spec, remote.row.body);
-        const base = origin.base !== undefined ? origin.base : originBase(origin, spec);
-        next = spec.merge(base, value, fresh);
+  let lastError = null;
+  for (let attempt = 1; attempt <= WRITE_ATTEMPTS; attempt += 1) {
+    const remote = await readRemote(spec, { force: true });
+    // null — свежая версия из хранилища ещё не разобрана.
+    let current = null;
+    batch.forEach((item, index) => {
+      const { value, origin } = item;
+      const untouchedSnapshot = index === 0 && (remote.missing || (origin && origin.etag && origin.etag === remote.etag));
+      if (!origin || untouchedSnapshot) {
+        current = value;
+        return;
       }
-      // В хранилище документ пишется без отступов: он вдвое меньше и быстрее читается.
-      const body = JSON.stringify(next);
-      try {
-        const put = await putObject({
-          bucket,
-          key,
-          body,
-          contentType: 'application/json',
-          ifMatch: remote.missing ? undefined : remote.etag,
-          ifNoneMatch: remote.missing ? '*' : undefined,
-        });
-        const etag = put?.etag || null;
-        const saved = assignMerged(value, next);
-        row.loaded = true;
-        row.etag = etag;
-        row.body = body;
-        row.value = undefined;
-        row.checkedAt = Date.now();
-        row.ownEtag = etag;
-        row.fallbackValue = undefined;
-        if (origin) {
-          origin.etag = etag;
-          origin._body = body;
-          origin._base = undefined;
-          origin.base = undefined;
-        }
-        return saved;
-      } catch (error) {
-        lastError = error;
-        if (!retryableWrite(error) || attempt === WRITE_ATTEMPTS) throw error;
-        console.warn('document write conflict, retry', key, attempt);
-        // Запись из другого процесса: короткая пауза с разбросом, чтобы не биться синхронно.
-        await pause(Math.floor(Math.random() * 40 * attempt));
-      }
+      const fresh = current === null ? (remote.missing ? undefined : parseBody(spec, remote.row.body)) : current;
+      const base = origin.base !== undefined ? origin.base : originBase(origin, spec);
+      current = spec.merge(base, value, fresh);
+    });
+    // В хранилище документ пишется без отступов: он вдвое меньше и быстрее читается.
+    const body = JSON.stringify(current);
+    try {
+      const put = await putObject({
+        bucket,
+        key,
+        body,
+        contentType: 'application/json',
+        ifMatch: remote.missing ? undefined : remote.etag,
+        ifNoneMatch: remote.missing ? '*' : undefined,
+      });
+      const etag = put?.etag || null;
+      row.loaded = true;
+      row.etag = etag;
+      row.body = body;
+      row.value = undefined;
+      row.checkedAt = Date.now();
+      row.ownEtag = etag;
+      row.fallbackValue = undefined;
+      return { body, etag, written: current };
+    } catch (error) {
+      lastError = error;
+      if (!retryableWrite(error) || attempt === WRITE_ATTEMPTS) throw error;
+      console.warn('document write conflict, retry', key, attempt, 'batch', batch.length);
+      // Запись из другого процесса: короткая пауза с разбросом, чтобы не биться синхронно.
+      await pause(Math.floor(Math.random() * 40 * attempt));
     }
-    throw lastError || new Error('Не удалось записать документ');
-  });
+  }
+  throw lastError || new Error('Не удалось записать документ');
 }
