@@ -50,10 +50,10 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--panel)
 footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 @media (max-width:480px){.wrap{padding:20px 14px 36px}.top h1{font-size:24px}.grid{grid-template-columns:1fr}.tally li{padding:5px 8px}}
 </style></head><body><div class="wrap">
-<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 12 декабря в 13:38 (МСК)</p></div>
-<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>2</b>в работе</li><li><b>0</b>готово</li></ul></div>
+<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 12 декабря в 14:24 (МСК)</p></div>
+<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>3</b>в работе</li><li><b>0</b>готово</li></ul></div>
 <div class="grid"><article class="chg s-progress">
-  <header><span class="badge">В работе</span><time>12 декабря в 13:38</time></header>
+  <header><span class="badge">В работе</span><time>12 декабря в 14:24</time></header>
   <h2>Тест календаря: в выходные сам листает на следующую неделю</h2>
   <p class="id"><code>calendar-test-weekend</code></p>
   
@@ -62,6 +62,17 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   <p class="next"><span>Дальше:</span> Полная проверка на сервере зелёная</p>
   <div class="mods"><h3>Graphify: затронуто 1 модуль</h3><ul><li><code>apps/web/e2e/calendar-dnd.spec.ts</code></li></ul></div>
   <details open><summary>План задач</summary><div class="grp"><h4>Правка теста</h4><ul><li class="ok">Хелперы: открыть неделю нужного дня кнопкой «Вперёд», пара дней для переноса в одной неделе</li><li class="ok">Тесты переноса, клика по дню и замерщика открывают нужную неделю</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">До правки в субботу падают 2 теста (воспроизведение)</li><li class="ok">После правки <code>calendar-dnd.spec.ts</code> проходит 10 из 10 локально (<code>--repeat-each=10</code>)</li><li class="ok">Прогон с подменённой датой: воскресенье, понедельник, среда</li><li class="">Полная проверка на сервере зелёная</li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li></ul></div></details>
+</article>
+<article class="chg s-progress">
+  <header><span class="badge">В работе</span><time>12 декабря в 09:54</time></header>
+  <h2>Тест «мышь: медленный жест» не падает из-за прокрутки доски</h2>
+  <p class="id"><code>kanban-mouse-test-stable</code></p>
+  
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="now">Задачи</li><li class="">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:4"><i class="on"></i><i class="on"></i><i class=""></i><i class="on"></i></div><b>3<span> из 4 задач</span></b><em>75%</em></div>
+  <p class="next"><span>Дальше:</span> Полная проверка на сервере зелёная</p>
+  <div class="mods"><h3>Graphify: затронуто 1 модуль</h3><ul><li><code>apps/web/e2e/project-kanban-drag.spec.ts</code></li></ul></div>
+  <details open><summary>План задач</summary><div class="grp"><h4>Правка теста</h4><ul><li class="ok">В хелпере <code>drag()</code> перед отпусканием догонять колонку, если доска подкрутилась</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok"><code>project-kanban-drag.spec.ts</code> проходит 20 из 20 локально (<code>--repeat-each=20</code>)</li><li class="">Полная проверка на сервере зелёная</li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li></ul></div></details>
 </article>
 <article class="chg s-progress">
   <header><span class="badge">В работе</span><time>11 декабря в 14:44</time></header>
