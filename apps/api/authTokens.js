@@ -23,7 +23,7 @@ export async function signToken(user) {
     .setProtectedHeader({ alg: 'HS256', kid: keyId(key) })
     .setSubject(user.id)
     .setIssuedAt()
-    .setExpirationTime('12h')
+    .setExpirationTime('30d')
     .sign(new TextEncoder().encode(key));
 }
 

@@ -1815,7 +1815,7 @@ async function handleRequest(event = {}) {
 
     if (method === 'GET' && path.endsWith('/auth/me')) {
       const { platform, user, payload, usedPreviousKey } = await requireAuth(event, { readonly: true, allowPendingJoin: true });
-      // Скользящая сессия: токен старше часа обновляется, чтобы активный пользователь не упирался в 12 ч.
+      // Скользящая сессия: токен живёт 30 дней и обновляется, если ему больше часа, — заходящий в кабинет человек не разлогинивается.
       const stale = Number(payload?.iat) > 0 && Date.now() / 1000 - Number(payload.iat) > 3600;
       return json(200, { user: await sessionUser(user, platform), ...(usedPreviousKey || stale ? { token: await signToken(user) } : {}) });
     }
