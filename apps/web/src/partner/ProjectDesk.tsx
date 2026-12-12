@@ -610,6 +610,10 @@ const boardCollision: CollisionDetection = (args) => {
   return hits.length ? hits : closestCorners(args);
 };
 
+// Прокрутка доски у края при переносе. Стандартная скорость библиотеки (10 px за 5 мс) на экране 390 px
+// проносила доску мимо нужной колонки за четверть секунды. Здесь около 200 px в секунду у самого края.
+const BOARD_AUTOSCROLL = { acceleration: 2, interval: 10, threshold: { x: 0.18, y: 0.2 } };
+
 const BOARD_TEXT = {
   screenReaderInstructions: {
     draggable:
@@ -959,6 +963,7 @@ function ProjectBoard({
       ) : null}
       <DndContext
         sensors={sensors}
+        autoScroll={BOARD_AUTOSCROLL}
         collisionDetection={boardCollision}
         accessibility={BOARD_TEXT}
         onDragStart={({ active }) => {

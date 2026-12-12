@@ -105,6 +105,8 @@ test('схема до заморозки: владелец видит роли, 
       localStorage.setItem(historyKey, '1');
       localStorage.removeItem('mf_partner_demo_analytics_version');
       localStorage.setItem(analyticsKey, JSON.stringify(stored));
+      // Сессия без токена — это демо-режим; на проде без токена теперь экран входа (#201).
+      localStorage.setItem('mf_demo_mode', '1');
       localStorage.setItem(
         sessionKey,
         JSON.stringify({
@@ -221,6 +223,8 @@ test('короткий архив остаётся в хранилище, а м�
       localStorage.setItem(historyKey, '1');
       localStorage.removeItem('mf_partner_demo_analytics_version');
       localStorage.setItem(analyticsKey, JSON.stringify(stored));
+      // Сессия без токена — это демо-режим; на проде без токена теперь экран входа (#201).
+      localStorage.setItem('mf_demo_mode', '1');
       localStorage.setItem(
         sessionKey,
         JSON.stringify({
@@ -351,6 +355,8 @@ test('менеджер из старой истории видит топ про
       localStorage.setItem(historyKey, '1');
       localStorage.removeItem('mf_partner_demo_analytics_version');
       localStorage.setItem(analyticsKey, JSON.stringify(stored));
+      // Сессия без токена — это демо-режим; на проде без токена теперь экран входа (#201).
+      localStorage.setItem('mf_demo_mode', '1');
       localStorage.setItem(
         sessionKey,
         JSON.stringify({
@@ -611,6 +617,8 @@ test('накопленное хранилище: старые id, без всп�
       }
       localStorage.setItem(analyticsKey, JSON.stringify(stored));
       localStorage.setItem(dbKey, JSON.stringify(db));
+      // Сессия без токена — это демо-режим; на проде без токена теперь экран входа (#201).
+      localStorage.setItem('mf_demo_mode', '1');
       localStorage.setItem(
         sessionKey,
         JSON.stringify({ id: 'u_partner1', login: 'partner1', role: 'owner', displayName: 'Владелец', orgId: 'org_demo', org: null }),
