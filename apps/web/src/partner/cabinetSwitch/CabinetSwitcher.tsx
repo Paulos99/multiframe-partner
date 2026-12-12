@@ -117,7 +117,9 @@ function CabinetSwitcherUi() {
       const password = demoPassword(loginName);
       const next = `${window.location.pathname}${window.location.search}`;
       window.history.replaceState(null, '', next);
-      await login(loginName, password, { demoAccount: true, localOnly: true });
+      // Вход через тестовый API стенда: в кабинете те же данные, что после обычного входа (материалы обучения и т. д.).
+      // Если API недоступен, PartnerContext сам пустит демо-учётку на устройстве.
+      await login(loginName, password, { demoAccount: true });
       setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось войти');

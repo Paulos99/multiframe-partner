@@ -1,85 +1,84 @@
-# Graph Report - multiframe-partner  (2026-12-08)
+# Graph Report - repo  (2026-12-11)
 
 ## Corpus Check
-- 816 files · ~821,635 words
+- 841 files · ~855,331 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 24 file(s) not represented in the graph (top: (none) 9, .example 4, .conf 2)
+- Unclassified: 26 file(s) not represented in the graph (top: (none) 11, .example 4, .conf 2)
 
 ## Summary
-- 7925 nodes · 21550 edges · 361 communities (224 shown, 137 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 230 edges (avg confidence: 0.84)
+- 8105 nodes · 22023 edges · 362 communities (220 shown, 142 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 243 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0693fdfb`
+- Built from commit: `a1b3ce2d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - index.js
-- activation.ts
+- ResultWideScreen.tsx
 - ui/app.js
 - ProjectDesk.tsx
 - useDemoPlayer.ts
-- materialsStorage.js
+- materialsLib.js
 - ref_playwright_test
 - CabinetScreen.tsx
 - ObjectsPanel.tsx
-- kpPdf.ts
+- ProjectPhotoReports.tsx
 - construction.ts
 - ref_node_assert
-- syncEngine.ts
-- offlineQueue.ts
+- PartnerProvider
+- SyncStatus.tsx
 - localStore.ts
 - FilePreview.tsx
-- motionBits.tsx
-- trainingStats.js
+- CabinetChrome.tsx
+- trainingApi.ts
 - demoSeed.ts
-- PartnerContext.tsx
-- state/types.ts
-- sync.test.ts
+- apiClient.ts
+- session.ts
+- TrainerContext.tsx
 - GuidedTour
 - analytics.ts
 - TutorialDemoPlayer
 - polygon-geometry.js
 - platformStore.js
 - partner.ts
-- isDemoModeEnabled
+- demoDocuments.ts
 - documentAccess.test.js
 - MaterialsPanel.tsx
 - PolygonPanelCalculator
-- .worldToCanvas
+- SketchEditor
 - offlineMaterials.ts
-- DrillScreen.tsx
-- simulation.ts
+- ScenarioScreens.tsx
+- reverb.ts
 - AnalyticsDashboard.tsx
-- roomAudioShape.ts
+- partnerCityList.ts
 - index.ts
 - crew-test-object-lib.mjs
 - PartnerApi
-- authTokens.test.js
-- projectRoute.ts
+- usePartner
 - ref_node_fs
-- RoleInsights.tsx
+- AnalyticsOverview.tsx
 - pdf-scheme-render.js
 - motionBits.tsx
 - periodSummary.js
 - RoomPhotoReport.tsx
-- wish.ts
+- recommendations.ts
 - InstallAppButton.tsx
 - StaffDrillDrawer.tsx
 - contentRules.test.ts
 - WallSurfaceCalculator
-- projects.js
-- attempts.test.ts
+- offerShare.js
+- engine.ts
 - objectStore.js
 - shared/partnerRating.js
-- ref_node_fs
+- ProfilePanel.tsx
 - calculator/app.js
 - env
-- UserRole
+- resolveCity
 - trainer-helpers.ts
-- SketchEditor
+- ._applyTemplate
 - smoke.spec.ts
 - common.sh
 - api/portfolio.js
@@ -102,14 +101,14 @@
 - api
 - steps
 - markdown_sections.py
-- api/feedback.js
+- jpegClean.js
 - mf_doh_patch_deploy.py
 - calendarClient.ts
 - demoAnalyticsBoost.js
 - shared/calendar.js
-- stpManagers.ts
-- practice.ts
+- StpManagersAdmin.tsx
 - trainer/types.ts
+- attempts.test.ts
 - securityHardening.test.js
 - deploy_yc.py
 - demoSeed.js
@@ -117,13 +116,13 @@
 - PanelCalculator
 - pdf-export.js
 - SchemeVisualizer
-- JobObject
-- ZoomableImage
+- SaveObjectCard.tsx
+- SketchOnboarding
 - IdbStore
 - FeedbackDialog.tsx
 - steps
-- KanbanBoard.tsx
-- main.tsx
+- index.tsx
+- vite.config.ts
 - materialThumbnails.ts
 - steps
 - materials-video-stream.mjs
@@ -132,8 +131,8 @@
 - buildStaffDrill
 - dependencies
 - PlanEditor
-- WordPreview.tsx
-- historyFormatting.ts
+- main.tsx
+- refusal.js
 - clientJourney.js
 - function_bundle.py
 - api/roomPhotos.js
@@ -142,9 +141,9 @@
 - api/calendar.js
 - portfolio.spec.ts
 - link-objects-to-projects.test.mjs
-- room-photos.spec.ts
+- projects.js
 - PeriodSummary.tsx
-- groupOrphanRooms
+- sdd-board.mjs
 - compilerOptions
 - env
 - steps
@@ -154,56 +153,57 @@
 - swap-role-video.mjs
 - VisitDialog.tsx
 - compilerOptions
-- projectDesk.ts
+- TodayHome.tsx
 - _build_acoustic_brief.py
 - Room
 - publishCalcToCabinet
-- PeriodCalendar.tsx
+- OfferLinkPanel.tsx
 - funnel.test.js
 - CeilingVisualizer
-- PartnerRating.tsx
-- MaterialRolesDialog.tsx
-- ClientLinkPanel.tsx
+- JourneyFunnel.tsx
+- generate-icons.py
+- hasRemoteApi
 - projectGroups.ts
 - set_materials_bucket_cors.mjs
-- objectsDelete.test.js
-- projects.test.js
+- PhotoCases.tsx
+- CabinetSwitcher.tsx
 - word-preview.spec.ts
 - bindOpeningForm
-- deploy-api.yml
+- docCache.ts
 - round1
 - verify_function_bundle.py
 - package.json
 - KanbanBoard.tsx
 - demoHistory.test.ts
-- staffJoin.ts
+- react
 - photo-report-pdf.spec.ts
-- WelcomeVideo.tsx
+- MaterialRolesDialog.tsx
 - materialsBuckets.test.js
-- kpModel.ts
-- trainingService.js
-- AnalyticsOverview.tsx
+- PartnerContext.tsx
+- partnerRatingRoute.test.js
+- profileRoutes.js
 - staffDrill.d.ts
 - e2e/package.json
-- apiClient.ts
-- autoArchive.js
-- ResultWideScreen.tsx
-- renderAcousticProfilePdf
+- imagePrep.ts
+- SoundPressureHelp.tsx
+- reportPdf.ts
+- chartSvg.ts
 - offline-materials.spec.ts
 - tools-save-to-room.spec.ts
 - scripts
-- server.mjs
+- documentStore.test.js
 - materials-context.spec.ts
 - security.js
+- funnel.ts
 - itogi-result.spec.ts
 - materials-roles.spec.ts
 - trainingStats.d.ts
-- clientJourney.js
+- platformStore.test.js
 - staffAccess.test.js
 - search.ts
-- training.test.js
+- scale2000.test.js
 - demo-carry-head.spec.ts
-- registration.ts
+- Button
 - mobile-profile.spec.ts
 - trainingService.d.ts
 - owner-registration.spec.ts
@@ -220,18 +220,20 @@
 - services
 - partnerRating.d.ts
 - feedback.d.ts
-- recommendations.ts
+- boardAssignees
+- practice.ts
 - invite-activation.spec.ts
 - pill-nav.spec.ts
+- cabinet-switch.spec.ts
 - materialsThumbnail.test.js
 - conflictKeep.js
-- measurer-projects.spec.ts
+- linkWork
 - calendar.d.ts
 - demoAnalyticsBoost.d.ts
-- api/package.json
+- authTokens.test.js
 - vite-env.d.ts
 - reset-and-seed-demo.mjs
-- materialsStream.test.js
+- materialsPreview.test.js
 - breakpoints.ts
 - tsconfig.json
 - release.sh
@@ -326,179 +328,179 @@
 - TRAINING_MODES
 - WEAK_CRITERION_BELOW
 - WEAK_WINDOW
-- SimCompare.tsx
-- trainingApi.ts
-- preview-kp.mts
-- hasRemoteApi
-- analyticsRoute.ts
+- state/types.ts
+- activation.test.js
+- kpModel.ts
+- materialsStream.test.js
+- analyticsSummaryRoute.test.js
 - roomFunnel.d.ts
 - CLIENT_OFFER_STAGES
 - OFFER_COMMENT_MAX
-- fileKind.ts
+- offlineField.test.js
 - PARTNER_RATING_SORTS
-- imagePrep.ts
+- offlineDb.ts
 - PORTFOLIO_ROLES
 - ROOM_FUNNEL_STAGES
-- kpHtml.ts
-- vitest
+- guard.ts
+- RoomPhotoReport
 - architecture-check.mjs
-- ProjectPhotoReports.tsx
+- num
 - photoReportHtml.ts
-- loadToken
-- staffDrill.test.ts
-- materialsPreview.test.js
-- materialsRoles.test.js
-- materialsUpload.test.js
-- reverb.ts
-- partnerRating.test.js
-- Props
-- .resolve
+- standNoindex
+- rules
+- SketchKeypad
 - MemoryStorage
+- pdfjsAssets
+- Props
+- function_env.py
+- staff-join.spec.ts
+- MANUAL_CITY_HINT
+- WORLD_COUNTRIES
 
 ## God Nodes (most connected - your core abstractions)
 1. `SketchEditor` - 153 edges
-2. `react` - 131 edges
-3. `PartnerProvider()` - 115 edges
-4. `handleRequest()` - 114 edges
-5. `usePartner()` - 94 edges
+2. `react` - 137 edges
+3. `PartnerProvider()` - 117 edges
+4. `handleRequest()` - 115 edges
+5. `usePartner()` - 97 edges
 6. `ObjectsPanel()` - 88 edges
-7. `AnalyticsDashboard()` - 71 edges
-8. `loadDb()` - 63 edges
+7. `AnalyticsDashboard()` - 73 edges
+8. `loadDb()` - 66 edges
 9. `Button()` - 60 edges
-10. `hasRemoteApi()` - 55 edges
+10. `PartnerApi` - 55 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `onSubmitOwner()` --indirect_call--> `passwordProblem()`  [INFERRED]
-  apps/web/src/partner/RegisterScreen.tsx → packages/shared/passwordPolicy.js
-- `onSubmitStaff()` --indirect_call--> `passwordProblem()`  [INFERRED]
-  apps/web/src/partner/RegisterScreen.tsx → packages/shared/passwordPolicy.js
+- `citiesReady()` --indirect_call--> `rows()`  [INFERRED]
+  packages/shared/cityCatalog.js → apps/api/feedback.js
+- `resolveCity()` --indirect_call--> `rows()`  [INFERRED]
+  packages/shared/cityCatalog.js → apps/api/feedback.js
+- `saveName()` --calls--> `personName()`  [EXTRACTED]
+  apps/web/src/partner/ProfilePanel.tsx → packages/shared/personName.js
 - `drill()` --calls--> `buildStaffDrill()`  [EXTRACTED]
   apps/web/src/partner/staffDrill.test.ts → packages/shared/staffDrill.js
 - `run()` --calls--> `buildStaffDrill()`  [EXTRACTED]
   apps/web/src/partner/staffDrill.test.ts → packages/shared/staffDrill.js
-- `saveName()` --calls--> `personName()`  [EXTRACTED]
-  apps/web/src/partner/ProfilePanel.tsx → packages/shared/personName.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (361 total, 137 thin omitted)
+## Communities (362 total, 142 thin omitted)
 
 ### Community 0 - "index.js"
 Cohesion: 0.03
-Nodes (129): aggregateAnalyticsDashboard(), ANALYTICS_ADMIN_KEY(), assertRole(), AUDIT_S3_KEY(), auditDocumentSpec(), auditWriter, bootstrapAdminPlatform(), buildAnalyticsSummary() (+121 more)
+Nodes (141): ensureDemoFeedback(), ensureDemoStpManager(), aggregateAnalyticsDashboard(), ANALYTICS_ADMIN_KEY(), assertRole(), AUDIT_S3_KEY(), auditDocumentSpec(), auditWriter (+133 more)
 
-### Community 1 - "activation.ts"
-Cohesion: 0.12
-Nodes (26): EyeIcon, EyeOffIcon, ACTIVATE_PARAM, ACTIVATED_MESSAGE, activationTokenFromSearch(), activationUrl(), apiActivate(), apiIssueActivation() (+18 more)
+### Community 1 - "ResultWideScreen.tsx"
+Cohesion: 0.07
+Nodes (37): FeltScale(), MULTIFRAME_PILLARS, ResultView, DeltaBars(), KpiRow(), ResultDashboard(), SHOW_FREQUENCY_CHARTS, subscribeMobile() (+29 more)
 
 ### Community 2 - "ui/app.js"
 Cohesion: 0.06
-Nodes (114): ceilingLayoutCacheKey(), escapeHtml(), createRectangleVertices(), validateRoomForm(), addAreaWall(), applyOptionsToForm(), applyQueryHandoff(), applyQuickRect() (+106 more)
+Nodes (114): ceilingLayoutCacheKey(), CEILING_PANEL_AREA_M2, panelsForCeilingArea(), validateRoomForm(), addAreaWall(), applyOptionsToForm(), applyQueryHandoff(), applyQuickRect() (+106 more)
 
 ### Community 3 - "ProjectDesk.tsx"
 Cohesion: 0.06
-Nodes (69): StageTrack(), CloseChoice, CloseDialog(), closeChoiceError(), projectStageLabel(), refusalLine(), roomStageLabel(), formatRub() (+61 more)
+Nodes (69): formatRub(), AddRoomForm(), areaSum(), AssignedJobs(), AssigneeCandidate, BOARD_AUTOSCROLL, BOARD_TEXT, BoardCard() (+61 more)
 
 ### Community 4 - "useDemoPlayer.ts"
-Cohesion: 0.05
-Nodes (57): AUDIO_GROUP_LABELS, DEMO_AUDIO_PAIRS, DEMO_STEM_URLS, parseStubSrc(), StubKind, StubScene, ImpulseParams, impulseToAudioBuffer() (+49 more)
+Cohesion: 0.04
+Nodes (63): AUDIO_GROUP_LABELS, DEMO_AUDIO_PAIRS, DEMO_STEM_URLS, ECHO_CLAP_PAIR, parseStubSrc(), StubKind, StubScene, ImpulseParams (+55 more)
 
-### Community 5 - "materialsStorage.js"
+### Community 5 - "materialsLib.js"
 Cohesion: 0.06
-Nodes (92): handleMaterialPreview(), isPdfType(), pdfName(), PREVIEW_MAX_BYTES, previewKeyFor(), READ_ROLES, safeId(), savePreview() (+84 more)
+Nodes (94): handleMaterialPreview(), isPdfType(), pdfName(), PREVIEW_MAX_BYTES, previewKeyFor(), READ_ROLES, safeId(), savePreview() (+86 more)
 
 ### Community 6 - "ref_playwright_test"
-Cohesion: 0.03
-Nodes (20): planVisit(), shot(), apiToken(), JSQR_PATH, markRoomWithSecrets(), reachResult(), SECRETS, tinyPdfBase64() (+12 more)
+Cohesion: 0.02
+Nodes (32): planVisit(), shot(), apiToken(), JSQR_PATH, markRoomWithSecrets(), reachResult(), SECRETS, tinyPdfBase64() (+24 more)
 
 ### Community 7 - "CabinetScreen.tsx"
-Cohesion: 0.11
-Nodes (49): CabinetChrome(), InstallAppButton(), useCabinetSection(), setTab(), AdminCabinet(), openRequests(), AdminTab, CabinetScreen() (+41 more)
+Cohesion: 0.06
+Nodes (80): CabinetChrome(), InstallAppButton(), ANALYTICS_ROUTE_EVENT, analyticsHash(), AnalyticsLocation, AnalyticsPeriod, asPeriod(), asRole() (+72 more)
 
 ### Community 8 - "ObjectsPanel.tsx"
-Cohesion: 0.05
-Nodes (70): projectId(), apiCreateOfferLink(), apiDisableOfferLink(), apiGetOfferLink(), CardSection(), Fact, FactGrid(), NextStep() (+62 more)
+Cohesion: 0.06
+Nodes (58): CardSection(), Fact, FactGrid(), NextStep(), Stage, StageTrack(), hasDoc(), hasEstimate() (+50 more)
 
-### Community 9 - "kpPdf.ts"
-Cohesion: 0.13
-Nodes (25): KpAssets, KpModel, kpShareToken(), kpFilename(), kpResultUrl(), renderKpPdf(), download(), failure() (+17 more)
+### Community 9 - "ProjectPhotoReports.tsx"
+Cohesion: 0.27
+Nodes (8): RoomPhotoList, PhotoReportActions(), make(), send(), counts(), ProjectPhotoReports(), RoomCard(), photoTotal()
 
 ### Community 10 - "construction.ts"
-Cohesion: 0.05
-Nodes (95): mufflingHz(), aWeightDb(), aWeightedSumDb(), energySumDb(), addBands(), atHz(), BandHz, clamp() (+87 more)
+Cohesion: 0.03
+Nodes (144): AIR_BEFORE_EXTRA_DB, AudioPlayGroup, buildRoomAudioShape(), buildRoomAudioShapeForPair(), demoAfterFloorDb(), effectiveAfterBandDb(), isolationAfterGainDb(), mixBands() (+136 more)
 
 ### Community 11 - "ref_node_assert"
 Cohesion: 0.03
-Nodes (66): adminEvents, at, dir, partnerEvents, seedEvents(), ago(), call(), dir (+58 more)
+Nodes (77): adminEvents, at, dir, partnerEvents, seedEvents(), dir, call(), dir (+69 more)
 
-### Community 12 - "syncEngine.ts"
-Cohesion: 0.07
-Nodes (80): apiBase(), apiCreateObject(), apiCreateProject(), apiDeleteObject(), apiFlushObjectQueue(), apiPatchObject(), apiUpdateProject(), isApiError() (+72 more)
+### Community 12 - "PartnerProvider"
+Cohesion: 0.09
+Nodes (66): apiBase(), apiCreateObject(), apiCreateProject(), apiDeleteObject(), apiFlushObjectQueue(), apiPatchObject(), apiUpdateProject(), apiUploadObjectDocuments() (+58 more)
 
-### Community 13 - "offlineQueue.ts"
-Cohesion: 0.06
-Nodes (67): apiAddRoomNote(), apiFetchObjectDocument(), cached(), cachesReady(), DocBody, docsToKeep(), Entry, fetchDocumentWithCache() (+59 more)
+### Community 13 - "SyncStatus.tsx"
+Cohesion: 0.15
+Nodes (17): devicePlace(), fieldConnectionNotice(), lastSyncLine(), pendingSummary(), plural(), syncBanner(), syncLabel(), SyncState (+9 more)
 
 ### Community 14 - "localStore.ts"
-Cohesion: 0.06
-Nodes (90): localStaffDrill(), assignDemoRoomStaff(), buildLocalDemoUsers(), adoptLegacyDb(), appendLocalObjectDocuments(), cacheObjects(), createExecutorAccount(), createPartnerAccount() (+82 more)
+Cohesion: 0.07
+Nodes (80): composeCabinetAnalytics(), assignDemoRoomStaff(), adoptLegacyDb(), appendLocalObjectDocuments(), buildLocalDashboard(), cacheObjects(), clearAllActionHistory(), createExecutorAccount() (+72 more)
 
 ### Community 15 - "FilePreview.tsx"
-Cohesion: 0.11
-Nodes (31): fileKindLabel(), formatFileSize(), stepIndex(), CloseIcon(), DownloadIcon(), ExternalIcon(), FileCard(), FileGlyph() (+23 more)
+Cohesion: 0.07
+Nodes (51): BADGE, MaterialThumb(), thumbBadge(), clampZoom(), detectFileKind(), EXT_KIND, fileExtension(), fileKindLabel() (+43 more)
 
-### Community 16 - "motionBits.tsx"
-Cohesion: 0.06
-Nodes (42): useInstallOffer(), initialsOf(), MobileProfileScreen(), ProfileTabIcon(), useAvatar(), onError(), NavIcon(), splitNavLabel() (+34 more)
-
-### Community 17 - "trainingStats.js"
+### Community 16 - "CabinetChrome.tsx"
 Cohesion: 0.09
-Nodes (28): NOW, scoring, DEMO_TRAINING_ORGS, ERRORS, MATERIALS, OBJECTIONS, PROFILES, seeded() (+20 more)
+Nodes (23): NavIcon(), splitNavLabel(), itemClass(), NavLabel(), Sidebar(), SideItem, useScrollStrip(), PHONE_QUERY (+15 more)
+
+### Community 17 - "trainingApi.ts"
+Cohesion: 0.06
+Nodes (77): buildPartnerRatingForPlatform(), canonicalRole(), docSpec(), handleTraining(), readTrainingDocument(), TRAINEE_ROLES, WRITE_ROLES, NOW (+69 more)
 
 ### Community 18 - "demoSeed.ts"
-Cohesion: 0.09
-Nodes (28): analyticsAt(), buildLocalDemoAnalytics(), buildLocalDemoObjects(), buildLocalDemoOrgs(), daysAgo(), DEMO_ACCOUNTS, DEMO_HISTORY_SCHEMA, DEMO_PEOPLE (+20 more)
+Cohesion: 0.06
+Nodes (35): analyticsAt(), buildLocalDemoAnalytics(), buildLocalDemoObjects(), buildLocalDemoOrgs(), buildLocalDemoUsers(), daysAgo(), DEMO_HISTORY_SCHEMA, DEMO_PEOPLE (+27 more)
 
-### Community 19 - "PartnerContext.tsx"
-Cohesion: 0.07
-Nodes (55): apiListStaff(), apiLogin(), apiLogout(), apiMe(), apiSaveOrg(), apiUpdateDisplayName(), apiUploadObjectDocuments(), CabinetCalcMessage (+47 more)
-
-### Community 20 - "state/types.ts"
-Cohesion: 0.04
-Nodes (81): LABELS, ProgressDots(), BeforeAfterScreen(), AIRBORNE, IMPACT, ROOM_TYPES, RoomScreen(), SUBSTEP_LEAD (+73 more)
-
-### Community 21 - "sync.test.ts"
+### Community 19 - "apiClient.ts"
 Cohesion: 0.05
-Nodes (35): lastOpen, requestTrainingSync(), runOnce(), startTrainingSync(), onOnline(), onVisible(), trackMaterialOpen(), Built (+27 more)
+Nodes (63): apiAdminCreatePartner(), apiAdminDeletePartner(), apiAdminListPartners(), apiAdminSetPartnerLoginDisabled(), apiAdminUpdatePartnerCity(), apiCreateStaff(), apiDeleteProject(), apiDeleteRoomPhoto() (+55 more)
+
+### Community 20 - "session.ts"
+Cohesion: 0.08
+Nodes (55): LABELS, plainProfileBlob(), RoomResultView, answersFromStoredRoom(), freshSurveyFromRoom(), ROOM_TYPE_BY_LABEL, roomTypeFromName(), sessionFromRoom() (+47 more)
+
+### Community 21 - "TrainerContext.tsx"
+Cohesion: 0.06
+Nodes (29): lastOpen, requestTrainingSync(), runOnce(), startTrainingSync(), onOnline(), onVisible(), trackMaterialOpen(), Built (+21 more)
 
 ### Community 22 - "GuidedTour"
 Cohesion: 0.06
 Nodes (31): aborted(), APP_TUTORIAL_KEY, buildSteps(), clearNextWaiters(), DEMO_ROOM, dismissAppTourIfActive(), DRAW_CURSOR_MS, drawRoomWithCursor() (+23 more)
 
 ### Community 23 - "analytics.ts"
-Cohesion: 0.05
-Nodes (64): allowOpenEvent(), AnalyticsPeriod, analyticsPostHeaders(), AnalyticsTileSource, authHeaders(), bootstrapHistoryReset(), cachedEvents(), clientTimeZone() (+56 more)
+Cohesion: 0.06
+Nodes (55): allowOpenEvent(), AnalyticsPeriod, analyticsPostHeaders(), AnalyticsTileSource, authHeaders(), bootstrapHistoryReset(), cachedEvents(), clientTimeZone() (+47 more)
 
 ### Community 24 - "TutorialDemoPlayer"
-Cohesion: 0.08
-Nodes (14): readDone(), SKETCH_TUTORIAL_KEY, SKETCH_TUTORIAL_STEPS, SketchOnboarding, WALL_TUTORIAL_KEY, WALL_TUTORIAL_STEPS, WallOnboarding, writeDone() (+6 more)
+Cohesion: 0.14
+Nodes (7): WallOnboarding, clamp(), easeInOut(), L_ROOM, lerp(), RECT_ROOM, TutorialDemoPlayer
 
 ### Community 25 - "polygon-geometry.js"
 Cohesion: 0.07
-Nodes (46): OPENING_TYPES, roundMeters(), addEdgeRectIntersections(), cloneVertices(), createCutCornerVertices(), createLShapeVertices(), createMirrorLShapeVertices(), createPlusShapeVertices() (+38 more)
+Nodes (50): OPENING_TYPES, VALIDATION, roundMeters(), safeId(), safeLabel(), cloneVertices(), createCutCornerVertices(), createLShapeVertices() (+42 more)
 
 ### Community 26 - "platformStore.js"
-Cohesion: 0.05
-Nodes (74): ensureDemoFeedback(), auditArchiveSpec(), createBatchedWriter(), flush(), kick(), loadPlatform(), loadPlatformFallback(), loadPlatformViewMeta() (+66 more)
+Cohesion: 0.10
+Nodes (44): auditArchiveSpec(), createBatchedWriter(), flush(), kick(), trimToArchive(), assignMerged(), cacheSlots, canonicalize() (+36 more)
 
 ### Community 27 - "partner.ts"
 Cohesion: 0.05
-Nodes (51): CEILING_PANEL_AREA_M2, panelsForCeilingArea(), PARTNER_CALC_STORE, PartnerCalcParams, buildEstimateFromOrg(), buildPartnerEstimate(), EstimateInput, PartnerEstimate (+43 more)
+Nodes (46): buildPartnerEstimate(), EstimateInput, PartnerEstimate, PartnerEstimateCard(), documentOpenPolicy(), rolesSeeDocument(), roomWithToolPdf(), shouldHideDocumentPrices() (+38 more)
 
-### Community 28 - "isDemoModeEnabled"
-Cohesion: 0.19
-Nodes (9): autoCalcDraft(), buildDemoPdfBlob(), CalcModules, calcSrc(), DEMO_ROOMS, demoPdfCache, loadCalculator(), nativeImport (+1 more)
+### Community 28 - "demoDocuments.ts"
+Cohesion: 0.18
+Nodes (10): autoCalcDraft(), buildDemoPdfBlob(), CalcModules, calcSrc(), DEMO_ROOMS, demoPdfCache, loadCalculator(), nativeImport (+2 more)
 
 ### Community 29 - "documentAccess.test.js"
 Cohesion: 0.19
@@ -506,111 +508,107 @@ Nodes (11): findVisibleDocument(), incomingDocumentKind(), KINDS, publicDocument
 
 ### Community 30 - "MaterialsPanel.tsx"
 Cohesion: 0.06
-Nodes (72): apiDeleteMaterial(), apiMaterialMultipartComplete(), apiRenameMaterial(), apiReplaceMaterial(), apiSetMaterialRoles(), isDemoOnDevice(), isLocalOnlySession(), folderLimit() (+64 more)
+Nodes (69): apiCreateMaterialFolder(), apiDeleteMaterial(), apiListMaterials(), apiMaterialMultipartComplete(), apiRenameMaterial(), apiReplaceMaterial(), apiSetMaterialRoles(), apiUploadMaterial() (+61 more)
 
 ### Community 31 - "PolygonPanelCalculator"
-Cohesion: 0.15
-Nodes (6): assert(), checkRoom(), maxUncoveredSquareSide(), sameOrientRowGaps(), PolygonPanelCalculator, getBounds()
+Cohesion: 0.09
+Nodes (20): assert(), checkRoom(), maxUncoveredSquareSide(), sameOrientRowGaps(), Orientation, Panel, findOrthogonalStartAnchors(), isAxisAlignedDelta() (+12 more)
 
 ### Community 33 - "offlineMaterials.ts"
 Cohesion: 0.09
-Nodes (49): OfflineGearSlot, baseState(), chunkKey(), chunkSize(), deleteEntry(), disableOfflineMaterials(), downloadFile(), enableOfflineMaterials() (+41 more)
+Nodes (51): baseState(), chunkKey(), chunkSize(), deleteEntry(), disableOfflineMaterials(), downloadFile(), enableOfflineMaterials(), getOfflineState() (+43 more)
 
-### Community 34 - "DrillScreen.tsx"
+### Community 34 - "ScenarioScreens.tsx"
 Cohesion: 0.08
-Nodes (63): SettingsIcon, buildScenarioAttempt(), drillPhrasing(), scenarioCriteria(), scenarioPlayed(), errorLabel(), scoreChoices(), PracticeBox() (+55 more)
+Nodes (62): scenarioCriteria(), errorLabel(), shuffleOptions(), ChoiceBlock(), LETTERS, PracticeBox(), Card(), DrillScreen() (+54 more)
 
-### Community 35 - "simulation.ts"
-Cohesion: 0.04
-Nodes (99): classSide(), DEMO_CLASS_PAIRS, DEMO_KP_ANSWERS, manager, org, project, resultPageNumbers(), rooms (+91 more)
+### Community 35 - "reverb.ts"
+Cohesion: 0.33
+Nodes (9): areaM2(), areaScale(), baseRt60(), buildReverbProfile(), echoInRoomPct(), flutterFor(), ReverbProfile, wetFor() (+1 more)
 
 ### Community 36 - "AnalyticsDashboard.tsx"
-Cohesion: 0.07
-Nodes (44): acceptServerEvents(), AnalyticsTileModel, applyDashboardProbe(), DashboardProbe, getAnalyticsFocusOrg(), getAnalyticsPeriod(), monthLabel(), serverEvents() (+36 more)
+Cohesion: 0.04
+Nodes (75): acceptServerEvents(), analyticsStaffTotal(), AnalyticsTileModel, applyDashboardProbe(), DashboardProbe, getAnalyticsFocusOrg(), getAnalyticsPeriod(), monthLabel() (+67 more)
 
-### Community 37 - "roomAudioShape.ts"
-Cohesion: 0.06
-Nodes (59): AIR_BEFORE_EXTRA_DB, AudioPlayGroup, buildRoomAudioShape(), buildRoomAudioShapeForPair(), demoAfterFloorDb(), effectiveAfterBandDb(), isolationAfterGainDb(), mixBands() (+51 more)
+### Community 37 - "partnerCityList.ts"
+Cohesion: 0.10
+Nodes (25): asNumber(), CITY_NONE, cityCatalog(), cityCatalogAll(), CityOption, cityOptions(), compareCity(), compareRu() (+17 more)
 
 ### Community 38 - "index.ts"
-Cohesion: 0.11
-Nodes (40): captureChannelFromUrl(), ChannelAttribution, channelLabel(), getChannel(), pick(), readStored(), writeStored(), ConsentState (+32 more)
+Cohesion: 0.12
+Nodes (37): captureChannelFromUrl(), ChannelAttribution, channelLabel(), getChannel(), pick(), readStored(), writeStored(), ConsentState (+29 more)
 
 ### Community 39 - "crew-test-object-lib.mjs"
 Cohesion: 0.07
 Nodes (47): config, assertNoObjectWrites(), createMockApi(), fetchImpl(), publicObject(), visibleDocs(), visibleTo(), ESTIMATE_PDF (+39 more)
 
-### Community 41 - "authTokens.test.js"
-Cohesion: 0.10
-Nodes (19): currentKey(), keyId(), signToken(), current, encode(), foreign, legacy(), previous (+11 more)
-
-### Community 42 - "projectRoute.ts"
-Cohesion: 0.07
-Nodes (50): PortfolioCard, PortfolioPhoto, PortfolioShowCard, openStaffJoins(), openStaffJoins(), CompanySection(), CompanyTabs(), readPerson() (+42 more)
+### Community 42 - "usePartner"
+Cohesion: 0.08
+Nodes (40): apiPatchPortfolio(), PortfolioCard, PortfolioPhoto, PortfolioShowCard, openStaffJoins(), openStaffJoins(), CompanySection(), CompanyTabs() (+32 more)
 
 ### Community 43 - "ref_node_fs"
-Cohesion: 0.07
-Nodes (19): openAnalytics(), openChernov(), DEMO_LOGINS, DemoRole, demoSignIn(), enterDemo(), openChernovDocs(), enterDemo() (+11 more)
+Cohesion: 0.04
+Nodes (33): openAnalytics(), openAnalytics(), openChernov(), DEMO_LOGINS, DemoRole, demoSignIn(), enterDemo(), BEFORE (+25 more)
 
-### Community 44 - "RoleInsights.tsx"
-Cohesion: 0.10
-Nodes (59): AdminInsights(), EventRow, FunnelView(), Hero(), ManagerInsights(), OwnerInsights(), Person, recordHelpNote() (+51 more)
+### Community 44 - "AnalyticsOverview.tsx"
+Cohesion: 0.07
+Nodes (76): AnalyticsOverview(), Delta(), DeltaBox(), EventRow, Funnel(), Help(), Meter(), NETWORK_SORT (+68 more)
 
 ### Community 45 - "pdf-scheme-render.js"
 Cohesion: 0.11
 Nodes (38): calculateFrameMaterials(), getCeilingHangerPoints(), MOUNTING_RULES, roundQty(), withReserve(), calcWallFrameMetrics(), farEnoughFromAll(), floorTrackSegments() (+30 more)
 
 ### Community 46 - "motionBits.tsx"
-Cohesion: 0.07
-Nodes (40): motion@^12.23.24, ArrowRightIcon, CalculatorIcon, GaugeIcon, LoginScreen(), CountUp(), EASE, FadeRise() (+32 more)
+Cohesion: 0.06
+Nodes (43): ArrowRightIcon, CalculatorIcon, GaugeIcon, contentsLabel(), ContextMenu(), DeleteFolderDialog(), MenuItem, plural() (+35 more)
 
 ### Community 47 - "periodSummary.js"
-Cohesion: 0.08
-Nodes (53): ev(), FROM, iso(), NOW, room(), TO, users, avg() (+45 more)
+Cohesion: 0.09
+Nodes (49): ev(), FROM, iso(), NOW, room(), TO, users, avg() (+41 more)
 
 ### Community 48 - "RoomPhotoReport.tsx"
-Cohesion: 0.13
-Nodes (25): RoomPhoto, ClientPhotoReport(), CasePage(), CasesList(), CountChips(), PhotoCases(), plural(), useCasesRoute() (+17 more)
+Cohesion: 0.19
+Nodes (14): PublicRoomPhoto, ClientPhotoReport(), PhotoCompare(), Picker(), formatPhotoDate(), groupByStage(), ViewPhoto, ClientPdfButton() (+6 more)
 
-### Community 49 - "wish.ts"
-Cohesion: 0.10
-Nodes (27): deriveProfile(), inferNoiseType(), DerivedProfile, ROOM_WISH_ALL_LABELS, SessionAnswers, ceilingContextLine(), noiseKindToType(), primaryWish() (+19 more)
+### Community 49 - "recommendations.ts"
+Cohesion: 0.08
+Nodes (34): benefitParagraph(), buildRecommendations(), capitalize(), caseVerdict(), caseVerdictParts(), factParagraph(), hasWish(), heardKind() (+26 more)
 
 ### Community 50 - "InstallAppButton.tsx"
 Cohesion: 0.10
 Nodes (33): BeforeInstallPromptEvent, browserStore(), IconBars(), IconCheck(), IconMenu(), IconPlus(), IconShare(), InstallApi (+25 more)
 
 ### Community 51 - "StaffDrillDrawer.tsx"
-Cohesion: 0.10
-Nodes (22): analyticsSourceLabel(), presetRange(), openSection(), emitRoute(), goAnalytics(), leaveAnalyticsForTab(), isDebugMode(), activityLine() (+14 more)
+Cohesion: 0.11
+Nodes (18): analyticsSourceLabel(), openSection(), goAnalytics(), isDebugMode(), activityLine(), assignmentLine(), formatNum(), METRIC_LABELS (+10 more)
 
 ### Community 52 - "contentRules.test.ts"
 Cohesion: 0.11
-Nodes (20): ALLOWED, FILES, Hit, KP_SCENARIOS, QOpt, Question, questions(), RULES (+12 more)
+Nodes (18): ALLOWED, FILES, Hit, KP_SCENARIOS, QOpt, Question, questions(), RULES (+10 more)
 
 ### Community 53 - "WallSurfaceCalculator"
-Cohesion: 0.07
-Nodes (27): Orientation, Panel, findOrthogonalStartAnchors(), isAxisAlignedDelta(), WallCalculator, WallSurfaceCalculator, MIN_PANEL_FRAGMENT, PANEL_LAYOUT (+19 more)
+Cohesion: 0.10
+Nodes (19): WallSurfaceCalculator, areaOfRects(), boundsOfRects(), coalesceRects(), fitsInPanelSize(), groupConnectedRects(), find(), union() (+11 more)
 
-### Community 54 - "projects.js"
-Cohesion: 0.06
-Nodes (72): buildSnapshot(), CREATE_ROLES, decisionOf(), DISABLE_ROLES, findLive(), handleOfferShare(), handleOwner(), handlePublic() (+64 more)
+### Community 54 - "offerShare.js"
+Cohesion: 0.09
+Nodes (43): buildSnapshot(), CREATE_ROLES, decisionOf(), DISABLE_ROLES, findLive(), handleOfferShare(), handleOwner(), handlePublic() (+35 more)
 
-### Community 55 - "attempts.test.ts"
-Cohesion: 0.07
-Nodes (47): buildDrillAttempt(), buildQuizAttempt(), Common, DrillInput, optionsOf(), QuizInput, ScenarioCriterionResult, ScenarioInput (+39 more)
+### Community 55 - "engine.ts"
+Cohesion: 0.10
+Nodes (31): ChecklistIcon, PartnersIcon, SettingsIcon, buildDeck(), buildQuiz(), computeProgress(), dayKey(), DECK_SIZES (+23 more)
 
 ### Community 56 - "objectStore.js"
-Cohesion: 0.10
-Nodes (43): objects, bad(), checkBucket(), expectConflict(), main(), ok(), step(), DEFAULT_S3_ENDPOINT (+35 more)
+Cohesion: 0.11
+Nodes (36): objects, bad(), checkBucket(), expectConflict(), main(), ok(), step(), s3Delete() (+28 more)
 
 ### Community 57 - "shared/partnerRating.js"
-Cohesion: 0.11
-Nodes (27): activityText(), barWidth(), CallCard(), CompanyRow(), formatPct(), Metric(), PartnerRating(), SORTS (+19 more)
+Cohesion: 0.15
+Nodes (26): FROM, iso(), NOW, orgs, quietTraining, room(), TO, activityOf() (+18 more)
 
-### Community 58 - "ref_node_fs"
-Cohesion: 0.05
-Nodes (23): openAnalytics(), BEFORE, PORTRAIT, shoot(), shotDir(), enter(), nav(), tinyPdf (+15 more)
+### Community 58 - "ProfilePanel.tsx"
+Cohesion: 0.11
+Nodes (20): useInstallOffer(), initialsOf(), MobileProfileScreen(), ProfileTabIcon(), useAvatar(), onError(), initials(), ProfileMenu() (+12 more)
 
 ### Community 59 - "calculator/app.js"
 Cohesion: 0.15
@@ -620,21 +618,17 @@ Nodes (38): applyPanelPricing(), CALC_MODES, calculateAllSchemes(), calculateAre
 Cohesion: 0.05
 Nodes (39): run, E2E_ADMIN_LOGIN, E2E_ADMIN_PASSWORD, E2E_API_URL, E2E_BASE_URL, E2E_CREW_LOGIN, E2E_CREW_PASSWORD, E2E_MEASURER_LOGIN (+31 more)
 
-### Community 61 - "UserRole"
-Cohesion: 0.10
-Nodes (26): cisFile, ruFile, loadCities(), CityField(), CityFieldProps, emptyDraft(), createProjectWithRoom(), submit() (+18 more)
+### Community 61 - "resolveCity"
+Cohesion: 0.08
+Nodes (32): cisFile, ruFile, loadCities(), CityField(), CityFieldProps, submit(), ProjectDetail(), ProjectRoom (+24 more)
 
 ### Community 62 - "trainer-helpers.ts"
 Cohesion: 0.08
 Nodes (24): allOptions, Choice, Objection, objectionsFile, Option, pickChoice(), playDrillCard(), playScenario() (+16 more)
 
-### Community 63 - "SketchEditor"
-Cohesion: 0.09
-Nodes (3): labelForIndex(), buildEdgeDimensionsFromVertices(), SketchEditor
-
 ### Community 65 - "smoke.spec.ts"
-Cohesion: 0.09
-Nodes (33): ARTIFACTS, clearPasswordFields(), documentStatus(), expectHome(), horizontalOverflow(), login(), objectNames(), openList() (+25 more)
+Cohesion: 0.13
+Nodes (24): ARTIFACTS, clearPasswordFields(), documentStatus(), expectHome(), horizontalOverflow(), login(), objectNames(), openList() (+16 more)
 
 ### Community 66 - "common.sh"
 Cohesion: 0.12
@@ -646,15 +640,15 @@ Nodes (34): cardPhotos(), decode(), handlePortfolio(), projectOf(), roomsOf(), s
 
 ### Community 68 - "journalExport.ts"
 Cohesion: 0.08
-Nodes (25): exceljs@^4.4.0, parseYmd(), rangeFromYmd(), JournalDownload(), run(), PartnerOption, ACTION_LABELS, buildWorkbook() (+17 more)
+Nodes (25): formatPeriodLabel(), parseYmd(), rangeFromYmd(), CALC_MODE_LABELS, calcModeLabel(), JournalDownload(), run(), PartnerOption (+17 more)
 
 ### Community 69 - "steps"
 Cohesion: 0.05
 Nodes (37): args, inputs, integration, spec, speckit_review_plan_verdict, speckit_review_spec_verdict, default, prompt (+29 more)
 
 ### Community 70 - "api-server.mjs"
-Cohesion: 0.11
-Nodes (10): avatars, base, dir, now, objectTypes, server, settings, countLoads() (+2 more)
+Cohesion: 0.07
+Nodes (15): call(), dir, login(), MONEY_KEYS, platformFile, avatars, base, dir (+7 more)
 
 ### Community 71 - "deploy_verify_guard_test.py"
 Cohesion: 0.09
@@ -662,23 +656,23 @@ Nodes (8): bundle_for(), DeployVerifyGuardTest, record(), opener(), _FakeRespons
 
 ### Community 72 - "steps"
 Cohesion: 0.05
-Nodes (36): concurrency, cancel-in-progress, group, run, defaults, environment, runs-on, steps (+28 more)
+Nodes (37): concurrency, cancel-in-progress, group, run, defaults, environment, runs-on, steps (+29 more)
 
 ### Community 73 - "CalendarPanel.tsx"
 Cohesion: 0.12
-Nodes (35): CalendarPanel(), card(), moveVisit(), onDragEnd(), openCreate(), visitsOn(), DayCell(), DayColumn() (+27 more)
+Nodes (34): CalendarPanel(), card(), moveVisit(), onDragEnd(), openCreate(), visitsOn(), DayCell(), DayColumn() (+26 more)
 
 ### Community 74 - "dailyLesson.ts"
-Cohesion: 0.09
-Nodes (36): attemptOnDay(), buildTodayLessonView(), catalogForRole(), catalogProgress(), DailyLesson, DailyLessonKind, dailyLessonStreak(), dayHasLessonDone() (+28 more)
+Cohesion: 0.11
+Nodes (31): attemptOnDay(), buildTodayLessonView(), catalogForRole(), catalogProgress(), DailyLesson, DailyLessonKind, dailyLessonStreak(), dayHasLessonDone() (+23 more)
 
 ### Community 75 - "TrainingAnalytics.tsx"
-Cohesion: 0.13
-Nodes (27): CompaniesTable(), CompanyTiles(), EmployeesTable(), LevelChip(), Loaded, openEmployee(), PageHead(), Status() (+19 more)
+Cohesion: 0.12
+Nodes (29): CompaniesTable(), COMPANY_SORT, CompanyTiles(), EmployeesTable(), EMPTY_COMPANIES, LevelChip(), Loaded, openEmployee() (+21 more)
 
 ### Community 76 - "env"
-Cohesion: 0.07
-Nodes (27): runs-on, steps, ALLOW_DEMO_RESET, ANALYTICS_ADMIN_KEY, CORS_ORIGIN, DEMO_SEED, JWT_SECRET, JWT_SECRET_PREVIOUS (+19 more)
+Cohesion: 0.06
+Nodes (35): runs-on, steps, ALLOW_DEMO_RESET, ANALYTICS_ADMIN_KEY, CORS_ORIGIN, DEMO_SEED, JWT_SECRET, JWT_SECRET_PREVIOUS (+27 more)
 
 ### Community 77 - "re"
 Cohesion: 0.13
@@ -697,16 +691,16 @@ Cohesion: 0.07
 Nodes (38): devDependencies, eslint@^10.13.0, @eslint/js@^10.0.1, eslint-plugin-react-hooks@^7.1.1, jsqr@^1.4.0, @playwright/test@^1.64.1, tsx@^4.23.15, @types/qrcode@^1.5.6 (+30 more)
 
 ### Community 81 - "staffDrill.js"
-Cohesion: 0.07
-Nodes (43): boardAssignees(), byStaffOrder(), cardName(), crewForMount(), DEMO_BASE, DEMO_MOUNTS, DEMO_PROJECT_NAMES, DEMO_ROOMS (+35 more)
+Cohesion: 0.09
+Nodes (28): absorbDrift(), applyDemoFill(), DEMO_BASE, DEMO_MOUNTS, DEMO_PROJECT_NAMES, DEMO_ROOMS, DEMO_WEIGHTS, demoMonths() (+20 more)
 
 ### Community 82 - "constants.js"
-Cohesion: 0.13
-Nodes (28): applyPricing(), buildBOM(), esc(), fmtArea(), fmtNum(), formatResultsText(), isAreaEstimate(), panelsBreakdown() (+20 more)
+Cohesion: 0.12
+Nodes (32): applyPricing(), buildBOM(), esc(), fmtArea(), fmtNum(), formatResultsText(), isAreaEstimate(), num() (+24 more)
 
 ### Community 83 - "App.tsx"
 Cohesion: 0.05
-Nodes (60): lenis@^1.3.26, App(), concealCalcBanner(), PartnerShell(), onMessage(), Route, AppShell(), useScrollTopOnStep() (+52 more)
+Nodes (55): lenis@^1.3.26, concealCalcBanner(), PartnerShell(), onMessage(), Route, AppShell(), useScrollTopOnStep(), Header() (+47 more)
 
 ### Community 84 - "api"
 Cohesion: 0.06
@@ -717,100 +711,100 @@ Cohesion: 0.06
 Nodes (31): concurrency, cancel-in-progress, group, environment, runs-on, steps, VITE_ANALYTICS_INGEST_URL, VITE_YM_ID (+23 more)
 
 ### Community 86 - "markdown_sections.py"
-Cohesion: 0.10
-Nodes (13): black_logo(), load_mask(), main(), save_png(), square(), _anchor(), _link_labels(), _main() (+5 more)
+Cohesion: 0.16
+Nodes (8): _anchor(), _link_labels(), _main(), replace_section(), SectionCandidate, SectionDiagnostic, SectionReplacementError, validate_section_selector()
 
-### Community 87 - "api/feedback.js"
-Cohesion: 0.15
-Nodes (28): decode(), decodeJpeg(), FEEDBACK_URL_TTL_SECONDS, fileResponse(), handleFeedback(), rows(), secret(), sign() (+20 more)
+### Community 87 - "jpegClean.js"
+Cohesion: 0.53
+Nodes (5): cleanJpeg(), hasExifSegment(), keepSegment(), looksLikeJpeg(), SOF_MARKERS
 
 ### Community 88 - "mf_doh_patch_deploy.py"
-Cohesion: 0.12
-Nodes (17): doh_a(), main(), req(), legacy_derived_key(), version_environment(), assert_function_zip_allowed(), build_version_source(), b64url() (+9 more)
+Cohesion: 0.17
+Nodes (14): doh_a(), main(), req(), assert_function_zip_allowed(), b64url(), create_version(), curl_json(), doh_a() (+6 more)
 
 ### Community 89 - "calendarClient.ts"
-Cohesion: 0.12
-Nodes (19): BellIcon, CalendarData, CalendarPartner, emit(), EMPTY, listeners, patchCalendarAcks(), refreshCalendar() (+11 more)
+Cohesion: 0.09
+Nodes (35): BellIcon, ackReminder(), CalendarData, CalendarPartner, CalendarPerson, deleteVisit(), fetchCalendar(), localCanPlan() (+27 more)
 
 ### Community 90 - "demoAnalyticsBoost.js"
 Cohesion: 0.08
-Nodes (48): METRICS, sealDisabledDemoUsers(), applyCapitalDemoBoost(), assertBoostIsAdditive(), assignDemoLogins(), assignExact(), BOOST_EVENT_PREFIX, BOOST_RATIO (+40 more)
+Nodes (47): METRICS, applyCapitalDemoBoost(), assertBoostIsAdditive(), assignDemoLogins(), assignExact(), BOOST_EVENT_PREFIX, BOOST_RATIO, boostCapitalEvents() (+39 more)
 
 ### Community 91 - "shared/calendar.js"
-Cohesion: 0.10
-Nodes (28): call(), dir, login(), NOW, platformFile, read(), next(), activeVisit() (+20 more)
+Cohesion: 0.12
+Nodes (26): call(), dir, login(), NOW, platformFile, read(), next(), activeVisit() (+18 more)
 
-### Community 92 - "stpManagers.ts"
-Cohesion: 0.37
-Nodes (13): apiAdminResetPassword(), generatePassword(), createStpManager(), deleteStpManager(), listStpManagers(), needAdmin(), resetStpManagerPassword(), StpManagerRow (+5 more)
+### Community 92 - "StpManagersAdmin.tsx"
+Cohesion: 0.06
+Nodes (61): ACTIVATE_PARAM, ACTIVATED_MESSAGE, activationTokenFromSearch(), activationUrl(), apiIssueActivation(), canIssueLinks(), token, ActivationLinkButton() (+53 more)
 
-### Community 93 - "practice.ts"
-Cohesion: 0.29
-Nodes (10): compare(), cache, checkPractice(), norm(), pointSaid(), rx(), sortedPoints(), tokens() (+2 more)
+### Community 93 - "trainer/types.ts"
+Cohesion: 0.11
+Nodes (20): buildContent(), contentVersionOf(), hideOpenIssues(), loadTrainerContent(), Criterion, Flag, ForbiddenClaim, ForbiddenRule (+12 more)
 
-### Community 94 - "trainer/types.ts"
+### Community 94 - "attempts.test.ts"
 Cohesion: 0.07
-Nodes (56): drillPicks(), scenarioPicks(), tries(), ChoiceResult, drillChoice(), drillLines(), ERROR_LABELS, levelByShare() (+48 more)
+Nodes (64): buildDrillAttempt(), buildQuizAttempt(), buildScenarioAttempt(), Common, DrillInput, drillPhrasing(), newAttemptId(), optionsOf() (+56 more)
 
 ### Community 95 - "securityHardening.test.js"
-Cohesion: 0.13
-Nodes (18): extendDemoAnalyticsHistory(), ANALYTICS_S3_KEY(), eventsDocumentSpec(), eventsForAnalytics(), eventsWriter, flushRequestActivity(), handler(), loadEvents() (+10 more)
+Cohesion: 0.15
+Nodes (15): ANALYTICS_S3_KEY(), eventsDocumentSpec(), eventsForAnalytics(), eventsWriter, flushRequestActivity(), handler(), loadEvents(), saveEvents() (+7 more)
 
 ### Community 96 - "deploy_yc.py"
-Cohesion: 0.15
-Nodes (15): api(), api_soft(), b64url(), create_version(), ensure_function(), ensure_gateway(), ensure_materials_cors(), iam_token() (+7 more)
+Cohesion: 0.17
+Nodes (16): api(), api_soft(), b64url(), create_version(), ensure_function(), ensure_gateway(), ensure_materials_cors(), iam_token() (+8 more)
 
 ### Community 97 - "demoSeed.js"
 Cohesion: 0.06
-Nodes (46): dir, RANK, analyticsAt(), buildDemoAnalyticsEvents(), buildDemoPlatform(), buildObjects(), daysAgo(), DEMO_ACCOUNTS (+38 more)
+Nodes (50): dir, RANK, analyticsAt(), buildDemoAnalyticsEvents(), buildDemoPlatform(), buildObjects(), daysAgo(), DEMO_ACCOUNTS (+42 more)
 
 ### Community 98 - "schemas.js"
-Cohesion: 0.11
-Nodes (24): fail(), pass(), parseBody(), schemas, MaterialNode, PublicMaterial, createSchemas(), has() (+16 more)
+Cohesion: 0.12
+Nodes (22): fail(), pass(), parseBody(), schemas, MaterialNode, PublicMaterial, createSchemas(), has() (+14 more)
 
 ### Community 99 - "PanelCalculator"
 Cohesion: 0.12
 Nodes (4): LShapedRoom, Orientation, Panel, PanelCalculator
 
 ### Community 100 - "pdf-export.js"
-Cohesion: 0.19
-Nodes (23): buildWallSurfaceStats(), buildAreaSummaryBody(), buildCeilingBody(), buildSchemeSummaryBody(), buildWallBody(), ceilingQuoteLine(), exportCalculationPDF(), formatDate() (+15 more)
+Cohesion: 0.11
+Nodes (28): buildWallSurfaceStats(), WallCalculator, escapeHtml(), buildAreaSummaryBody(), buildCeilingBody(), buildSchemeSummaryBody(), buildWallBody(), ceilingQuoteLine() (+20 more)
 
 ### Community 101 - "SchemeVisualizer"
 Cohesion: 0.10
 Nodes (7): canvasStates, renderScheme(), resetCanvasView(), rotateCanvas(), SchemeVisualizer, visualizers, zoomCanvas()
 
-### Community 102 - "JobObject"
-Cohesion: 0.11
-Nodes (37): CalcSaveToProject(), saveToTarget(), emit(), getProfileAttach(), listeners, ProfileAttachState, setProfileAttach(), states (+29 more)
+### Community 102 - "SaveObjectCard.tsx"
+Cohesion: 0.10
+Nodes (39): CalcSaveToProject(), saveToTarget(), buildEstimateFromOrg(), emit(), getProfileAttach(), listeners, ProfileAttachState, setProfileAttach() (+31 more)
 
-### Community 103 - "ZoomableImage"
-Cohesion: 0.38
-Nodes (5): clampZoom(), ZoomableImage(), apply(), onPointerMove(), onWheel()
+### Community 103 - "SketchOnboarding"
+Cohesion: 0.16
+Nodes (7): readDone(), SKETCH_TUTORIAL_KEY, SKETCH_TUTORIAL_STEPS, SketchOnboarding, WALL_TUTORIAL_KEY, WALL_TUTORIAL_STEPS, writeDone()
 
 ### Community 104 - "IdbStore"
-Cohesion: 0.09
-Nodes (6): persist(), draftKey(), fresh(), IdbStore, MemoryStore, wrap()
+Cohesion: 0.08
+Nodes (10): persist(), attemptItem(), DRAFT_TTL_MS, draftKey(), fresh(), IdbStore, MemoryStore, SyncItem (+2 more)
 
 ### Community 105 - "FeedbackDialog.tsx"
-Cohesion: 0.09
-Nodes (31): apiCreateFeedback(), apiDeleteFeedback(), apiFeedbackSummary(), apiListFeedback(), apiUpdateFeedback(), apiUploadFeedbackPhoto(), FeedbackListFilter, feedbackWithUrls() (+23 more)
+Cohesion: 0.07
+Nodes (53): decode(), decodeJpeg(), FEEDBACK_URL_TTL_SECONDS, fileResponse(), handleFeedback(), rows(), secret(), sign() (+45 more)
 
 ### Community 106 - "steps"
 Cohesion: 0.07
 Nodes (26): concurrency, cancel-in-progress, group, environment, runs-on, steps, name, url (+18 more)
 
-### Community 107 - "KanbanBoard.tsx"
-Cohesion: 0.06
-Nodes (42): ICONS, CheckCircleIcon, DraftIcon, ExternalIcon, filled(), Filled(), FilledIconProps, PlusIcon (+34 more)
-
-### Community 108 - "main.tsx"
+### Community 107 - "index.tsx"
 Cohesion: 0.05
-Nodes (36): redirect, runBuildCheck(), warmCalculatorCache(), MotionProvider(), BUILD_PARAM, BUILD_RELOAD_KEY, BuildCheckResult, bustedUrl() (+28 more)
+Nodes (53): ICONS, CalendarIcon, CheckCircleIcon, ChevronLeftIcon, ChevronRightIcon, DraftIcon, ExternalIcon, filled() (+45 more)
+
+### Community 108 - "vite.config.ts"
+Cohesion: 0.12
+Nodes (13): ICON_FILES, MANIFEST_ICONS, ManifestIcon, indexHtml, publicDir, calculatorCacheKey(), isCabinetPageNavigate(), isCalculatorAsset() (+5 more)
 
 ### Community 109 - "materialThumbnails.ts"
 Cohesion: 0.16
-Nodes (24): apiMaterialContent(), apiMaterialPreview(), apiMaterialThumbnailConfirm(), BACKFILL_MAX_BYTES, backfillMaterialThumbnails(), BackfillPlan, backfillTried, canvasBlob() (+16 more)
+Nodes (26): apiMaterialContent(), apiMaterialPreview(), apiMaterialThumbnailConfirm(), apiMaterialThumbnailTicket(), BACKFILL_MAX_BYTES, backfillMaterialThumbnails(), BackfillPlan, backfillTried (+18 more)
 
 ### Community 110 - "steps"
 Cohesion: 0.08
@@ -822,34 +816,34 @@ Nodes (21): arg(), args, auth(), has(), applyStreamResults(), ffmpegArgs(), isFa
 
 ### Community 112 - "presentSurfaces.test.tsx"
 Cohesion: 0.10
-Nodes (21): DECKS, Frame, FRAMES, MANUAL, ManualStub(), MaterialStubView(), PREPARING_LABEL, Slide (+13 more)
+Nodes (19): DECKS, Frame, FRAMES, MANUAL, ManualStub(), MaterialStubView(), PREPARING_LABEL, Slide (+11 more)
 
 ### Community 113 - "function_package.py"
-Cohesion: 0.13
-Nodes (15): _authorization(), _bucket_ok(), _canonical_headers(), _canonical_uri(), _hmac(), _object_url(), _package_credentials(), _redact() (+7 more)
+Cohesion: 0.12
+Nodes (16): _authorization(), _bucket_ok(), build_version_source(), _canonical_headers(), _canonical_uri(), _hmac(), _object_url(), _package_credentials() (+8 more)
 
 ### Community 114 - "buildStaffDrill"
-Cohesion: 0.17
-Nodes (23): addEvent(), buildStaffDrill(), adopt(), eventMatchesUser(), personFor(), projectsOnBoard(), rankRole(), unassignedRow() (+15 more)
+Cohesion: 0.24
+Nodes (12): buildStaffDrill(), adopt(), eventMatchesUser(), personFor(), rankRole(), unassignedRow(), canonicalRankRole(), emptyRow() (+4 more)
 
 ### Community 115 - "dependencies"
-Cohesion: 0.11
-Nodes (18): dependencies, @dnd-kit/core@^6.3.1, @dnd-kit/sortable@^10.0.0, @dnd-kit/utilities@^3.2.2, docx-preview@^0.4.1, gsap@^3.15.0, pdfjs-dist@^6.4.299, @phosphor-icons/react@^2.1.10 (+10 more)
+Cohesion: 0.10
+Nodes (20): dependencies, @dnd-kit/core@^6.3.1, @dnd-kit/sortable@^10.0.0, @dnd-kit/utilities@^3.2.2, docx-preview@^0.4.1, exceljs@^4.4.0, gsap@^3.15.0, html2canvas@^1.4.1 (+12 more)
 
-### Community 117 - "WordPreview.tsx"
-Cohesion: 0.17
-Nodes (10): FileKind, sniffWordFormat(), WordView, WORD_ZOOM_MAX, WordView(), WordViewProps, fixCroppedImages(), isSafeDocUrl() (+2 more)
+### Community 117 - "main.tsx"
+Cohesion: 0.12
+Nodes (19): redirect, runBuildCheck(), warmCalculatorCache(), MotionProvider(), BUILD_PARAM, BUILD_RELOAD_KEY, BuildCheckResult, bustedUrl() (+11 more)
 
-### Community 118 - "historyFormatting.ts"
-Cohesion: 0.14
-Nodes (18): describeHistory(), formatHistoryTime(), historyAuthor(), HistoryPerson, MONTHS, pad2(), sortedHistory(), statuses (+10 more)
+### Community 118 - "refusal.js"
+Cohesion: 0.10
+Nodes (30): CloseChoice, CloseDialog(), closeChoiceError(), projectStageLabel(), refusalLine(), describeHistory(), formatHistoryTime(), historyAuthor() (+22 more)
 
 ### Community 119 - "clientJourney.js"
-Cohesion: 0.10
-Nodes (27): formatValue(), METRICS, StaffChartMetric, StaffMonthlyChart(), ProjectLike, RoomLike, StaffPerson, StaffPersonalAnalytics() (+19 more)
+Cohesion: 0.09
+Nodes (47): formatValue(), METRICS, StaffChartMetric, StaffMonthlyChart(), ProjectLike, RoomLike, StaffPerson, StaffPersonalAnalytics() (+39 more)
 
 ### Community 120 - "function_bundle.py"
-Cohesion: 0.19
+Cohesion: 0.21
 Nodes (16): _add_node_modules(), archive_name(), build_function_zip(), choose_zip_root(), collect_bundle_files(), _dev_package_roots(), _entrypoint_name(), follow_local_imports() (+8 more)
 
 ### Community 121 - "api/roomPhotos.js"
@@ -857,12 +851,12 @@ Cohesion: 0.14
 Nodes (34): apiUrlFor(), caseSummary(), clientPhotoView(), clientReport(), decode(), decodeJpeg(), fileResponse(), handleRoomPhotos() (+26 more)
 
 ### Community 123 - "PdfPreview.tsx"
-Cohesion: 0.18
-Nodes (17): pdfThumb(), warmOfflineViewers(), loadPdfJs(), pdfDocumentOptions(), PdfJs, PageSize, PdfPage(), PdfView() (+9 more)
+Cohesion: 0.10
+Nodes (26): pdfThumb(), warmOfflineViewers(), FileKind, sniffWordFormat(), loadPdfJs(), pdfDocumentOptions(), PdfJs, PageSize (+18 more)
 
 ### Community 124 - "api/calendar.js"
-Cohesion: 0.21
-Nodes (19): canFilterByPartner(), canonicalRole(), canPlan(), ensureDemoVisits(), fillProjectAssignee(), handleCalendar(), partnersFor(), peopleFor() (+11 more)
+Cohesion: 0.20
+Nodes (20): canFilterByPartner(), canonicalRole(), canPlan(), ensureDemoVisits(), fillProjectAssignee(), handleCalendar(), partnersFor(), peopleFor() (+12 more)
 
 ### Community 125 - "portfolio.spec.ts"
 Cohesion: 0.20
@@ -872,17 +866,17 @@ Nodes (7): AFTER, BEFORE, finishRoom(), shot(), shotDir(), THUMB, upload()
 Cohesion: 0.19
 Nodes (17): config, assertCredentials(), count(), createApiClient(), messageOf(), planMigration(), projectBodyForObject(), PROTECTED_PROJECT_ID (+9 more)
 
-### Community 127 - "room-photos.spec.ts"
-Cohesion: 0.17
-Nodes (6): AFTER, BEFORE, openBedroom(), PORTRAIT, PROGRESS, THUMB
+### Community 127 - "projects.js"
+Cohesion: 0.09
+Nodes (44): applyObjectProjectFields(), archiveFields(), assignee(), canonicalRole(), canWriteProject(), clientProjectId(), dateField(), ensureProjectForNewObject() (+36 more)
 
 ### Community 128 - "PeriodSummary.tsx"
 Cohesion: 0.13
-Nodes (21): fetchPeriodSummary(), formatPeriodLabel(), ServerPeriodSummary, activityText(), ConclusionItem(), ConclusionList(), daysText(), escapeHtml() (+13 more)
+Nodes (20): fetchPeriodSummary(), ServerPeriodSummary, activityText(), COMPARE_SORT, ConclusionItem(), ConclusionList(), daysText(), escapeHtml() (+12 more)
 
-### Community 129 - "groupOrphanRooms"
-Cohesion: 0.36
-Nodes (9): byAge(), clip(), fnv(), groupKey(), groupOrphanRooms(), isOrphan(), nextId(), norm() (+1 more)
+### Community 129 - "sdd-board.mjs"
+Cohesion: 0.13
+Nodes (20): base, card(), changes, counts, esc(), fmt(), inline(), LABEL (+12 more)
 
 ### Community 130 - "compilerOptions"
 Cohesion: 0.09
@@ -894,63 +888,59 @@ Nodes (21): environment, runs-on, steps, KNOWN_HOSTS, SSH_KEY, TAG, TARGET, tag 
 
 ### Community 132 - "steps"
 Cohesion: 0.09
-Nodes (21): runs-on, steps, jobs, checks, name, on, pull_request, push (+13 more)
+Nodes (22): runs-on, steps, jobs, checks, name, on, pull_request, push (+14 more)
 
 ### Community 133 - "calculator/package.json"
 Cohesion: 0.11
 Nodes (17): dependencies, devDependencies, esbuild@^0.24.0, vite@^5.4.11, vite, name, private, scripts (+9 more)
 
 ### Community 135 - "SpectrumChart.tsx"
-Cohesion: 0.07
-Nodes (36): CloseIcon, formatTimesRu(), perceivedReductionPct(), rowForDb(), SOUND_PRESSURE_TABLE, SoundPressureRow, areaUnder(), formatHz() (+28 more)
+Cohesion: 0.16
+Nodes (15): areaUnder(), formatHz(), gainBand(), HoverPoint, IndexBadge, niceRange(), Props, Pt (+7 more)
 
 ### Community 136 - "swap-role-video.mjs"
-Cohesion: 0.11
-Nodes (18): args, config, configPath, fail(), ff(), jpg, lineRe, m (+10 more)
+Cohesion: 0.07
+Nodes (25): base, __dirname, logos, outDir, outFile, root, session, args (+17 more)
 
 ### Community 137 - "VisitDialog.tsx"
-Cohesion: 0.28
-Nodes (10): useCalendar(), formatDayMonth(), formatTimeRange(), toLocalInputs(), ProjectVisits(), movedByMe(), DURATIONS, VisitDialog() (+2 more)
+Cohesion: 0.25
+Nodes (12): useCalendar(), formatDayMonth(), formatTimeRange(), ProjectVisits(), movedByMe(), SchedulePrompt(), DURATIONS, VisitDialog() (+4 more)
 
 ### Community 138 - "compilerOptions"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, moduleResolution, noEmit (+10 more)
 
-### Community 139 - "projectDesk.ts"
-Cohesion: 0.08
-Nodes (40): AssignedJobs(), AssigneeCandidate, CrewProjectGroup, crewProjectLists(), deleteProjectWarning(), effectiveProjectStatus(), isDeskView(), NextStep (+32 more)
+### Community 139 - "TodayHome.tsx"
+Cohesion: 0.19
+Nodes (15): projectStatusLabel(), FieldWeekCard(), roomMeta(), roomTitle(), TodayHome(), usesStageGroups(), groupRoomsByProjectStage(), NEAREST_FLAT_LIMIT (+7 more)
 
 ### Community 140 - "_build_acoustic_brief.py"
 Cohesion: 0.21
 Nodes (11): add_mixed(), add_p(), add_table(), build(), bullet(), formula(), heading(), numbered() (+3 more)
 
-### Community 141 - "Room"
-Cohesion: 0.10
-Nodes (9): VALIDATION, safeId(), safeLabel(), shoelaceArea(), Opening, Room, WallSegment, createDefaultOpening() (+1 more)
-
 ### Community 142 - "publishCalcToCabinet"
 Cohesion: 0.22
 Nodes (11): blobToBase64(), cabinetCeilingArea(), calcSignature(), collectPdfInput(), handlePDF(), isAreaEstimateMode(), publishCalcToCabinet(), rememberCalcOffline() (+3 more)
 
-### Community 143 - "PeriodCalendar.tsx"
-Cohesion: 0.18
-Nodes (13): CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ymdLocal(), ymdShift(), monthCells(), MONTHS, PeriodCalendar() (+5 more)
+### Community 143 - "OfferLinkPanel.tsx"
+Cohesion: 0.19
+Nodes (21): projectId(), App(), useHashToken(), apiCreateOfferLink(), apiDisableOfferLink(), apiGetOfferLink(), OfferLinkState, shareDocument() (+13 more)
 
 ### Community 144 - "funnel.test.js"
-Cohesion: 0.11
-Nodes (25): assertAtMost100(), assertSameFunnel(), assertStopsSum100(), AnalyticsFunnelCounts, FunnelEvent, CALC_STAGES, computeAnalyticsFunnel(), countReached() (+17 more)
+Cohesion: 0.22
+Nodes (13): assertAtMost100(), assertSameFunnel(), assertStopsSum100(), CALC_STAGES, computeAnalyticsFunnel(), countReached(), dayStamp(), funnelPassKey() (+5 more)
 
-### Community 146 - "PartnerRating.tsx"
+### Community 146 - "JourneyFunnel.tsx"
 Cohesion: 0.25
 Nodes (14): dropLabel(), fillRatio(), formatCount(), FunnelStage, JourneyFunnel(), NestedStep, pctLabel(), RefusalReason (+6 more)
 
-### Community 147 - "MaterialRolesDialog.tsx"
-Cohesion: 0.13
-Nodes (11): FolderLimit, MaterialRoles, ROLE_OPTIONS, rolesFromChoice(), MaterialRolesDialog(), confirm(), contentsLabel(), DeleteFolderDialog() (+3 more)
+### Community 147 - "generate-icons.py"
+Cohesion: 0.18
+Nodes (6): black_logo(), load_mask(), main(), save_png(), square(), main()
 
-### Community 148 - "ClientLinkPanel.tsx"
+### Community 148 - "hasRemoteApi"
 Cohesion: 0.17
-Nodes (26): apiCreateRoomShare(), apiDisableRoomShare(), apiGetRoomShare(), RoomShareLink, canCreateClientLink(), canDisableClientLink(), clientLinkUrl(), ensureClientLinkUrl() (+18 more)
+Nodes (27): apiCreateRoomShare(), apiDisableRoomShare(), apiGetRoomShare(), hasRemoteApi(), RoomShareLink, canCreateClientLink(), canDisableClientLink(), clientLinkUrl() (+19 more)
 
 ### Community 149 - "projectGroups.ts"
 Cohesion: 0.17
@@ -960,13 +950,13 @@ Nodes (13): buildProjectCards, cardMatches, ProjectCard, ProjectLike, RoomLike, 
 Cohesion: 0.14
 Nodes (14): accessKeyId, bucket, client, existing, EXPOSE, METHODS, methodsOf(), next (+6 more)
 
-### Community 151 - "objectsDelete.test.js"
-Cohesion: 0.31
-Nodes (7): call(), createRoom(), dir, login(), PDF, platformFile, readJson()
+### Community 151 - "PhotoCases.tsx"
+Cohesion: 0.19
+Nodes (15): apiGetPhotoCase(), apiListPhotoCases(), PhotoCase, PhotoCaseFilters, CasePage(), CasesList(), CountChips(), PhotoCases() (+7 more)
 
-### Community 152 - "projects.test.js"
-Cohesion: 0.25
-Nodes (5): call(), dir, login(), MONEY_KEYS, platformFile
+### Community 152 - "CabinetSwitcher.tsx"
+Cohesion: 0.19
+Nodes (13): markup(), CABINET_SWITCH_MARKER, CABINET_SWITCH_ROLES, CabinetSwitcher(), CabinetSwitcherPanel(), CabinetSwitcherUi(), choose(), demoPassword() (+5 more)
 
 ### Community 153 - "word-preview.spec.ts"
 Cohesion: 0.13
@@ -976,16 +966,16 @@ Nodes (4): Mat, pdfFile, docxFile, Mat
 Cohesion: 0.33
 Nodes (15): bindOpeningForm(), applyFormToOpening(), applyLiveEdit(), clearEditMode(), getSelectedWallId(), refreshOpeningsList(), refreshWallChips(), removeOpening() (+7 more)
 
-### Community 155 - "deploy-api.yml"
-Cohesion: 0.22
-Nodes (8): name, on, push, workflow_dispatch, permissions, contents, branches, paths
+### Community 155 - "docCache.ts"
+Cohesion: 0.26
+Nodes (15): apiFetchObjectDocument(), cached(), cachesReady(), DocBody, docsToKeep(), Entry, fetchDocumentWithCache(), keyFor() (+7 more)
 
 ### Community 156 - "round1"
-Cohesion: 0.15
-Nodes (17): absorbDrift(), applyDemoFill(), shownProjects(), demoProjects(), displayValue(), eventMetric(), finishProjects(), listedProjects() (+9 more)
+Cohesion: 0.25
+Nodes (11): shownProjects(), demoProjects(), displayValue(), eventMetric(), finishProjects(), listedProjects(), mergeProjectLists(), namedProjects() (+3 more)
 
 ### Community 157 - "verify_function_bundle.py"
-Cohesion: 0.23
+Cohesion: 0.26
 Nodes (7): _check_members(), _import_entry(), main(), _npm_ci(), _package_dir(), _safe_extract(), verify_function_zip()
 
 ### Community 158 - "package.json"
@@ -993,40 +983,40 @@ Cohesion: 0.13
 Nodes (14): description, engines, node, name, private, scripts, architecture:check, check (+6 more)
 
 ### Community 159 - "KanbanBoard.tsx"
-Cohesion: 0.13
-Nodes (28): MoreIcon, BoardSort, canMoveRoom(), KANBAN_STAGES, moveRoomOrder(), orderAt(), rank(), rankMovedColumn() (+20 more)
+Cohesion: 0.11
+Nodes (32): MoreIcon, roomStageLabel(), BoardSort, canMoveRoom(), KANBAN_STAGES, moveRoomOrder(), orderAt(), rank() (+24 more)
 
 ### Community 160 - "demoHistory.test.ts"
-Cohesion: 0.22
-Nodes (12): drill(), replayFailedMigrations(), salesArea(), spanOf(), users, DEMO_ORG_IDS, demoHistoryReady(), demoStamps() (+4 more)
+Cohesion: 0.27
+Nodes (8): drill(), replayFailedMigrations(), salesArea(), spanOf(), users, drillWindow(), parseBound(), resolveWindow()
 
-### Community 161 - "staffJoin.ts"
-Cohesion: 0.12
-Nodes (22): CompanyField(), CompanyFieldProps, EMPTY_OWNER, EMPTY_STAFF, RegisterScreen(), fail(), onSubmitOwner(), onSubmitStaff() (+14 more)
+### Community 161 - "react"
+Cohesion: 0.08
+Nodes (36): EyeIcon, EyeOffIcon, apiActivate(), removeActivationFromUrl(), ActivationScreen(), onSubmit(), CompanyField(), CompanyFieldProps (+28 more)
 
 ### Community 162 - "photo-report-pdf.spec.ts"
 Cohesion: 0.16
 Nodes (7): AFTER, BEFORE, PROGRESS, seed(), seedAll(), THUMB, token()
 
-### Community 163 - "WelcomeVideo.tsx"
-Cohesion: 0.15
-Nodes (17): rolesLabel(), ModalSurface(), TrainingVideos(), VideoCard(), open(), RoleVideo, roleVideoFor(), roleVideoSrc() (+9 more)
+### Community 163 - "MaterialRolesDialog.tsx"
+Cohesion: 0.10
+Nodes (22): FolderLimit, MaterialRoles, ROLE_OPTIONS, rolesFromChoice(), rolesLabel(), MaterialRolesDialog(), confirm(), VideoCard() (+14 more)
 
 ### Community 164 - "materialsBuckets.test.js"
 Cohesion: 0.17
 Nodes (5): callMaterials(), calls, materialsCtx(), objects, pdfBase64
 
-### Community 165 - "kpModel.ts"
-Cohesion: 0.11
-Nodes (27): formatDocStamp(), effectFromSession(), hasSlabAnswers(), houseLabel(), KpEffect, kpModelFromOffer(), KpRoomLine, kpSession() (+19 more)
+### Community 165 - "PartnerContext.tsx"
+Cohesion: 0.04
+Nodes (63): apiChangePassword(), apiLogin(), apiMe(), apiUpdateDisplayName(), apiUpdateProfile(), CabinetCalcMessage, calcMessageHasScheme(), estimateFromCalc() (+55 more)
 
-### Community 166 - "trainingService.js"
-Cohesion: 0.18
-Nodes (28): buildPartnerRatingForPlatform(), canonicalRole(), docSpec(), handleTraining(), readTrainingDocument(), TRAINEE_ROLES, WRITE_ROLES, isDemoTrainingOrg() (+20 more)
+### Community 166 - "partnerRatingRoute.test.js"
+Cohesion: 0.32
+Nodes (5): ago(), dir, hash, room(), user()
 
-### Community 167 - "AnalyticsOverview.tsx"
-Cohesion: 0.12
-Nodes (22): AnalyticsOverview(), Delta(), DeltaBox(), EventRow, Funnel(), Help(), Meter(), Org (+14 more)
+### Community 167 - "profileRoutes.js"
+Cohesion: 0.28
+Nodes (11): materialsBucket(), setObjectStoreTransportForTests(), avatarDimensions(), decodeAvatar(), fail(), handleProfile(), profileWithAvatar(), call() (+3 more)
 
 ### Community 168 - "staffDrill.d.ts"
 Cohesion: 0.15
@@ -1036,21 +1026,21 @@ Nodes (12): DrillAverages, DrillMetric, DrillMonth, DrillPeriod, DrillProject, D
 Cohesion: 0.20
 Nodes (10): devDependencies, @playwright/test@1.56.1, @playwright/test, name, private, scripts, install:browsers, test (+2 more)
 
-### Community 170 - "apiClient.ts"
-Cohesion: 0.05
-Nodes (58): apiAdminCreatePartner(), apiAdminDeletePartner(), apiAdminListPartners(), apiAdminUpdatePartnerCity(), apiCreateStaff(), apiDeleteProject(), apiDeleteRoomPhoto(), apiDeleteStaff() (+50 more)
+### Community 170 - "imagePrep.ts"
+Cohesion: 0.23
+Nodes (13): blobToBase64(), decode(), draw(), fitWithin(), IMAGE_MAX_SIDE, PhotoPrepError, PreparedBlobs, PreparedImage (+5 more)
 
-### Community 171 - "autoArchive.js"
-Cohesion: 0.57
-Nodes (6): allRoomsCompleted(), applyAutoArchive(), archivePatchResult(), AUTO_ARCHIVE_DAYS, lastRoomCompletedAt(), shouldAutoArchive()
+### Community 171 - "SoundPressureHelp.tsx"
+Cohesion: 0.21
+Nodes (10): CloseIcon, formatTimesRu(), perceivedReductionPct(), rowForDb(), SOUND_PRESSURE_TABLE, SoundPressureRow, ButtonProps, DialogProps (+2 more)
 
-### Community 172 - "ResultWideScreen.tsx"
-Cohesion: 0.13
-Nodes (21): ECHO_CLAP_PAIR, FeltScale(), MULTIFRAME_PILLARS, ResultView, DeltaBars(), KpiRow(), ResultDashboard(), ResultWideScreen() (+13 more)
+### Community 172 - "reportPdf.ts"
+Cohesion: 0.06
+Nodes (76): qrcode@^1.5.4, makeQr(), classSide(), kpShareToken(), kpAssets(), kpFilename(), kpResultUrl(), renderKpPdf() (+68 more)
 
-### Community 173 - "renderAcousticProfilePdf"
-Cohesion: 0.14
-Nodes (15): content, materials, html2canvas@^1.4.1, jspdf@^4.2.1, kpAssets(), blobToDataUrl(), buildAcousticProfileHtml(), buildLogoBundle() (+7 more)
+### Community 173 - "chartSvg.ts"
+Cohesion: 0.33
+Nodes (11): areaUnder(), formatHz(), gainBand(), niceRange(), Pt, smoothPath(), spectrumChartSvg(), toPts() (+3 more)
 
 ### Community 174 - "offline-materials.spec.ts"
 Cohesion: 0.18
@@ -1064,17 +1054,21 @@ Nodes (9): dialog(), openSaveModal(), openTools(), projectsOf(), Room, rooms(), 
 Cohesion: 0.18
 Nodes (11): scripts, build, check:acoustic, dev, lint, preview, test, test:e2e (+3 more)
 
-### Community 177 - "server.mjs"
-Cohesion: 0.15
-Nodes (14): setDocumentStore(), COMPRESS_MIN, gzipAsync, maybeGzip(), PORT, readBody(), server, sourceIp() (+6 more)
+### Community 177 - "documentStore.test.js"
+Cohesion: 0.10
+Nodes (22): conflict(), etagOf(), head(), put(), read(), rows, s3Calls, setDocumentStore() (+14 more)
 
 ### Community 178 - "materials-context.spec.ts"
 Cohesion: 0.20
 Nodes (4): Node, seed(), token(), TXT
 
 ### Community 179 - "security.js"
-Cohesion: 0.08
-Nodes (30): ACTIVATION_TTL_MS, activationDigest(), awaitsActivation(), findUserByActivation(), issueActivation(), looksLikeActivationToken(), newActivationToken(), call() (+22 more)
+Cohesion: 0.11
+Nodes (21): ACTIVATION_TTL_MS, activationDigest(), awaitsActivation(), findUserByActivation(), issueActivation(), looksLikeActivationToken(), newActivationToken(), allowedOrigins() (+13 more)
+
+### Community 180 - "funnel.ts"
+Cohesion: 0.22
+Nodes (12): AnalyticsFunnelCounts, FunnelEvent, CALC_STAGES, computeAnalyticsFunnel(), countReached(), dayStamp(), funnelPassKey(), funnelStopCounts() (+4 more)
 
 ### Community 181 - "itogi-result.spec.ts"
 Cohesion: 0.25
@@ -1088,29 +1082,29 @@ Nodes (6): adminPost(), Node, pickRoles(), roleBox(), token(), TXT
 Cohesion: 0.22
 Nodes (8): CompanyTrainingSummary, MaterialOpen, RecentAttempt, TrainingAttempt, TrainingLevel, TrainingMiss, UserTrainingSummary, WeakTopic
 
-### Community 184 - "clientJourney.js"
-Cohesion: 0.25
-Nodes (20): assignMeasureCount(), CLIENT_JOURNEY_STEPS, closedInPeriod(), computeClientJourney(), computeCrewJourney(), computeMeasurerJourney(), countReachedPasses(), groupJourneySteps() (+12 more)
+### Community 184 - "platformStore.test.js"
+Cohesion: 0.20
+Nodes (6): isolateDocumentCacheForTests(), call(), calls, login(), objects, pdf
 
 ### Community 185 - "staffAccess.test.js"
 Cohesion: 0.36
 Nodes (6): call(), dir, login(), storedUsers(), userById(), userByLogin()
 
 ### Community 186 - "search.ts"
-Cohesion: 0.23
-Nodes (16): buildSearchEntries(), normalizeText(), objectionEntry(), prepare(), Prepared, preparedCache, queryTokens(), questionEntry() (+8 more)
+Cohesion: 0.19
+Nodes (19): buildSearchEntries(), normalizeText(), objectionEntry(), prepare(), Prepared, preparedCache, queryTokens(), questionEntry() (+11 more)
 
-### Community 187 - "training.test.js"
-Cohesion: 0.32
-Nodes (6): call(), dir, ids, login(), NOW, readJson()
+### Community 187 - "scale2000.test.js"
+Cohesion: 0.23
+Nodes (11): allAudit(), call(), calls, idOf(), login(), objects, parse(), putsOf() (+3 more)
 
 ### Community 188 - "demo-carry-head.spec.ts"
 Cohesion: 0.09
 Nodes (8): openAnalyticsDetails(), emptyCompanyDb(), events, installerPanelSum(), panelsOfInstallers(), clickThrough(), ROOT, signIn()
 
-### Community 189 - "registration.ts"
-Cohesion: 0.18
-Nodes (18): openRegister(), OrgRegistration, pendingRegistrations(), REGISTER_HASH, RegisterForm, registerUrl(), registrationOf(), RegistrationStatus (+10 more)
+### Community 189 - "Button"
+Cohesion: 0.12
+Nodes (17): Props, pendingRegistrations(), registerUrl(), registrationOf(), rejectedRegistrations(), requestsCountLabel(), form, applicant() (+9 more)
 
 ### Community 190 - "mobile-profile.spec.ts"
 Cohesion: 0.39
@@ -1172,17 +1166,29 @@ Nodes (4): PartnerRating, PartnerRatingCall, PartnerRatingRow, PartnerRatingSort
 Cohesion: 0.33
 Nodes (5): FeedbackContext, FeedbackItem, FeedbackPhoto, FeedbackStatus, FeedbackType
 
-### Community 208 - "recommendations.ts"
-Cohesion: 0.19
-Nodes (20): benefitParagraph(), buildRecommendations(), capitalize(), caseVerdict(), caseVerdictParts(), factParagraph(), hasWish(), heardKind() (+12 more)
+### Community 207 - "boardAssignees"
+Cohesion: 0.27
+Nodes (12): boardAssignees(), byStaffOrder(), crewForMount(), demoOrg(), historyEntries(), isMounted(), latestEntry(), mountMark() (+4 more)
+
+### Community 208 - "practice.ts"
+Cohesion: 0.29
+Nodes (10): compare(), cache, checkPractice(), norm(), pointSaid(), rx(), sortedPoints(), tokens() (+2 more)
+
+### Community 211 - "cabinet-switch.spec.ts"
+Cohesion: 0.24
+Nodes (6): assertLayoutUnchanged(), buttonOf(), dismissCornerPrompt(), openMenu(), ROLES, switchRole()
 
 ### Community 212 - "materialsThumbnail.test.js"
 Cohesion: 0.23
 Nodes (11): addPdf(), call(), calls, idOf(), login(), objects, place(), PNG (+3 more)
 
 ### Community 213 - "conflictKeep.js"
-Cohesion: 0.50
-Nodes (6): withPriorVersion(), clip(), keptAreaFromDetail(), keptVersionDetail(), num(), versionsDiffer()
+Cohesion: 0.33
+Nodes (9): historyEvent(), skippedHistory(), withPriorVersion(), withRefusalHistory(), clip(), keptAreaFromDetail(), keptVersionDetail(), num() (+1 more)
+
+### Community 214 - "linkWork"
+Cohesion: 0.25
+Nodes (11): addEvent(), completed(), eventArea(), eventPanels(), linkWork(), projectsFromEvents(), projectTitle(), realRoom() (+3 more)
 
 ### Community 215 - "calendar.d.ts"
 Cohesion: 0.40
@@ -1192,113 +1198,93 @@ Nodes (4): Reminder, ReminderAck, Visit, VisitKind
 Cohesion: 0.40
 Nodes (4): DemoBoostEvent, DemoBoostOrg, DemoBoostPlatform, DemoBoostUser
 
-### Community 217 - "api/package.json"
-Cohesion: 0.10
-Nodes (20): dependencies, @aws-sdk/client-s3@^3.750.0, @aws-sdk/s3-request-presigner@^3.1152.0, bcryptjs@^3.0.2, jose@^6.0.11, zod@^4.6.7, devDependencies, playwright@^1.56.1 (+12 more)
+### Community 217 - "authTokens.test.js"
+Cohesion: 0.07
+Nodes (32): currentKey(), keyId(), signToken(), current, encode(), foreign, legacy(), previous (+24 more)
 
 ### Community 218 - "vite-env.d.ts"
 Cohesion: 0.50
 Nodes (3): ImportMeta, ImportMetaEnv, pdfjs-dist/legacy/build/pdf.worker.min.mjs
 
-### Community 220 - "materialsStream.test.js"
+### Community 220 - "materialsPreview.test.js"
+Cohesion: 0.08
+Nodes (26): resetListCacheForTests(), resetPlatformMemoryForTests(), addDoc(), call(), calls, idOf(), login(), objects (+18 more)
+
+### Community 331 - "state/types.ts"
+Cohesion: 0.03
+Nodes (95): DEMO_CLASS_PAIRS, resultPageNumbers(), AIRBORNE, IMPACT, ROOM_TYPES, RoomScreen(), SUBSTEP_LEAD, SUBSTEP_TITLE (+87 more)
+
+### Community 332 - "activation.test.js"
+Cohesion: 0.33
+Nodes (8): call(), dir, login(), platformFile(), printed, read(), tokenOf(), userByLogin()
+
+### Community 333 - "kpModel.ts"
+Cohesion: 0.05
+Nodes (50): all, chernov, __dirname, f1, f3, logos, manager, oneRoom (+42 more)
+
+### Community 334 - "materialsStream.test.js"
 Cohesion: 0.27
 Nodes (9): attachStream(), call(), calls, idOf(), login(), objects, place(), platformKey() (+1 more)
 
-### Community 331 - "SimCompare.tsx"
-Cohesion: 0.14
-Nodes (19): airChip(), classCyr(), impactChip(), CLASS_TO_LEVEL, DerivedSimSide, DerivedSimulation, DISCLAIMER_SIMULATION, NORM_FOOTNOTE (+11 more)
+### Community 335 - "analyticsSummaryRoute.test.js"
+Cohesion: 0.28
+Nodes (7): ago(), call(), dir, hash, range, room(), tokenFor()
 
-### Community 332 - "trainingApi.ts"
-Cohesion: 0.19
-Nodes (15): apiTrainingCompanies(), apiTrainingOrg(), apiTrainingSync(), apiTrainingUser(), TrainingSyncAck, fetchTrainingCompanies(), fetchTrainingOrg(), fetchTrainingUser() (+7 more)
+### Community 339 - "offlineField.test.js"
+Cohesion: 0.25
+Nodes (5): call(), dir, ids, login(), platformFile
 
-### Community 333 - "preview-kp.mts"
-Cohesion: 0.11
-Nodes (14): all, chernov, __dirname, f1, f3, logos, manager, oneRoom (+6 more)
+### Community 341 - "offlineDb.ts"
+Cohesion: 0.07
+Nodes (59): apiAddRoomNote(), announce(), askPersistentStorage(), dropQueueItem(), enqueueNote(), enqueuePhoto(), flushFieldQueue(), FlushResult (+51 more)
 
-### Community 334 - "hasRemoteApi"
-Cohesion: 0.24
-Nodes (17): kind(), hasRemoteApi(), ackReminder(), CalendarPerson, deleteVisit(), fetchCalendar(), localCanPlan(), localPeople() (+9 more)
-
-### Community 335 - "analyticsRoute.ts"
-Cohesion: 0.17
-Nodes (17): ANALYTICS_ROUTE_EVENT, analyticsHash(), AnalyticsLocation, AnalyticsPeriod, asPeriod(), asRole(), decodePart(), historyAnalytics() (+9 more)
-
-### Community 339 - "fileKind.ts"
-Cohesion: 0.18
-Nodes (14): BADGE, MaterialThumb(), thumbBadge(), detectFileKind(), EXT_KIND, fileExtension(), isInlinePreviewable(), KIND_LABEL (+6 more)
-
-### Community 341 - "imagePrep.ts"
-Cohesion: 0.21
-Nodes (14): addFiles(), blobToBase64(), decode(), draw(), fitWithin(), IMAGE_MAX_SIDE, PhotoPrepError, PreparedBlobs (+6 more)
-
-### Community 346 - "kpHtml.ts"
+### Community 346 - "guard.ts"
 Cohesion: 0.27
-Nodes (14): area(), beforeNote(), buildKpHtml(), chrome(), effectBlock(), esc(), estimateTable(), footer() (+6 more)
+Nodes (9): installReadOnlyGuard(), isAllowedWrite(), isAnalyticsStub(), READ_METHODS, requestPath(), summarizeWrites(), WriteHit, guardedPage() (+1 more)
 
-### Community 347 - "vitest"
-Cohesion: 0.17
-Nodes (12): digest(), findByToken(), issueLocalActivation(), LOCAL_ACTIVATION_TTL_MS, looksLikeLocalActivationToken(), newToken(), memory, StoredUser (+4 more)
+### Community 347 - "RoomPhotoReport"
+Cohesion: 0.33
+Nodes (5): RoomPhotoReport(), deletable(), editable(), toggleShare(), useQueuedThumbs()
 
 ### Community 348 - "architecture-check.mjs"
 Cohesion: 0.22
 Nodes (11): ../../api/index.js, ../../api/x.js, checkBoundaries(), collect(), collectSources(), IMPORT_PATTERNS, importSpecifiers(), isInside() (+3 more)
 
-### Community 349 - "ProjectPhotoReports.tsx"
-Cohesion: 0.20
-Nodes (11): apiListRoomPhotos(), RoomPhotoList, PhotoReportActions(), counts(), ProjectPhotoReports(), RoomCard(), RoomPhotoReport(), deletable() (+3 more)
+### Community 349 - "num"
+Cohesion: 0.28
+Nodes (9): projectsOnBoard(), cardName(), collectProjects(), inWindow(), num(), projectsFromCards(), roomArea(), roomPanels() (+1 more)
 
 ### Community 350 - "photoReportHtml.ts"
 Cohesion: 0.25
 Nodes (11): Block, buildPhotoReportHtml(), esc(), MONTHS, paginatePhotos(), parts(), REPORT_PAGE_H, REPORT_PAGE_W (+3 more)
 
-### Community 351 - "loadToken"
-Cohesion: 0.31
-Nodes (8): conditionalGet(), listAll(), loadToken(), loadCachedAnalyticsEvents(), fetchPartnerRating(), loadPartnerRating(), localPartnerRating(), STAFF_ROLES
+### Community 351 - "standNoindex"
+Cohesion: 0.43
+Nodes (3): addNoindexMeta(), isStandBuild(), standNoindex()
 
-### Community 352 - "staffDrill.test.ts"
-Cohesion: 0.20
-Nodes (6): drill(), events, objects, projects, run(), users
-
-### Community 353 - "materialsPreview.test.js"
-Cohesion: 0.33
-Nodes (8): addDoc(), call(), calls, idOf(), login(), objects, place(), types
-
-### Community 354 - "materialsRoles.test.js"
-Cohesion: 0.28
-Nodes (6): call(), list(), login(), objects, TXT, types
-
-### Community 355 - "materialsUpload.test.js"
-Cohesion: 0.28
-Nodes (8): call(), calls, idOf(), login(), mpu, objects, place(), types
-
-### Community 356 - "reverb.ts"
-Cohesion: 0.39
-Nodes (8): areaM2(), areaScale(), baseRt60(), buildReverbProfile(), echoInRoomPct(), flutterFor(), ReverbProfile, wetFor()
-
-### Community 357 - "partnerRating.test.js"
+### Community 352 - "rules"
 Cohesion: 0.29
-Nodes (7): FROM, iso(), NOW, orgs, quietTraining, room(), TO
+Nodes (6): context, rules, design, proposal, tasks, schema
 
 ## Knowledge Gaps
-- **90 isolated node(s):** `BUILD_ID`, `WorkerMessageHandler`, `AUTO_ARCHIVE_DAYS`, `QUOTE_STALE_DAYS`, `SOON_MS` (+85 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 2272 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **137 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **92 isolated node(s):** `BUILD_ID`, `../../api/x.js`, `../../api/index.js`, `WorkerMessageHandler`, `AUTO_ARCHIVE_DAYS` (+87 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 2340 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **142 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `RoomPhotoReport.tsx` to `PeriodSummary.tsx`, `activation.ts`, `ProjectDesk.tsx`, `useDemoPlayer.ts`, `CabinetScreen.tsx`, `ObjectsPanel.tsx`, `VisitDialog.tsx`, `SpectrumChart.tsx`, `projectDesk.ts`, `offlineQueue.ts`, `localStore.ts`, `PeriodCalendar.tsx`, `motionBits.tsx`, `FilePreview.tsx`, `PartnerRating.tsx`, `MaterialRolesDialog.tsx`, `ClientLinkPanel.tsx`, `PartnerContext.tsx`, `state/types.ts`, `sync.test.ts`, `MaterialsPanel.tsx`, `KanbanBoard.tsx`, `staffJoin.ts`, `offlineMaterials.ts`, `WelcomeVideo.tsx`, `AnalyticsDashboard.tsx`, `kpModel.ts`, `index.ts`, `AnalyticsOverview.tsx`, `simulation.ts`, `DrillScreen.tsx`, `projectRoute.ts`, `RoleInsights.tsx`, `ResultWideScreen.tsx`, `motionBits.tsx`, `wish.ts`, `InstallAppButton.tsx`, `StaffDrillDrawer.tsx`, `shared/partnerRating.js`, `search.ts`, `UserRole`, `registration.ts`, `journalExport.ts`, `CalendarPanel.tsx`, `dailyLesson.ts`, `TrainingAnalytics.tsx`, `analyticsRoute.ts`, `web/package.json`, `App.tsx`, `fileKind.ts`, `calendarClient.ts`, `stpManagers.ts`, `ProjectPhotoReports.tsx`, `trainer/types.ts`, `JobObject`, `FeedbackDialog.tsx`, `KanbanBoard.tsx`, `main.tsx`, `presentSurfaces.test.tsx`, `dependencies`, `WordPreview.tsx`, `historyFormatting.ts`, `clientJourney.js`, `PdfPreview.tsx`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
-- **Are the 12 inferred relationships involving `handleRequest()` (e.g. with `assertRole()` and `demoSeedEnabled()`) actually correct?**
-  _`handleRequest()` has 12 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `BUILD_ID`, `WorkerMessageHandler`, `AUTO_ARCHIVE_DAYS` to the rest of the system?**
-  _90 weakly-connected nodes found - possible missing edges._
+- **Why does `react` connect `react` to `PeriodSummary.tsx`, `ResultWideScreen.tsx`, `ProjectDesk.tsx`, `useDemoPlayer.ts`, `CabinetScreen.tsx`, `ObjectsPanel.tsx`, `VisitDialog.tsx`, `ProjectPhotoReports.tsx`, `TodayHome.tsx`, `SpectrumChart.tsx`, `SyncStatus.tsx`, `FilePreview.tsx`, `CabinetChrome.tsx`, `OfferLinkPanel.tsx`, `JourneyFunnel.tsx`, `hasRemoteApi`, `session.ts`, `TrainerContext.tsx`, `PhotoCases.tsx`, `CabinetSwitcher.tsx`, `MaterialsPanel.tsx`, `KanbanBoard.tsx`, `offlineMaterials.ts`, `ScenarioScreens.tsx`, `MaterialRolesDialog.tsx`, `AnalyticsDashboard.tsx`, `partnerCityList.ts`, `index.ts`, `PartnerContext.tsx`, `usePartner`, `SoundPressureHelp.tsx`, `AnalyticsOverview.tsx`, `reportPdf.ts`, `motionBits.tsx`, `RoomPhotoReport.tsx`, `InstallAppButton.tsx`, `StaffDrillDrawer.tsx`, `engine.ts`, `ProfilePanel.tsx`, `search.ts`, `resolveCity`, `Button`, `journalExport.ts`, `CalendarPanel.tsx`, `dailyLesson.ts`, `TrainingAnalytics.tsx`, `state/types.ts`, `web/package.json`, `App.tsx`, `calendarClient.ts`, `StpManagersAdmin.tsx`, `SaveObjectCard.tsx`, `FeedbackDialog.tsx`, `index.tsx`, `presentSurfaces.test.tsx`, `dependencies`, `main.tsx`, `refusal.js`, `clientJourney.js`, `PdfPreview.tsx`?**
+  _High betweenness centrality (0.094) - this node is a cross-community bridge._
+- **What connects `BUILD_ID`, `../../api/x.js`, `../../api/index.js` to the rest of the system?**
+  _92 weakly-connected nodes found - possible missing edges._
 - **Should `index.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.034936428966279715 - nodes in this community are weakly interconnected._
-- **Why does `panelsForCeilingArea()` connect `partner.ts` to `ui/app.js`?**
+  _Cohesion score 0.032988537880905784 - nodes in this community are weakly interconnected._
+- **Why does `SketchEditor` connect `SketchEditor` to `._refreshOpeningsPanel`, `ui/app.js`, `SketchOnboarding`, `polygon-geometry.js`, `._applyTemplate`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Should `ResultWideScreen.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.07246376811594203 - nodes in this community are weakly interconnected._
+- **Why does `panelsForCeilingArea()` connect `ui/app.js` to `partner.ts`, `PartnerContext.tsx`?**
   _High betweenness centrality (0.026) - this node is a cross-community bridge._
-- **Should `activation.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.12162162162162163 - nodes in this community are weakly interconnected._
-- **Why does `SketchEditor` connect `SketchEditor` to `._refreshOpeningsPanel`, `.worldToCanvas`, `ui/app.js`, `TutorialDemoPlayer`, `polygon-geometry.js`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Should `ui/app.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.05756302521008403 - nodes in this community are weakly interconnected._

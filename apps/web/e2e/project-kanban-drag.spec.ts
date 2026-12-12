@@ -139,7 +139,6 @@ test('демо: перенос сохраняется после перезаг�
 });
 
 test.describe('телефон', () => {
-  test.describe.configure({ retries: 1 });
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
   test('карточку можно перенести долгим касанием, а короткое касание открывает проект', async ({ page }) => {
@@ -158,13 +157,35 @@ test.describe('телефон', () => {
     await page.waitForTimeout(550);
     // Сдвиг больше допуска датчика, иначе долгое касание не становится переносом.
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 12, y }] });
-    // Колонка «Предложение» на узком экране не рядом с карточкой. Подвозим её под палец,
-    // не отпуская касание: автопрокрутка у края на CI не успевает.
-    await target.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest' }));
-    const column = await target.boundingBox();
+    // Живой жест: ведём палец к краю, где лежит нужная колонка, и держим. Доска должна прокрутиться сама.
     const viewport = page.viewportSize();
-    if (!column || !viewport) throw new Error('нет координат колонки');
-    const tx = Math.min(viewport.width - 16, Math.max(16, column.x + Math.min(column.width / 2, 70)));
+    if (!viewport) throw new Error('нет размера экрана');
+    const before = await target.boundingBox();
+    if (!before) throw new Error('нет координат колонки');
+    const edgeX = before.x < start.x ? 6 : viewport.width - 6;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: edgeX, y }] });
+    // Ждём внутри страницы, чтобы заметить колонку в тот кадр, когда она появилась: автопрокрутка быстрая.
+    const seen = await target.evaluate(
+      (el, width) =>
+        new Promise<{ ok: boolean; log: string }>((resolve) => {
+          const t0 = performance.now();
+          const log: string[] = [];
+          const tick = () => {
+            const r = el.getBoundingClientRect();
+            if (log.length < 40) log.push(`${Math.round(performance.now() - t0)}мс x=${Math.round(r.x)}`);
+            if (r.x >= 8 && r.x + 90 <= width) return resolve({ ok: true, log: log.join(' | ') });
+            if (performance.now() - t0 > 10_000 || r.x + r.width < 0) return resolve({ ok: false, log: log.join(' | ') });
+            requestAnimationFrame(tick);
+          };
+          tick();
+        }),
+      viewport.width,
+    );
+    expect(seen.ok, `доска не довезла колонку «Предложение» под палец: ${seen.log}`).toBe(true);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: viewport.width / 2, y }] });
+    const column = await target.boundingBox();
+    if (!column) throw new Error('нет координат колонки');
+    const tx = Math.min(viewport.width - 16, column.x + Math.min(column.width / 2, 70));
     const ty = Math.min(viewport.height - 16, Math.max(16, column.y + 90));
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: tx, y: ty }] });
     await page.waitForTimeout(300);
