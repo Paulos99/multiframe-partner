@@ -1,0 +1,61 @@
+# Ручная чистка старых резервных копий рабочего сервиса (та же логика, что в конце «Deploy production»).
+# Оставляет KEEP новейших папок _backups/<метка времени>-<тег>/, у остальных удаляет все версии и маркеры удаления.
+# Не трогает _backups/materials-latest/, одиночные файлы в _backups/ и всё вне _backups/.
+# Секреты и окружение те же, что у Deploy production.
+name: Prune prod backups
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Введите prune-backups для подтверждения'
+        required: true
+      dry_run:
+        description: 'true: только показать, что будет удалено (по умолчанию); false: удалить'
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+      keep:
+        description: 'Сколько новейших копий оставить'
+        required: true
+        default: '2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Проверка подтверждения
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          KEEP: ${{ inputs.keep }}
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRM" == "prune-backups" ]] || { echo "Нужно confirm=prune-backups"; exit 1; }
+          [[ "$KEEP" =~ ^[1-9][0-9]*$ ]] || { echo "keep: целое число от 1"; exit 1; }
+
+      - name: Скрипты из репозитория
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      - name: Чистка старых копий
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.PROD_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PROD_S3_SECRET_ACCESS_KEY }}
+          PARTNERS_BUCKET: ${{ secrets.PROD_PARTNERS_BUCKET }}
+          KEEP: ${{ inputs.keep }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          bash scripts/prune-backups.sh
