@@ -402,10 +402,28 @@ function freeStorageForToken(): void {
 }
 
 /**
- * Сохранить токен входа. Если localStorage переполнен, чистим пересоздаваемые кэши и пробуем снова;
- * если и это не помогло — держим токен в памяти вкладки (вход не «пропадает» молча).
+ * Ключ входа: см. saveToken.
  */
+/** Событие окна: ключ входа сохранён или стёрт (например, сервер ответил 401). */
+export const TOKEN_CHANGE_EVENT = 'mf-partner-token-change';
+
+function announceTokenChange(): void {
+  try {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(TOKEN_CHANGE_EVENT));
+  } catch {
+    /* окружение без window */
+  }
+}
+
 export function saveToken(token: string | null): void {
+  try {
+    saveTokenInner(token);
+  } finally {
+    announceTokenChange();
+  }
+}
+
+function saveTokenInner(token: string | null): void {
   memoryToken = token || null;
   try {
     if (!token) {

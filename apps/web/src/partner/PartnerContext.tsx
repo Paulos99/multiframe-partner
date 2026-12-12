@@ -120,6 +120,7 @@ import {
   updatePartnerCity,
   saveSession,
   saveToken,
+  TOKEN_CHANGE_EVENT,
   setLocalOnlySession,
   trackToolOpen,
   updateOrgSettings,
@@ -672,6 +673,65 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [remote, flushObjectQueue]);
+
+  // Боевой кабинет без ключа входа никогда не показывает локальные демо-данные:
+  // ключ истёк или сервер ответил 401 — молча возвращаем на экран входа. Снятое офлайн остаётся в очереди на телефоне.
+  useEffect(() => {
+    if (!ready || !remote || isDemoModeEnabled()) return;
+    const check = () => {
+      if (!loadSession() || loadToken()) return;
+      saveSession(null);
+      setUser(null);
+      setAuthHold(false);
+      setObjects([]);
+      setProjects([]);
+      setPartnersCache([]);
+      setStaffCache([]);
+      setStaffJoinCache([]);
+      setError(null);
+    };
+    check();
+    window.addEventListener(TOKEN_CHANGE_EVENT, check);
+    return () => window.removeEventListener(TOKEN_CHANGE_EVENT, check);
+  }, [ready, remote, user?.id]);
+
+  // Продлеваем вход сами: при возвращении в приложение и раз в 30 минут, пока оно открыто.
+  // Сервер выдаёт свежий ключ, если текущему больше часа, поэтому перезаходить не нужно.
+  useEffect(() => {
+    if (!user?.id || !remote || isDemoModeEnabled()) return;
+    let last = Date.now();
+    let inflight = false;
+    const renew = (force = false) => {
+      if (inflight || !loadToken()) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (!force && Date.now() - last < 5 * 60_000) return;
+      inflight = true;
+      last = Date.now();
+      void apiMe()
+        .then((me) => {
+          saveSession(me);
+          return rememberSession({ token: loadToken(), apiBase: apiBase(), userId: me.id });
+        })
+        .catch((err) => {
+          if (isApiError(err) && err.status === 401) saveToken(null);
+        })
+        .finally(() => {
+          inflight = false;
+        });
+    };
+    const onVisible = () => renew();
+    const timer = window.setInterval(() => renew(true), 30 * 60_000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    window.addEventListener('online', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      window.removeEventListener('online', onVisible);
+    };
+  }, [user?.id, remote]);
 
   // Результаты обучения и открытия материалов уходят на сервер сами, пока кабинет открыт (админ без компании не пишет).
   useEffect(() => {

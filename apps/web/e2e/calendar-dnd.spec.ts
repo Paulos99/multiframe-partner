@@ -54,25 +54,47 @@ async function drag(page: Page, from: Locator, to: Locator, steps = 16) {
   await page.mouse.up();
 }
 
-function dayAfterTomorrowKey(): string {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + 2);
+function dayKey(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-function tomorrowKey(): string {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + 1);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+function addDays(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+
+/** Понедельник недели, в которую попадает день (неделя в календаре начинается с понедельника). */
+function weekStart(d: Date): number {
+  return addDays(d, -((d.getDay() + 6) % 7)).getTime();
+}
+
+/**
+ * Два соседних дня для переноса: «завтра» и «послезавтра».
+ * В субботу «завтра» — воскресенье, а «послезавтра» — уже понедельник следующей недели,
+ * поэтому оба дня сдвигаем на день вперёд: понедельник и вторник следующей недели.
+ */
+function dragPair(): { source: Date; target: Date } {
+  const tomorrow = addDays(new Date(), 1);
+  const dayAfter = addDays(new Date(), 2);
+  if (weekStart(tomorrow) !== weekStart(dayAfter)) {
+    return { source: dayAfter, target: addDays(dayAfter, 1) };
+  }
+  return { source: tomorrow, target: dayAfter };
+}
+
+/** Если нужный день на следующей неделе, листаем туда кнопкой «Вперёд», как это делает человек. */
+async function showWeekOf(panel: Locator, day: Date) {
+  const weeks = Math.round((weekStart(day) - weekStart(new Date())) / (7 * 24 * 60 * 60 * 1000));
+  for (let i = 0; i < weeks; i += 1) {
+    await panel.getByRole('button', { name: 'Вперёд', exact: true }).click();
+  }
+  await expect(panel.locator(`[data-day="${dayKey(day)}"]`)).toBeVisible();
 }
 
 test('владелец перетаскивает выезд на другой день, время сохраняется', async ({ page, request }) => {
   const login = await request.post('http://127.0.0.1:4181/auth/login', { data: { login: 'ui.owner', password } });
   const { token } = (await login.json()) as { token: string };
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  const { source, target } = dragPair();
+  const tomorrow = new Date(source);
   tomorrow.setHours(10, 0, 0, 0);
   const created = await request.post('http://127.0.0.1:4181/calendar', {
     headers: { Authorization: `Bearer ${token}` },
@@ -91,12 +113,13 @@ test('владелец перетаскивает выезд на другой �
   await enter(page, 'owner');
   const panel = await openCalendar(page);
   await panel.getByRole('group', { name: 'Вид календаря' }).getByRole('button', { name: 'Неделя', exact: true }).click();
+  await showWeekOf(panel, source);
 
   const event = panel.locator(`[data-visit-id="${visit.id}"]`);
   await expect(event).toBeVisible();
   await expect(event).toContainText('10:00–11:00');
-  const sourceDay = panel.locator(`[data-day="${tomorrowKey()}"]`);
-  const targetDay = panel.locator(`[data-day="${dayAfterTomorrowKey()}"]`);
+  const sourceDay = panel.locator(`[data-day="${dayKey(source)}"]`);
+  const targetDay = panel.locator(`[data-day="${dayKey(target)}"]`);
   await expect(sourceDay).toBeVisible();
   await expect(targetDay).toBeVisible();
 
@@ -113,9 +136,11 @@ test('владелец перетаскивает выезд на другой �
 
   await page.reload();
   await openCalendar(page);
-  await page.getByRole('region', { name: 'Календарь', exact: true }).getByRole('group', { name: 'Вид календаря' }).getByRole('button', { name: 'Неделя', exact: true }).click();
-  await expect(page.locator(`[data-day="${dayAfterTomorrowKey()}"] [data-visit-id="${visit.id}"]`)).toBeVisible();
-  await expect(page.locator(`[data-day="${dayAfterTomorrowKey()}"] [data-visit-id="${visit.id}"]`)).toContainText('10:00–11:00');
+  const reloaded = page.getByRole('region', { name: 'Календарь', exact: true });
+  await reloaded.getByRole('group', { name: 'Вид календаря' }).getByRole('button', { name: 'Неделя', exact: true }).click();
+  await showWeekOf(reloaded, target);
+  await expect(page.locator(`[data-day="${dayKey(target)}"] [data-visit-id="${visit.id}"]`)).toBeVisible();
+  await expect(page.locator(`[data-day="${dayKey(target)}"] [data-visit-id="${visit.id}"]`)).toContainText('10:00–11:00');
 });
 
 test('клик по дню открывает окно нового выезда с этой датой', async ({ page }) => {
@@ -123,7 +148,9 @@ test('клик по дню открывает окно нового выезда
   const panel = await openCalendar(page);
   await panel.getByRole('group', { name: 'Вид календаря' }).getByRole('button', { name: 'Неделя', exact: true }).click();
 
-  const target = panel.locator(`[data-day="${dayAfterTomorrowKey()}"]`);
+  const dayAfter = addDays(new Date(), 2);
+  await showWeekOf(panel, dayAfter);
+  const target = panel.locator(`[data-day="${dayKey(dayAfter)}"]`);
   await target.getByRole('button', { name: /^Назначить выезд на / }).first().click();
 
   const dialog = page.getByRole('dialog', { name: 'Назначить: замер' });
@@ -172,6 +199,7 @@ test('замерщик не перетаскивает и не создаёт к
   await enter(page, 'measurer');
   const panel = await openCalendar(page);
   await panel.getByRole('group', { name: 'Вид календаря' }).getByRole('button', { name: 'Неделя', exact: true }).click();
+  await showWeekOf(panel, addDays(new Date(), 1));
   await expect(panel.getByRole('button', { name: /^Назначить выезд на / })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Назначить выезд', exact: true })).toHaveCount(0);
   const event = panel.locator('[data-visit-id]').first();
