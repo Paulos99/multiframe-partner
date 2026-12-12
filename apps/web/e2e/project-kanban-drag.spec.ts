@@ -39,6 +39,15 @@ async function drag(page: Page, from: Locator, to: Locator, steps = 12) {
   await page.mouse.down();
   if (steps > 1) await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 4, { steps: 3 });
   await page.mouse.move(b.x + b.width / 2, b.y + 90, { steps });
+  // Доска могла подкрутиться у края, пока шёл жест: догоняем колонку, как живой человек, и только потом отпускаем.
+  let x = b.x + b.width / 2;
+  for (let i = 0; i < 5; i += 1) {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))));
+    const now = await to.boundingBox();
+    if (!now || Math.abs(now.x + now.width / 2 - x) <= 8) break;
+    x = now.x + now.width / 2;
+    await page.mouse.move(x, now.y + 90, { steps: 5 });
+  }
   await page.mouse.up();
 }
 
