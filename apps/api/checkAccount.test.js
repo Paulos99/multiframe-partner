@@ -147,3 +147,18 @@ test('события проверочного аккаунта не записы
   assert.equal(checkText.includes('o_check'), true);
   assert.equal(checkText.includes('o_a'), false);
 });
+
+test('скрытая организация не видна в обучении аналитики и в поиске компаний при регистрации', async () => {
+  const admin = await loginAs('stp.admin');
+  const companies = await call('GET', '/training/companies', null, admin.token);
+  assert.equal(companies.status, 200);
+  assert.equal(JSON.stringify(companies.body).includes('org_stp_check'), false);
+  assert.equal(JSON.stringify(companies.body).includes('u_stp_check'), false);
+  assert.equal((await call('GET', '/training/org', null, admin.token, { orgId: 'org_stp_check' })).status, 404);
+  assert.equal((await call('GET', '/training/user/u_stp_check', null, admin.token)).status, 404);
+  const search = await call('GET', '/auth/companies', null, null, { q: 'проверка' });
+  assert.equal(search.status, 200);
+  assert.deepEqual(search.body.companies, []);
+  const check = await call('POST', '/auth/login', { login: CHECK_LOGIN, password: CHECK_PASS });
+  assert.equal((await call('GET', '/training/org', null, check.body.token)).status, 200);
+});
