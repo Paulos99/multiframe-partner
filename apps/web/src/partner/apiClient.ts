@@ -231,6 +231,16 @@ export async function apiMe(): Promise<SessionUser> {
   return data.user;
 }
 
+/** Скрытый аккаунт «Проверка СТП»: смена роли. Сервер отвечает 403 всем остальным. */
+export async function apiCheckRole(role: UserRole): Promise<SessionUser> {
+  const data = await request<{ token: string; user: SessionUser }>('/auth/check-role', {
+    method: 'POST',
+    body: JSON.stringify({ role }),
+  });
+  saveToken(data.token);
+  return data.user;
+}
+
 export async function apiLogout(): Promise<void> {
   // Токен стираем сразу, а запрос уходит со старым значением: иначе поздний ответ
   // стёр бы токен нового входа, если человек успел войти заново.

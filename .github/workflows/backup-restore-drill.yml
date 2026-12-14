@@ -1,0 +1,81 @@
+# Ежемесячная проверка восстановления из резервной копии (OpenSpec backup-restore-drill).
+# Скачивает самую новую копию данных из бакета прода ТОЛЬКО НА ЧТЕНИЕ и поднимает на ней API кабинета
+# из метки, которая сейчас на проде (без бакета, на локальном файле). Итог уходит Павлу в Telegram.
+# В бакет прода ничего не пишется: в scripts/backup-restore-drill.sh только «aws s3 ls» и «aws s3 cp» из бакета.
+name: Backup restore drill
+
+on:
+  schedule:
+    # 1-го числа каждого месяца в 09:00 по Москве.
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-restore-drill
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Скрипты из main
+        uses: actions/checkout@v4
+
+      - name: Метка на проде
+        id: ver
+        run: |
+          set -euo pipefail
+          TAG=$(curl -fsS https://partner.stp-multiframe.ru/cabinet/version.json | jq -r '.id // empty')
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]] || { echo "Неверная метка прода"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Код API этой метки
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.ver.outputs.tag }}
+          path: prod-src
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Зависимости API
+        run: npm ci --omit=dev --no-audit --no-fund --prefix prod-src/apps/api
+
+      - name: Проверка восстановления
+        id: drill
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.PROD_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PROD_S3_SECRET_ACCESS_KEY }}
+          PARTNERS_BUCKET: ${{ secrets.PROD_PARTNERS_BUCKET }}
+          API_DIR: prod-src/apps/api
+        run: bash scripts/backup-restore-drill.sh run
+
+      - name: Сообщение об успехе
+        if: success()
+        env:
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+          STAMP: ${{ steps.drill.outputs.DRILL_STAMP }}
+          COUNTS: ${{ steps.drill.outputs.DRILL_COUNTS }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          MSG="Копия от $STAMP восстанавливается: вход и проекты работают на версии $TAG ($COUNTS)."
+          if [[ -f scripts/telegram-alert.sh ]]; then bash scripts/telegram-alert.sh "$MSG"; else echo "::warning::Нет scripts/telegram-alert.sh, сообщение не отправлено"; fi
+
+      - name: Сообщение о неудаче
+        if: failure()
+        env:
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+          STAMP: ${{ steps.drill.outputs.DRILL_STAMP }}
+          REASON: ${{ steps.drill.outputs.DRILL_REASON }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          MSG="Копия ${STAMP:-(не найдена)} не восстановилась: ${REASON:-сбой подготовки}. Запуск: $RUN_URL"
+          if [[ -f scripts/telegram-alert.sh ]]; then bash scripts/telegram-alert.sh "$MSG"; else echo "::warning::Нет scripts/telegram-alert.sh, сообщение не отправлено"; fi

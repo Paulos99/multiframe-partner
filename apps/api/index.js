@@ -88,6 +88,18 @@ import { buildStaffDrill } from '../../packages/shared/staffDrill.js';
 import { buildPartnerComparison, buildPeriodSummary } from '../../packages/shared/periodSummary.js';
 import { scopeForSales } from '../../packages/shared/roomFunnel.js';
 import { buildPartnerRatingForPlatform } from './partnerRating.js';
+import {
+  CHECK_ACCOUNT_NAME,
+  CHECK_ORG_ID,
+  CHECK_ROLES,
+  CHECK_USER_ID,
+  checkAccountScope,
+  isCheckAccount,
+  isCheckAccountEvent,
+  isCheckRole,
+  isHiddenCheckOrg,
+  isHiddenCheckUser,
+} from '../../packages/shared/checkAccount.js';
 import { groupOrphanRooms } from '../../packages/shared/groupProjects.js';
 import { estimateForRole } from '../../packages/shared/projectAccess.js';
 import { ROOM_STAGE_LABELS, canChangeRoomStage, isStageConflict } from '../../packages/shared/roomStage.js';
@@ -223,6 +235,8 @@ function publicUser(user, org) {
     // Обучающее видео роли при первом входе: пока человек его не открыл (на любом устройстве).
     ...(welcomeVideoPending(user, role) ? { welcomeVideoPending: true } : {}),
     ...(role === STP_MANAGER_ROLE && user.networkAccess === true ? { networkAccess: true } : {}),
+    // Переключатель ролей виден только проверочному аккаунту: признак отдаёт сервер, браузер ничего не решает.
+    ...(isCheckAccount(user) ? { checkAccount: true, checkRoles: [...CHECK_ROLES] } : {}),
     avatarUrl: null,
   };
 }
@@ -406,6 +420,82 @@ function platformFilePath() {
 export async function seedAnalyticsEventsForTests(events) {
   const existing = await loadEvents();
   await saveEvents([...events, ...existing], existing);
+}
+
+/**
+ * Создаёт или обновляет скрытый аккаунт «Проверка СТП» и его организацию (изменение stp-check-account).
+ * Повторный запуск ничего не меняет, если логин и пароль те же. Новый пароль меняет хеш и закрывает старые сеансы.
+ * Перед записью в бакет кладётся копия документа _backups/check-account-before-<метка>.json
+ * (одиночный файл: чистка копий и проверка восстановления его не трогают).
+ * Пароль не возвращается и не пишется в журнал.
+ */
+export async function ensureCheckAccount({ login, password, now = new Date() } = {}) {
+  const cleanLogin = String(login || '').trim();
+  if (!/^[a-z0-9._-]{3,64}$/i.test(cleanLogin)) throw new Error('Логин проверочного аккаунта: 3–64 символа, латиница, цифры, точка, дефис');
+  const problem = passwordProblem(String(password || ''));
+  if (problem) throw new Error('Пароль проверочного аккаунта не подходит по правилам');
+  const platform = await loadPlatform();
+  platform.users = platform.users || [];
+  platform.orgs = platform.orgs || [];
+  const lower = cleanLogin.toLowerCase();
+  const clash = platform.users.find((u) => u.id !== CHECK_USER_ID && String(u.login || '').toLowerCase() === lower);
+  if (clash) throw new Error('Логин проверочного аккаунта уже занят другим пользователем');
+  const before = JSON.stringify(platform);
+  const stamp = now.toISOString();
+  let org = platform.orgs.find((o) => o.id === CHECK_ORG_ID);
+  const orgCreated = !org;
+  if (!org) {
+    org = { id: CHECK_ORG_ID, createdAt: stamp, settings: normalizeOrgSettings({ companyName: CHECK_ACCOUNT_NAME }) };
+    platform.orgs.push(org);
+  }
+  let orgChanged = orgCreated;
+  if (org.checkAccount !== true) { org.checkAccount = true; orgChanged = true; }
+  if (org.internal !== true) { org.internal = true; orgChanged = true; }
+  let user = platform.users.find((u) => u.id === CHECK_USER_ID);
+  const userCreated = !user;
+  let userChanged = false;
+  if (!user) {
+    user = {
+      id: CHECK_USER_ID,
+      login: cleanLogin,
+      passwordHash: bcrypt.hashSync(String(password), 12),
+      role: 'owner',
+      displayName: CHECK_ACCOUNT_NAME,
+      orgId: CHECK_ORG_ID,
+      checkAccount: true,
+      networkAccess: true,
+      // Окно с обучающим видео проверочному аккаунту не нужно: оно мешало бы автотесту.
+      welcomeVideoSeenAt: stamp,
+      createdAt: stamp,
+      sessionVersion: 0,
+    };
+    platform.users.push(user);
+  } else {
+    if (user.login !== cleanLogin) { user.login = cleanLogin; userChanged = true; }
+    const same = typeof user.passwordHash === 'string' && user.passwordHash && (await bcrypt.compare(String(password), user.passwordHash));
+    if (!same) {
+      user.passwordHash = bcrypt.hashSync(String(password), 12);
+      user.sessionVersion = (user.sessionVersion || 0) + 1;
+      userChanged = true;
+    }
+    for (const [key, value] of Object.entries({ checkAccount: true, networkAccess: true, orgId: CHECK_ORG_ID, role: 'owner', loginDisabled: undefined })) {
+      if (user[key] !== value) {
+        if (value === undefined) delete user[key];
+        else user[key] = value;
+        userChanged = true;
+      }
+    }
+  }
+  const changed = orgChanged || userCreated || userChanged;
+  if (!changed) return { ok: true, created: false, updated: false, backup: null };
+  let backup = null;
+  const bucket = partnerBucket();
+  if (bucket) {
+    backup = '_backups/check-account-before-' + stamp.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z') + '.json';
+    await putObject({ bucket, key: backup, body: before, contentType: 'application/json; charset=utf-8' });
+  }
+  await savePlatform(platform);
+  return { ok: true, created: userCreated, updated: !userCreated, backup };
 }
 
 export function resetPlatformMemoryForTests() {
@@ -693,6 +783,8 @@ async function saveEvents(list, loaded) {
 /** Запись журнала действий. Уходит в отдельный объект activity-log.json в конце запроса, не в platform-v2.json. */
 function pushActivity(platform, partial) {
   void platform;
+  // Действия проверочного аккаунта в журнал не попадают.
+  if (partial?.userId === CHECK_USER_ID || partial?.orgId === CHECK_ORG_ID) return;
   const ev = {
     id: uid('act'),
     at: partial.at || new Date().toISOString(),
@@ -815,7 +907,9 @@ async function requireAuth(event, { readonly = false, allowPendingJoin = false }
   // подойти новой учётной записи с тем же логином.
   const user = (platform.users || []).find((u) => u.id === payload.sub) || null;
   if (!user || user.loginDisabled || orgDisablesLogin(platform, user) || (payload.sessionVersion || 0) !== (user.sessionVersion || 0)) throw Object.assign(new Error('Unauthorized'), { status: 401 });
-  const role = normalizeRole(user.role);
+  // Проверочный аккаунт работает в роли из токена (POST /auth/check-role). Остальным роль из токена не важна.
+  const checkAccount = isCheckAccount(user);
+  const role = checkAccount && isCheckRole(payload.checkRole) ? payload.checkRole : normalizeRole(user.role);
   if (user.orgId && registrationRejected(findOrg(platform, user.orgId))) throw rejectionError(findOrg(platform, user.orgId));
   // Заявка сотрудника ещё не одобрена: кабинет закрыт, кроме проверки сеанса и повторной заявки.
   if (!allowPendingJoin) {
@@ -823,10 +917,11 @@ async function requireAuth(event, { readonly = false, allowPendingJoin = false }
     if (blocked) throw joinAccessError(blocked);
   }
   // Менеджеру StP закрыто всё, чего нет в списке разрешённого (packages/shared/rolePermissions.js).
-  if (isStpManager(role) && !stpManagerMayCall(getMethod(event), getPath(event))) {
+  const checkRoleCall = checkAccount && getMethod(event) === 'POST' && /\/auth\/check-role\/?$/.test(getPath(event));
+  if (isStpManager(role) && !checkRoleCall && !stpManagerMayCall(getMethod(event), getPath(event))) {
     throw Object.assign(new Error('Недостаточно прав'), { status: 403 });
   }
-  return { platform, user: { ...user, role }, payload, usedPreviousKey, version };
+  return { platform, user: { ...user, role, ...(checkAccount ? { checkRole: role } : {}) }, payload, usedPreviousKey, version };
 }
 
 function assertRole(user, roles) {
@@ -836,6 +931,8 @@ function assertRole(user, roles) {
 }
 
 function objectVisibleTo(user, obj) {
+  // Тестовые проекты скрытой организации «Проверка СТП» видит только сам проверочный аккаунт.
+  if (obj?.orgId === CHECK_ORG_ID && !isCheckAccount(user)) return false;
   if (user.role === 'admin') return true;
   if (!user.orgId || obj.orgId !== user.orgId) return false;
   if (user.role === 'owner') return true;
@@ -1064,9 +1161,11 @@ export function dayKey(iso, tz = DEFAULT_ANALYTICS_TZ) {
  */
 export function networkAdminScope(platform) {
   const admins = (platform?.users || []).filter((u) => u && u.role === 'admin');
+  // Проверочный аккаунт «Проверка СТП» и его скрытая организация выпадают из аналитики так же, как админы.
+  const check = checkAccountScope(platform);
   return {
-    adminUserIds: admins.map((u) => u.id).filter(Boolean),
-    adminOrgIds: admins.map((u) => u.orgId).filter(Boolean),
+    adminUserIds: [...new Set([...admins.map((u) => u.id).filter(Boolean), ...check.userIds])],
+    adminOrgIds: [...new Set([...admins.map((u) => u.orgId).filter(Boolean), ...check.orgIds])],
   };
 }
 
@@ -1345,7 +1444,7 @@ export function buildAnalyticsSummary(platform, allEvents, { orgId = null, from 
     (room) => room && room.orgId && !adminOrgs.has(room.orgId) && (!orgId || room.orgId === orgId),
   );
   const users = (platform?.users || [])
-    .filter((u) => u && u.role !== 'admin' && (!orgId || u.orgId === orgId))
+    .filter((u) => u && u.role !== 'admin' && !isHiddenCheckUser(u) && (!orgId || u.orgId === orgId))
     .map((u) => ({ id: u.id, login: u.login, displayName: u.displayName || u.login, role: normalizeRole(u.role) }));
   const summary = buildPeriodSummary({ rooms, events, users, from, to, now });
   const result = {
@@ -1825,6 +1924,17 @@ async function handleRequest(event = {}) {
       return json(200, { user: await sessionUser(user, platform), ...(usedPreviousKey || stale ? { token: await signToken(user) } : {}) });
     }
 
+    /* —— Проверочный аккаунт «Проверка СТП»: смена роли. Всем остальным 403. —— */
+    if (method === 'POST' && path.endsWith('/auth/check-role')) {
+      const { platform, user } = await requireAuth(event, { readonly: true });
+      if (!isCheckAccount(user)) return json(403, { message: 'Недостаточно прав' });
+      const body = getBody(event);
+      const role = String(body?.role || '');
+      if (!isCheckRole(role)) return json(400, { message: 'Неизвестная роль' });
+      const next = { ...user, role, checkRole: role };
+      return json(200, { token: await signToken(next), user: await sessionUser(next, platform) });
+    }
+
     if (method === 'POST' && path.endsWith('/auth/logout')) {
       return json(200, { ok: true });
     }
@@ -2208,11 +2318,14 @@ async function handleRequest(event = {}) {
     if (method === 'GET' && path.endsWith('/admin/partners')) {
       const { platform, user } = await requireAuth(event, { readonly: true });
       if (!seesPartnerNetwork(user)) return json(403, { message: 'Недостаточно прав' });
-      const owners = platform.users.filter((u) => normalizeRole(u.role) === 'owner');
+      const owners = platform.users.filter(
+        (u) => normalizeRole(u.role) === 'owner' && !isHiddenCheckUser(u) && !isHiddenCheckOrg(findOrg(platform, u.orgId)),
+      );
       const logins = await lastLoginIndex(platform);
       const orgsById = new Map((platform.orgs || []).map((o) => [o.id, o]));
       const staffByOrg = new Map();
       for (const x of platform.users) {
+        if (isHiddenCheckUser(x)) continue;
         if (x.orgId && STAFF_ROLES.includes(normalizeRole(x.role))) staffByOrg.set(x.orgId, (staffByOrg.get(x.orgId) || 0) + 1);
       }
       const list = owners.map((u) => {
@@ -2297,7 +2410,7 @@ async function handleRequest(event = {}) {
       assertRole(user, ['admin']);
       const logins = await lastLoginIndex(platform);
       const managers = platform.users
-        .filter((u) => normalizeRole(u.role) === STP_MANAGER_ROLE)
+        .filter((u) => normalizeRole(u.role) === STP_MANAGER_ROLE && !isHiddenCheckUser(u))
         .map((u) => {
           const last = { at: logins.byUser.get(u.id) };
           return {
@@ -2415,7 +2528,7 @@ async function handleRequest(event = {}) {
       assertRole(user, ['admin']);
       const logins = await lastLoginIndex(platform);
       const admins = platform.users
-        .filter((u) => normalizeRole(u.role) === 'admin')
+        .filter((u) => normalizeRole(u.role) === 'admin' && !isHiddenCheckUser(u))
         .map((u) => {
           const last = { at: logins.byUser.get(u.id) };
           return {
@@ -2792,7 +2905,7 @@ async function handleRequest(event = {}) {
       assertRole(user, ['owner', 'sales']);
       if (!user.orgId) return json(400, { message: 'Нет организации' });
       const staff = platform.users
-        .filter((u) => u.orgId === user.orgId && STAFF_ROLES.includes(normalizeRole(u.role)))
+        .filter((u) => u.orgId === user.orgId && STAFF_ROLES.includes(normalizeRole(u.role)) && !isHiddenCheckUser(u))
         .map((u) => ({
           id: u.id,
           login: u.login,
@@ -3331,7 +3444,12 @@ async function handleRequest(event = {}) {
           // Просроченный токен: события принимаются как анонимные.
         }
       }
-      const normalized = incoming.map((raw) => normalizeIncomingEvent(raw, actor, actorOrg)).filter(Boolean);
+      // Проверочный аккаунт: события принимаются и не записываются.
+      if (actor && isHiddenCheckUser(actor)) return json(200, { ok: true, accepted: 0 });
+      const normalized = incoming
+        .map((raw) => normalizeIncomingEvent(raw, actor, actorOrg))
+        .filter(Boolean)
+        .filter((e) => e.userId !== CHECK_USER_ID && e.orgId !== CHECK_ORG_ID);
       if (!normalized.length) return json(400, { message: 'No events' });
       // Одновременные события собираются в одну запись основного документа аналитики.
       await eventsWriter.enqueue((doc) => {
@@ -3363,11 +3481,12 @@ async function handleRequest(event = {}) {
         }
       }
       const platform = auth.platform;
-      const loadedEvents = await eventsForAnalytics();
+      const hiddenCheck = checkAccountScope(platform);
+      const loadedEvents = (await eventsForAnalytics()).filter((e) => !isCheckAccountEvent(e, hiddenCheck));
       const salesScope = role === 'sales' ? scopeForSales(auth.user, { rooms: platform.objects || [], events: loadedEvents, users: platform.users || [] }) : null;
       const events = salesScope ? salesScope.events : loadedEvents;
       const drillObjects = salesScope ? salesScope.rooms : platform.objects || [];
-      const drillUsers = (salesScope ? salesScope.users : platform.users || []).map((user) => ({
+      const drillUsers = (salesScope ? salesScope.users : platform.users || []).filter((user) => !isHiddenCheckUser(user)).map((user) => ({
         id: user.id,
         login: user.login,
         displayName: user.displayName,
@@ -3489,7 +3608,7 @@ async function handleRequest(event = {}) {
         : null;
       const events = salesScope ? salesScope.events : loadedEvents;
       const staffDir = (salesScope ? salesScope.users : platform.users)
-        .filter((u) => STAFF_ROLES.includes(normalizeRole(u.role)))
+        .filter((u) => STAFF_ROLES.includes(normalizeRole(u.role)) && !isHiddenCheckUser(u))
         .map((u) => ({
           userId: u.id,
           login: u.login,
@@ -3502,7 +3621,7 @@ async function handleRequest(event = {}) {
         from: query.from || null,
         to: query.to || null,
         orgId: network && !query.orgId ? null : orgId,
-        partnerCount: platform.users.filter((u) => normalizeRole(u.role) === 'owner').length,
+        partnerCount: platform.users.filter((u) => normalizeRole(u.role) === 'owner' && !isHiddenCheckUser(u)).length,
         executorCount: staffDir.filter((e) => !orgId || e.orgId === orgId).length,
         executorDirectory: staffDir,
         journalAll: query.journal === '1',

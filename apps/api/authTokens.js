@@ -19,7 +19,9 @@ export function keyId(key) {
 
 export async function signToken(user) {
   const key = currentKey();
-  return new SignJWT({ login: user.login, role: user.role, orgId: user.orgId, sessionVersion: user.sessionVersion || 0 })
+  // Проверочный аккаунт «Проверка СТП»: текущая роль в токене. Сервер принимает её, только если у пользователя checkAccount.
+  const checkRole = user.checkAccount === true && user.checkRole ? { checkRole: user.checkRole } : {};
+  return new SignJWT({ login: user.login, role: user.role, orgId: user.orgId, sessionVersion: user.sessionVersion || 0, ...checkRole })
     .setProtectedHeader({ alg: 'HS256', kid: keyId(key) })
     .setSubject(user.id)
     .setIssuedAt()

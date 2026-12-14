@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "users": [
+    {
+      "id": "u_owner_x",
+      "login": "owner.x",
+      "role": "owner",
+      "orgId": "org_x",
+      "displayName": "Тест"
+    }
+  ],
+  "orgs": [
+    {
+      "id": "org_x",
+      "settings": {
+        "companyName": "Тест"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "o_x",
+      "orgId": "org_x",
+      "roomName": "Комната",
+      "createdAt": "2026-12-01T00:00:00.000Z"
+    }
+  ],
+  "projects": [],
+  "activity": []
+}

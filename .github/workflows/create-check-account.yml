@@ -1,0 +1,56 @@
+# Создание скрытого аккаунта «Проверка СТП» на проде (OpenSpec stp-check-account).
+# Только вручную, через окружение production (подтверждение Павла), после выкладки версии с checkAccountSeed.mjs.
+# Логин и пароль из секретов STP_CHECK_LOGIN и STP_CHECK_PASSWORD идут в контейнер API через stdin,
+# в командной строке и в журнале их нет. Повторный запуск безопасен: без изменений ничего не пишет,
+# новый пароль в секрете меняет пароль аккаунта. Перед записью API кладёт копию документа
+# в _backups/check-account-before-<метка>.json. Выкладку и откат этот workflow не трогает.
+name: Create check account
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Введите create-check-account для подтверждения'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Проверка подтверждения
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [[ "$CONFIRM" == "create-check-account" ]] || { echo "Нужно confirm=create-check-account"; exit 1; }
+
+      - name: SSH-ключ
+        env:
+          SSH_KEY: ${{ secrets.PROD_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Создать или обновить аккаунт
+        env:
+          TARGET: ${{ secrets.PROD_DEPLOY_USER }}@${{ secrets.PROD_DEPLOY_HOST }}
+          STP_CHECK_LOGIN: ${{ secrets.STP_CHECK_LOGIN }}
+          STP_CHECK_PASSWORD: ${{ secrets.STP_CHECK_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [[ -n "$STP_CHECK_LOGIN" && -n "$STP_CHECK_PASSWORD" ]] || { echo "Нет секретов STP_CHECK_LOGIN / STP_CHECK_PASSWORD"; exit 1; }
+          jq -n --arg l "$STP_CHECK_LOGIN" --arg p "$STP_CHECK_PASSWORD" '{login: $l, password: $p}' \
+            | ssh -o BatchMode=yes -o IdentitiesOnly=yes "$TARGET" \
+              'cd /opt/multiframe-cabinet && F="-f deploy/docker-compose.yml"; if [ -f deploy/docker-compose.override.yml ]; then F="$F -f deploy/docker-compose.override.yml"; fi; docker compose --env-file deploy/.env $F exec -T api node checkAccountSeed.mjs'

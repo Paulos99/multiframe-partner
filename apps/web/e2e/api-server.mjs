@@ -34,8 +34,24 @@ const base = {
     orgId: role === 'admin' ? null : 'ui_org',
     passwordHash: bcrypt.hashSync('ui-fixture-password-only', 4),
     createdAt: now,
-  })),
-  orgs: [{ id: 'ui_org', settings, createdAt: now }],
+  })).concat([
+    // Скрытый аккаунт «Проверка СТП» (e2e/check-account.spec.ts): переключение ролей только у него.
+    {
+      id: 'u_stp_check',
+      login: 'ui.check',
+      displayName: 'Проверка СТП',
+      role: 'owner',
+      orgId: 'org_stp_check',
+      checkAccount: true,
+      networkAccess: true,
+      passwordHash: bcrypt.hashSync('ui-fixture-password-only', 4),
+      createdAt: now,
+    },
+  ]),
+  orgs: [
+    { id: 'ui_org', settings, createdAt: now },
+    { id: 'org_stp_check', checkAccount: true, internal: true, settings: { ...settings, companyName: 'Проверка СТП' }, createdAt: now },
+  ],
   projects: [
     {
       id: 'ui_project',
