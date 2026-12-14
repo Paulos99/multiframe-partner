@@ -20,7 +20,7 @@
 
 - [x] 3.1 Тест скриптов на подделках, `shellcheck`, `actionlint`
 - [x] 3.2 Описание в `docs/handover/PROD_YC.md`
-- [ ] 3.3 Обновить доску SDD (`node tools/sdd-board.mjs`) — делает руководитель, файлы доски в этом PR не трогаем
+- [x] 3.3 Обновить доску SDD (`node tools/sdd-board.mjs`) — делает руководитель, файлы доски в этом PR не трогаем
 
 ## Workflow follow-up
 
