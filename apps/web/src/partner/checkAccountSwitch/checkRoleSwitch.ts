@@ -14,6 +14,16 @@ export const CHECK_ROLE_LABELS: Record<string, string> = {
   admin: 'Админ StP',
 };
 
+/** Короткие подписи для плавающей кнопки. */
+export const CHECK_ROLE_SHORT_LABELS: Record<string, string> = {
+  owner: 'Партнёр',
+  sales: 'Менеджер',
+  measurer: 'Замерщик',
+  crew: 'Бригада',
+  stp_manager: 'StP менеджер',
+  admin: 'Админ',
+};
+
 export function checkSwitchVisible(user: Pick<SessionUser, 'checkAccount' | 'checkRoles'> | null | undefined): boolean {
   return Boolean(user && user.checkAccount === true && Array.isArray(user.checkRoles) && user.checkRoles.length > 1);
 }
