@@ -50,7 +50,7 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--panel)
 footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 @media (max-width:480px){.wrap{padding:20px 14px 36px}.top h1{font-size:24px}.grid{grid-template-columns:1fr}.tally li{padding:5px 8px}}
 </style></head><body><div class="wrap">
-<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 14 декабря в 08:45 (МСК)</p></div>
+<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 14 декабря в 08:47 (МСК)</p></div>
 <ul class="tally"><li class="hot"><b>5</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>3</b>в работе</li><li><b>1</b>готово</li></ul></div>
 <div class="grid"><article class="chg s-proposal">
   <header><span class="badge">Ждёт твоего «ок»</span><time>14 декабря в 08:45</time></header>
@@ -76,17 +76,6 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 </article>
 <article class="chg s-proposal">
   <header><span class="badge">Ждёт твоего «ок»</span><time>14 декабря в 08:45</time></header>
-  <h2>Ежедневная проверка места в хранилище прода</h2>
-  <p class="id"><code>prod-storage-watch</code></p>
-  
-  <ol class="steps"><li class="now">Спека</li><li class="">«Ок» Павла</li><li class="">Задачи</li><li class="">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:5"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><b>0<span> из 5 задач</span></b><em>0%</em></div>
-  
-  <div class="mods"><h3>Graphify: затронуто 3 модуля</h3><ul><li><code>scripts/storage-usage.sh</code></li><li><code>scripts/telegram-alert.sh</code></li><li><code>prod-storage-watch.yml</code></li></ul></div>
-  <details open><summary>План задач</summary><div class="grp"><h4>Проверка места</h4><ul><li class=""><code>scripts/storage-usage.sh</code>: сумма размеров всех версий, ГБ и процент, без печати ключей</li><li class="">Workflow раз в сутки и вручную, предупреждение при больше 70%, без повторов</li><li class=""><code>scripts/telegram-alert.sh</code>: отправка только через <code>sendMessage</code></li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Тесты подсчёта и порога, <code>shellcheck</code>, <code>actionlint</code></li><li class="">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li></ul></div></details>
-</article>
-<article class="chg s-proposal">
-  <header><span class="badge">Ждёт твоего «ок»</span><time>14 декабря в 08:45</time></header>
   <h2>Оповещения в Telegram, если прод упал или сыплет ошибками</h2>
   <p class="id"><code>prod-alerts</code></p>
   
@@ -95,6 +84,17 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   
   <div class="mods"><h3>Graphify: затронуто 3 модуля</h3><ul><li><code>deploy/prod-monitor.sh</code></li><li><code>prod-monitor-watchdog.yml</code></li><li><code>docs/handover/PROD_YC.md</code></li></ul></div>
   <details open><summary>План задач</summary><div class="grp"><h4>Проверка</h4><ul><li class=""><code>deploy/prod-monitor.sh</code>: проверка health и version.json, три попытки, порог две неудачи подряд</li><li class="">Состояние между запусками, одно сообщение о падении и одно о восстановлении</li><li class="">Отправка через <code>sendMessage</code>, без других методов бота; секреты не попадают в журнал</li></ul></div><div class="grp"><h4>Сторож</h4><ul><li class="">Workflow по расписанию раз в час: проверка свежести состояния, оповещение, если проверка на ВМ молчит</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Тест скрипта на поддельных ответах, <code>shellcheck</code>, <code>actionlint</code></li><li class="">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li></ul></div></details>
+</article>
+<article class="chg s-proposal">
+  <header><span class="badge">Ждёт твоего «ок»</span><time>14 декабря в 08:45</time></header>
+  <h2>Ежедневная проверка места в хранилище прода</h2>
+  <p class="id"><code>prod-storage-watch</code></p>
+  
+  <ol class="steps"><li class="now">Спека</li><li class="">«Ок» Павла</li><li class="">Задачи</li><li class="">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:5"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><b>0<span> из 5 задач</span></b><em>0%</em></div>
+  
+  <div class="mods"><h3>Graphify: затронуто 3 модуля</h3><ul><li><code>scripts/storage-usage.sh</code></li><li><code>scripts/telegram-alert.sh</code></li><li><code>prod-storage-watch.yml</code></li></ul></div>
+  <details open><summary>План задач</summary><div class="grp"><h4>Проверка места</h4><ul><li class=""><code>scripts/storage-usage.sh</code>: сумма размеров всех версий, ГБ и процент, без печати ключей</li><li class="">Workflow раз в сутки и вручную, предупреждение при больше 70%, без повторов</li><li class=""><code>scripts/telegram-alert.sh</code>: отправка только через <code>sendMessage</code></li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Тесты подсчёта и порога, <code>shellcheck</code>, <code>actionlint</code></li><li class="">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li></ul></div></details>
 </article>
 <article class="chg s-proposal">
   <header><span class="badge">Ждёт твоего «ок»</span><time>14 декабря в 08:45</time></header>
