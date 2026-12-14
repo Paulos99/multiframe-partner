@@ -66,6 +66,16 @@ cd /opt/multiframe-cabinet
 - Версионирование включено на бакете партнёров (где позволяет API).
 - Регулярные копии — см. [BACKUPS.md](BACKUPS.md).
 
+## Оповещения в Telegram (AncyBot)
+
+- **Проверка прода на ВМ.** Каждые 30 минут из crontab пользователя `deploy` запускается `/opt/multiframe-cabinet/.monitor/prod-monitor.sh` (копия `deploy/prod-monitor.sh`, вне git). Проверяет `/cabinet-api/health` и `/cabinet/version.json` (до трёх попыток) и журнал nginx контейнера `web` на всплеск ответов 5xx (больше 10 за 5 минут). Одно сообщение о падении или всплеске, одно о восстановлении, без повторов. Состояние и настройки Telegram (`telegram.env`, права 600) лежат в `/opt/multiframe-cabinet/.monitor/`.
+- **Установка.** Шаг «Проверка прода на ВМ» в workflow **Deploy production** копирует скрипты по SSH и запускает `deploy/install-prod-monitor.sh`, секреты `TELEGRAM_ALERT_BOT_TOKEN` и `TELEGRAM_ALERT_CHAT_ID` передаются на stdin. До первой выкладки после слияния проверки на ВМ нет.
+- **Сторож.** Workflow **Prod monitor watchdog** раз в час по SSH читает отметку живости `.monitor/heartbeat`; если она старше 75 минут или ВМ недоступна, пишет Павлу.
+- **Место в хранилище.** Workflow **Prod storage watch** раз в сутки (09:17 МСК) считает сумму размеров всех версий бакета данных (только чтение) и предупреждает, если занято больше 70% от 50 ГБ, не чаще раза в сутки; когда место снова в норме, пишет об этом.
+- Бот используется только методом `sendMessage`. `getUpdates`, `setWebhook`, `deleteWebhook` не вызывать: на боте вебхук другого сервиса.
+- Снять проверку с ВМ: `crontab -l | grep -v multiframe-prod-monitor | crontab -` и удалить `/opt/multiframe-cabinet/.monitor/`.
+- Пробное сообщение: ручной запуск **Prod monitor watchdog** или **Prod storage watch** с `test=true`.
+
 ## Стоимость (ориентир, ₽/мес с НДС)
 
 Конфигурация близка к минимальной на сайте Yandex Cloud (~1659 ₽ за 2×50% vCPU / 2 ГБ / HDD) плюс статичный IP (~190 ₽) и Object Storage (копейки при малом объёме). **Ориентир: около 1 900–2 300 ₽/мес.** Точная сумма — в биллинге облака.
@@ -84,6 +94,8 @@ cd /opt/multiframe-cabinet
 | `PROD_S3_SECRET_ACCESS_KEY` | секрет того же ключа |
 | `PROD_PARTNERS_BUCKET` | имя бакета данных |
 | `PROD_MATERIALS_BUCKET` | имя бакета материалов |
+| `TELEGRAM_ALERT_BOT_TOKEN` | токен AncyBot для оповещений |
+| `TELEGRAM_ALERT_CHAT_ID` | личный чат Павла для оповещений |
 
 Окружение GitHub `production` — с обязательным подтверждением перед запуском.
 

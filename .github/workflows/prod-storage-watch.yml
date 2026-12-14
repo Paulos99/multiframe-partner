@@ -1,0 +1,68 @@
+# Ежедневная проверка места в хранилище рабочего сервиса. Только чтение списка версий бакета.
+# Предупреждение в Telegram (AncyBot, только sendMessage), если занято больше 70% от 50 ГБ, не чаще раза в сутки.
+# Ручной запуск с test=true шлёт одно пробное сообщение и место не проверяет.
+name: Prod storage watch
+on:
+  schedule:
+    - cron: '17 6 * * *'   # 09:17 МСК
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'true: только пробное сообщение в Telegram'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod-storage-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      - name: Пробное сообщение
+        if: github.event_name == 'workflow_dispatch' && inputs.test == 'true'
+        env:
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+        run: bash scripts/telegram-alert.sh "Тест оповещений кабинета партнёра"
+
+      - name: Прошлое состояние
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test == 'true') }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .storage-watch
+          key: prod-storage-watch-${{ github.run_id }}
+          restore-keys: |
+            prod-storage-watch-
+
+      - name: Проверка места
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test == 'true') }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.PROD_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PROD_S3_SECRET_ACCESS_KEY }}
+          PARTNERS_BUCKET: ${{ secrets.PROD_PARTNERS_BUCKET }}
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+          LIMIT_GB: '50'
+          THRESHOLD_PERCENT: '70'
+          STATE_FILE: .storage-watch/state
+        run: bash scripts/storage-watch.sh
+
+      - name: Сохранить состояние
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test == 'true') }}
+        uses: actions/cache/save@v4
+        with:
+          path: .storage-watch
+          key: prod-storage-watch-${{ github.run_id }}
