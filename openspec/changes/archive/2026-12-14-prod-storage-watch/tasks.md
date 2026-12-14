@@ -13,7 +13,7 @@
 ## 2. Проверка
 
 - [x] 2.1 Тесты подсчёта и порога, `shellcheck`, `actionlint`
-- [ ] 2.2 Обновить доску SDD (`node tools/sdd-board.mjs`)
+- [x] 2.2 Обновить доску SDD (`node tools/sdd-board.mjs`)
 
 ## Workflow follow-up
 
