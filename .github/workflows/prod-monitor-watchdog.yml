@@ -1,0 +1,68 @@
+# Сторож проверки прода. Раз в час заходит по SSH на ВМ (только чтение) и смотрит отметку живости,
+# которую проверка пишет каждые 30 минут в /opt/multiframe-cabinet/.monitor/heartbeat.
+# Если отметка старше 75 минут или зайти на ВМ не удалось, Павлу уходит одно сообщение в Telegram;
+# когда проверка снова жива — одно сообщение «снова работает». Пока состояние не меняется, повторов нет.
+# Пока проверка на ВМ ещё не установлена (нет отметки), сторож молчит.
+# Состояние сторожа хранится в кэше Actions. Ручной запуск с test=true шлёт одно пробное сообщение.
+name: Prod monitor watchdog
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'true: только пробное сообщение в Telegram'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod-monitor-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      - name: Пробное сообщение
+        if: github.event_name == 'workflow_dispatch' && inputs.test == 'true'
+        env:
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+        run: bash scripts/telegram-alert.sh "Тест оповещений кабинета партнёра"
+
+      - name: Прошлое состояние
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test == 'true') }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .watchdog
+          key: prod-monitor-watchdog-${{ github.run_id }}
+          restore-keys: |
+            prod-monitor-watchdog-
+
+      - name: Проверка живости
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test == 'true') }}
+        env:
+          SSH_KEY: ${{ secrets.PROD_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_DEPLOY_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.PROD_DEPLOY_USER }}@${{ secrets.PROD_DEPLOY_HOST }}
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+        run: bash scripts/monitor-watchdog.sh
+
+      - name: Сохранить состояние
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test == 'true') }}
+        uses: actions/cache/save@v4
+        with:
+          path: .watchdog
+          key: prod-monitor-watchdog-${{ github.run_id }}
