@@ -130,7 +130,6 @@ export function CabinetChrome({
           </div>
           <div className={styles.actions}>
             {extra}
-            <CheckRoleSwitcher />
             <ThemeToggle />
             {phone ? null : (
               <ProfileMenu
@@ -159,6 +158,7 @@ export function CabinetChrome({
           )}
         </PageTransition>
       </div>
+      <CheckRoleSwitcher />
     </div>
   );
 }

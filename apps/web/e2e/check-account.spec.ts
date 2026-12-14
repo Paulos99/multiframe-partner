@@ -16,12 +16,40 @@ async function enter(page: Page, login: string) {
   await expect(page.getByRole('complementary', { name: 'Разделы кабинета' })).toBeVisible();
 }
 
-const switcher = (page: Page) => page.getByRole('combobox', { name: 'Роль проверочного аккаунта' });
+// Плавающая кнопка справа внизу; текущая роль лежит в data-role.
+const switcher = (page: Page) => page.getByRole('button', { name: /^Роль проверочного аккаунта/ });
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Роль для проверки' });
+
+async function expectRole(page: Page, role: string) {
+  await expect(switcher(page)).toHaveAttribute('data-role', role, { timeout: 30000 });
+}
+
+async function pickRole(page: Page, role: string) {
+  await switcher(page).click();
+  await expect(dialog(page)).toBeVisible();
+  await Promise.all([
+    page.waitForEvent('load', { timeout: 30000 }).catch(() => null),
+    dialog(page).locator(`[data-check-role="${role}"]`).click(),
+  ]);
+  await expectRole(page, role);
+}
+
+/** Страница не шире экрана: document.scrollWidth <= ширины окна. */
+async function expectNoOverflow(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.waitForTimeout(300);
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth, `ширина страницы при ${width}px`).toBeLessThanOrEqual(width);
+  const box = await switcher(page).boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+}
 
 test('проверочный аккаунт переключает роли; проекты и калькулятор открываются', async ({ page }) => {
   await enter(page, 'ui.check');
   await expect(switcher(page)).toBeVisible();
-  await expect(switcher(page)).toHaveValue('owner');
+  await expectRole(page, 'owner');
   // Свои тестовые проекты: чужой проект «Тестовая квартира» не виден.
   await page.getByRole('tab', { name: 'Проекты', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Проекты' })).toBeVisible();
@@ -32,12 +60,35 @@ test('проверочный аккаунт переключает роли; п�
 
   await page.goto('/');
   await expect(switcher(page)).toBeVisible();
-  await switcher(page).selectOption('measurer');
-  await expect(switcher(page)).toHaveValue('measurer', { timeout: 30000 });
-  await switcher(page).selectOption('admin');
-  await expect(switcher(page)).toHaveValue('admin', { timeout: 30000 });
+  await pickRole(page, 'measurer');
+  await pickRole(page, 'admin');
   await expect(page.getByRole('heading', { level: 1, name: 'Партнёрская сеть StP MultiFrame' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Кабинеты', exact: true })).toBeVisible();
+
+  // Окно закрывается по фону и по Esc, текущая роль в нём отмечена.
+  await switcher(page).click();
+  await expect(dialog(page).locator('[data-check-role="admin"]')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await switcher(page).click();
+  await page.mouse.click(5, 5);
+  await expect(dialog(page)).toHaveCount(0);
+
+  // Телефон: кнопки в шапке нет, страница не шире экрана во всех ролях.
+  for (const role of ['owner', 'sales', 'measurer', 'crew', 'stp_manager', 'admin']) {
+    if (role !== 'admin') {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await pickRole(page, role);
+    }
+    for (const width of [390, 360]) {
+      await expectNoOverflow(page, width);
+      await expect(page.locator('header').getByRole('button', { name: /^Роль проверочного аккаунта/ })).toHaveCount(0);
+      // Кнопка стоит над нижней панелью разделов и не перекрывает её.
+      const fab = await switcher(page).boundingBox();
+      const nav = await page.getByRole('complementary', { name: 'Разделы кабинета' }).boundingBox();
+      if (fab && nav) expect(fab.y + fab.height).toBeLessThanOrEqual(nav.y + 1);
+    }
+  }
 });
 
 for (const login of ['ui.owner', 'ui.crew', 'ui.admin']) {
