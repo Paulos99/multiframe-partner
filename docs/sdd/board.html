@@ -50,9 +50,20 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--panel)
 footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 @media (max-width:480px){.wrap{padding:20px 14px 36px}.top h1{font-size:24px}.grid{grid-template-columns:1fr}.tally li{padding:5px 8px}}
 </style></head><body><div class="wrap">
-<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 14 декабря в 12:57 (МСК)</p></div>
-<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>3</b>в работе</li><li><b>6</b>готово</li></ul></div>
+<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 14 декабря в 14:10 (МСК)</p></div>
+<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>4</b>в работе</li><li><b>6</b>готово</li></ul></div>
 <div class="grid"><article class="chg s-progress">
+  <header><span class="badge">В работе</span><time>14 декабря в 14:10</time></header>
+  <h2>Автотест прода снова запускается: закрепляем Ubuntu 24.04</h2>
+  <p class="id"><code>prod-smoke-runner</code></p>
+  
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="now">Задачи</li><li class="">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div><b>4<span> из 5 задач</span></b><em>80%</em></div>
+  <p class="next"><span>Дальше:</span> Ручной запуск «Prod smoke» после слияния</p>
+  <div class="mods"><h3>Graphify: затронуто 2 модуля</h3><ul><li><code>prod-smoke.yml</code></li><li><code>e2e-smoke.yml</code></li></ul></div>
+  <details open><summary>План задач</summary><div class="grp"><h4>Исправление</h4><ul><li class="ok"><code>prod-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code></li><li class="ok"><code>e2e-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code> (тот же Playwright 1.56.1)</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok"><code>actionlint</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li><li class="">Ручной запуск «Prod smoke» после слияния</li></ul></div></details>
+</article>
+<article class="chg s-progress">
   <header><span class="badge">В работе</span><time>12 декабря в 15:15</time></header>
   <h2>Тест «мышь: медленный жест» не падает из-за прокрутки доски</h2>
   <p class="id"><code>kanban-mouse-test-stable</code></p>
@@ -109,6 +120,17 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 </article>
 <article class="chg s-done">
   <header><span class="badge">Готово</span><time>14 декабря в 12:57</time></header>
+  <h2>Оповещения в Telegram, если прод упал или сыплет ошибками</h2>
+  <p class="id"><code>prod-alerts</code></p>
+  
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:10"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>10<span> из 10 задач</span></b><em>100%</em></div>
+  
+  <div class="mods"><h3>Graphify: затронуто 7 модулей</h3><ul><li><code>deploy/prod-monitor.sh</code></li><li><code>deploy/install-prod-monitor.sh</code></li><li><code>scripts/telegram-alert.sh</code></li><li><code>scripts/monitor-watchdog.sh</code></li><li><code>.github/workflows/prod-monitor-watchdog.yml</code></li><li><code>.github/workflows/deploy-prod.yml</code></li><li><code>docs/handover/PROD_YC.md</code></li><li><code>deploy-prod.yml</code></li></ul></div>
+  <details><summary>План задач</summary><div class="grp"><h4>Спека</h4><ul><li class="ok">Обновить спеку по решениям Павла (30 минут, сообщение сразу, всплеск 5xx, сторож раз в час)</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok"><code>deploy/prod-monitor.sh</code>: проверка health и version.json, три попытки, сообщение сразу после неудачного запуска</li><li class="ok">Состояние между запусками, одно сообщение о падении и одно о восстановлении</li><li class="ok">Всплеск 5xx по журналу nginx контейнера web: больше 10 за 5 минут, одно сообщение и одно о конце</li><li class="ok"><code>scripts/telegram-alert.sh</code>: отправка через <code>sendMessage</code>, без других методов бота; секреты не попадают в журнал</li></ul></div><div class="grp"><h4>Сторож и установка</h4><ul><li class="ok"><code>.github/workflows/prod-monitor-watchdog.yml</code> и <code>scripts/monitor-watchdog.sh</code>: раз в час проверка свежести отметки живости, оповещение, если проверка на ВМ молчит</li><li class="ok"><code>deploy/install-prod-monitor.sh</code> и шаг в <code>.github/workflows/deploy-prod.yml</code>: установка проверки и crontab, передача секретов Telegram на ВМ</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Тест скриптов на подделках, <code>shellcheck</code>, <code>actionlint</code></li><li class="ok">Описание в <code>docs/handover/PROD_YC.md</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>) — делает руководитель, файлы доски в этом PR не трогаем</li></ul></div></details>
+</article>
+<article class="chg s-done">
+  <header><span class="badge">Готово</span><time>14 декабря в 12:57</time></header>
   <h2>Ежедневная проверка места в хранилище прода</h2>
   <p class="id"><code>prod-storage-watch</code></p>
   
@@ -128,17 +150,6 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   
   <div class="mods"><h3>Graphify: затронуто 9 модулей</h3><ul><li><code>apps/api/index.js</code></li><li><code>analyticsAdminExclusion.test.js</code></li><li><code>securityHardening.test.js</code></li><li><code>staffDrill.test.js</code></li><li><code>packages/shared/checkAccount.js</code></li><li><code>CheckRoleSwitcher.tsx</code></li><li><code>CabinetChrome.tsx</code></li><li><code>CabinetScreen.tsx</code></li><li><code>scripts/create-check-account.mjs</code></li></ul></div>
   <details><summary>План задач</summary><div class="grp"><h4>Сервер</h4><ul><li class="ok">Признак <code>checkAccount</code> и общее правило <code>isCheckAccount</code> в <code>packages/shared</code></li><li class="ok">Маршрут смены роли только для проверочного аккаунта, 403 остальным; <code>/auth/me</code> отдаёт признак</li><li class="ok">Скрыть аккаунт и его организацию из аналитики, списка партнёров, рейтинга, счётчиков и списков команды; не писать его события</li></ul></div><div class="grp"><h4>Интерфейс</h4><ul><li class="ok">Отдельный переключатель роли, виден только проверочному аккаунту; демо-переключатель стенда не трогаем</li></ul></div><div class="grp"><h4>Создание аккаунта</h4><ul><li class="ok">Скрипт создания «Проверка СТП» и скрытой организации (запуск на проде после выкладки, по «да» Павла)</li><li class="ok">Имена секретов <code>STP_CHECK_LOGIN</code>, <code>STP_CHECK_PASSWORD</code> записать в документацию</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Тесты API и интерфейса, <code>npm run check</code>, проверка отсутствия демо-переключателя в боевой сборке</li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li></ul></div></details>
-</article>
-<article class="chg s-done">
-  <header><span class="badge">Готово</span><time>14 декабря в 12:57</time></header>
-  <h2>Оповещения в Telegram, если прод упал или сыплет ошибками</h2>
-  <p class="id"><code>prod-alerts</code></p>
-  
-  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:10"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>10<span> из 10 задач</span></b><em>100%</em></div>
-  
-  <div class="mods"><h3>Graphify: затронуто 7 модулей</h3><ul><li><code>deploy/prod-monitor.sh</code></li><li><code>deploy/install-prod-monitor.sh</code></li><li><code>scripts/telegram-alert.sh</code></li><li><code>scripts/monitor-watchdog.sh</code></li><li><code>.github/workflows/prod-monitor-watchdog.yml</code></li><li><code>.github/workflows/deploy-prod.yml</code></li><li><code>docs/handover/PROD_YC.md</code></li><li><code>deploy-prod.yml</code></li></ul></div>
-  <details><summary>План задач</summary><div class="grp"><h4>Спека</h4><ul><li class="ok">Обновить спеку по решениям Павла (30 минут, сообщение сразу, всплеск 5xx, сторож раз в час)</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok"><code>deploy/prod-monitor.sh</code>: проверка health и version.json, три попытки, сообщение сразу после неудачного запуска</li><li class="ok">Состояние между запусками, одно сообщение о падении и одно о восстановлении</li><li class="ok">Всплеск 5xx по журналу nginx контейнера web: больше 10 за 5 минут, одно сообщение и одно о конце</li><li class="ok"><code>scripts/telegram-alert.sh</code>: отправка через <code>sendMessage</code>, без других методов бота; секреты не попадают в журнал</li></ul></div><div class="grp"><h4>Сторож и установка</h4><ul><li class="ok"><code>.github/workflows/prod-monitor-watchdog.yml</code> и <code>scripts/monitor-watchdog.sh</code>: раз в час проверка свежести отметки живости, оповещение, если проверка на ВМ молчит</li><li class="ok"><code>deploy/install-prod-monitor.sh</code> и шаг в <code>.github/workflows/deploy-prod.yml</code>: установка проверки и crontab, передача секретов Telegram на ВМ</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Тест скриптов на подделках, <code>shellcheck</code>, <code>actionlint</code></li><li class="ok">Описание в <code>docs/handover/PROD_YC.md</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>) — делает руководитель, файлы доски в этом PR не трогаем</li></ul></div></details>
 </article>
 <article class="chg s-done">
   <header><span class="badge">Готово</span><time>13 декабря в 03:51</time></header>
