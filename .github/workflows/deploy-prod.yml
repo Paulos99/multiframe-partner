@@ -51,7 +51,9 @@ jobs:
       - name: Скрипты из репозитория
         uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            deploy
           sparse-checkout-cone-mode: true
 
       - name: Резервная копия бакетов
@@ -111,6 +113,25 @@ jobs:
           echo HEALTH_FAIL
           exit 1
           REMOTE
+
+      - name: Проверка прода на ВМ (каждые 30 минут)
+        # Ставит или обновляет deploy/prod-monitor.sh в /opt/multiframe-cabinet/.monitor (вне git) и строку crontab.
+        # Секреты Telegram передаются на stdin, в журнал не попадают. Сбой этого шага выкладку не ломает.
+        if: success()
+        env:
+          TARGET: ${{ secrets.PROD_DEPLOY_USER }}@${{ secrets.PROD_DEPLOY_HOST }}
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+        run: |
+          set -uo pipefail
+          SSHO=(-o BatchMode=yes -o IdentitiesOnly=yes)
+          {
+            ssh "${SSHO[@]}" "$TARGET" 'rm -rf ~/.mfp-monitor-src && mkdir -p ~/.mfp-monitor-src/deploy ~/.mfp-monitor-src/scripts && chmod 700 ~/.mfp-monitor-src' &&
+            scp "${SSHO[@]}" -q deploy/install-prod-monitor.sh deploy/prod-monitor.sh "$TARGET":.mfp-monitor-src/deploy/ &&
+            scp "${SSHO[@]}" -q scripts/telegram-alert.sh "$TARGET":.mfp-monitor-src/scripts/ &&
+            printf '%s\n%s\n' "$TELEGRAM_ALERT_BOT_TOKEN" "$TELEGRAM_ALERT_CHAT_ID" | ssh "${SSHO[@]}" "$TARGET" \
+              'MONITOR_SRC=$HOME/.mfp-monitor-src bash $HOME/.mfp-monitor-src/deploy/install-prod-monitor.sh; rc=$?; rm -rf $HOME/.mfp-monitor-src; exit $rc'
+          } || echo "::warning::Проверка прода на ВМ не установлена. Выкладка не затронута."
 
       - name: Чистка старых копий
         # Выкладка уже прошла: сбой чистки только предупреждает и выкладку не ломает.
