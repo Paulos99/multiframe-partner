@@ -35,7 +35,7 @@ export async function login(page: Page, role: RoleCase): Promise<void> {
   }
 
   await page.getByLabel('Логин').fill(loginName);
-  const passwordField = page.getByLabel('Пароль');
+  const passwordField = page.getByLabel('Пароль', { exact: true });
   await passwordField.fill(password);
   await Promise.all([
     page.waitForRequest(
