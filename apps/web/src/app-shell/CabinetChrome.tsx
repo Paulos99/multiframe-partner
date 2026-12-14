@@ -2,6 +2,7 @@ import { PageTransition } from '../partner/motionBits';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePartner } from '../partner/PartnerContext';
 import { CabinetBrand } from '../partner/CabinetBrand';
+import { CheckRoleSwitcher } from '../partner/checkAccountSwitch/CheckRoleSwitcher';
 import { MobileProfileScreen, ProfileTabIcon } from './MobileProfile';
 import { ProfileMenu } from './ProfileMenu';
 import { Sidebar, type SideItem } from './Sidebar';
@@ -129,6 +130,7 @@ export function CabinetChrome({
           </div>
           <div className={styles.actions}>
             {extra}
+            <CheckRoleSwitcher />
             <ThemeToggle />
             {phone ? null : (
               <ProfileMenu

@@ -1,0 +1,11 @@
+export declare const CHECK_USER_ID: 'u_stp_check';
+export declare const CHECK_ORG_ID: 'org_stp_check';
+export declare const CHECK_ACCOUNT_NAME: string;
+export type CheckRole = 'owner' | 'sales' | 'measurer' | 'crew' | 'stp_manager' | 'admin';
+export declare const CHECK_ROLES: CheckRole[];
+export declare function isCheckAccount(user: { checkAccount?: boolean } | null | undefined): boolean;
+export declare function isCheckRole(role: unknown): role is CheckRole;
+export declare function isHiddenCheckUser(user: { id?: string; checkAccount?: boolean } | null | undefined): boolean;
+export declare function isHiddenCheckOrg(org: { id?: string; checkAccount?: boolean } | null | undefined): boolean;
+export declare function checkAccountScope(platform: unknown): { userIds: Set<string>; orgIds: Set<string> };
+export declare function isCheckAccountEvent(event: { userId?: string | null; orgId?: string | null } | null | undefined, scope: { userIds: Set<string>; orgIds: Set<string> }): boolean;

@@ -29,6 +29,7 @@ import {
   viewTrainingUser,
 } from '../../packages/shared/trainingService.js';
 import { loadStoredDocument, saveStoredDocument } from './platformStore.js';
+import { isCheckAccount, isHiddenCheckOrg, isHiddenCheckUser } from '../../packages/shared/checkAccount.js';
 
 export { mergeTrainingDocument };
 
@@ -60,8 +61,9 @@ export async function handleTraining({ path, method, requireAuth, getQuery, json
   const nowMs = now();
   const { platform, user } = await requireAuth();
   const role = normalizeRole(user.role);
+  // Проверочный аккаунт «Проверка СТП» и сотрудники его скрытой организации не попадают в обучение аналитики.
   const staffOf = (orgId) =>
-    (platform.users || []).filter((u) => u.orgId === orgId && TRAINEE_ROLES.includes(normalizeRole(u.role)));
+    (platform.users || []).filter((u) => u.orgId === orgId && TRAINEE_ROLES.includes(normalizeRole(u.role)) && !isHiddenCheckUser(u));
   const orgOf = (orgId) => (platform.orgs || []).find((o) => o.id === orgId) || null;
   const loadDoc = (orgId) => loadStoredDocument(docSpec(orgId));
   const deny = (status, message) => json(status, { message });
@@ -99,6 +101,7 @@ export async function handleTraining({ path, method, requireAuth, getQuery, json
     }
     const org = orgOf(orgId);
     if (!org) return deny(404, 'Компания не найдена');
+    if (isHiddenCheckOrg(org) && !isCheckAccount(user)) return deny(404, 'Компания не найдена');
     return json(200, viewTrainingOrg({ org, staff: staffOf(orgId), doc: await loadDoc(orgId), nowMs, roleOf: normalizeRole }));
   }
 
@@ -107,12 +110,13 @@ export async function handleTraining({ path, method, requireAuth, getQuery, json
     const companies = [];
     const docsByOrg = {};
     for (const org of platform.orgs || []) {
+      if (isHiddenCheckOrg(org)) continue;
       const doc = await loadDoc(org.id);
       docsByOrg[org.id] = doc;
       companies.push(companyTrainingSummary({ org, staff: staffOf(org.id), doc, nowMs }));
     }
     companies.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ru'));
-    const stpTeam = viewStpTeam({ users: platform.users || [], docsByOrg, nowMs, roleOf: normalizeRole });
+    const stpTeam = viewStpTeam({ users: (platform.users || []).filter((u) => !isHiddenCheckUser(u)), docsByOrg, nowMs, roleOf: normalizeRole });
     return json(200, { companies, stpTeam });
   }
 
@@ -122,6 +126,8 @@ export async function handleTraining({ path, method, requireAuth, getQuery, json
   const isTeam = targetRole === 'admin' || targetRole === 'stp_manager';
   const isStaff = Boolean(target?.orgId && TRAINEE_ROLES.includes(targetRole));
   const isSelf = Boolean(target && target.id === user.id);
+  // Страницу проверочного аккаунта открывает только он сам.
+  if (target && isHiddenCheckUser(target) && target.id !== user.id) return deny(404, 'Сотрудник не найден');
   if (!target || (!isStaff && !isTeam)) {
     // Чужую и несуществующую запись не различаем: ответ один.
     return role === 'owner' || role === 'admin' || isSelf ? deny(404, 'Сотрудник не найден') : deny(403, 'Обучение других сотрудников недоступно');

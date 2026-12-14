@@ -4,6 +4,7 @@
  * Поиск компаний для формы — по подстроке, без полной выдачи списка.
  */
 import { STP_ORG_ID } from '../../packages/shared/rolePermissions.js';
+import { isHiddenCheckOrg } from '../../packages/shared/checkAccount.js';
 import { STAFF_ASSIGNABLE_ROLES } from '../../packages/shared/schemas.js';
 import { registrationStatus } from './registration.js';
 
@@ -31,6 +32,8 @@ export function orgDisplayName(org) {
 /** Компанию можно выбрать в регистрации сотрудника: есть название, заявка владельца не отклонена, это не StP. */
 export function isSearchableCompany(org) {
   if (!org?.id || org.id === STP_ORG_ID) return false;
+  // Скрытая организация «Проверка СТП» не ищется при регистрации сотрудника, и заявку в неё подать нельзя.
+  if (isHiddenCheckOrg(org)) return false;
   if (!orgDisplayName(org)) return false;
   return registrationStatus(org) !== 'rejected';
 }

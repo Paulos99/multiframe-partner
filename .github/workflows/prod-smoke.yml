@@ -1,0 +1,95 @@
+# Автотест прода после выкатки (OpenSpec deploy-smoke-check).
+# Запускается после успешной «Deploy production» и вручную. Входит скрытым аккаунтом «Проверка СТП»,
+# открывает проекты и калькулятор, ничего не сохраняет. Один повтор при падении.
+# Автоотката нет: при падении Павлу уходит сообщение с меткой, шагом, ссылкой и вопросом про откат.
+# Автозапуск после выкатки включается переменной репозитория PROD_SMOKE_ENABLED=true
+# (ставится после того, как аккаунт создан на проде workflow «Create check account»).
+# Telegram: только scripts/telegram-alert.sh (sendMessage).
+name: Prod smoke
+
+on:
+  workflow_run:
+    workflows: ['Deploy production']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && vars.PROD_SMOKE_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Метка на проде
+        id: ver
+        run: |
+          set -euo pipefail
+          TAG=$(curl -fsS https://partner.stp-multiframe.ru/cabinet/version.json | jq -r '.id // empty' || true)
+          [[ "$TAG" =~ ^v[0-9A-Za-z.-]+$ ]] || TAG="неизвестна"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Автотест на проде
+        id: smoke
+        working-directory: e2e
+        env:
+          PROD_SMOKE: '1'
+          E2E_BASE_URL: https://partner.stp-multiframe.ru/cabinet/
+          STP_CHECK_LOGIN: ${{ secrets.STP_CHECK_LOGIN }}
+          STP_CHECK_PASSWORD: ${{ secrets.STP_CHECK_PASSWORD }}
+        run: npx playwright test tests/prod-smoke.spec.ts --project=desktop --retries=1
+
+      - name: Сообщение об успехе
+        if: success()
+        env:
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          MSG="Выкатка $TAG проверена: вход, проекты и калькулятор работают."
+          if [[ -f scripts/telegram-alert.sh ]]; then bash scripts/telegram-alert.sh "$MSG"; else echo "::warning::Нет scripts/telegram-alert.sh, сообщение не отправлено"; fi
+
+      - name: Сообщение о падении
+        if: failure()
+        env:
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          STEP=$(head -c 80 e2e/artifacts/prod-smoke-step.txt 2>/dev/null || true)
+          [[ -n "$STEP" ]] || STEP="подготовка теста"
+          MSG="Автотест после выкатки $TAG упал на шаге «$STEP». Запуск: $RUN_URL
+          Откатываем на прошлую версию? Сам откат не запускаю, жду решения."
+          if [[ -f scripts/telegram-alert.sh ]]; then bash scripts/telegram-alert.sh "$MSG"; else echo "::warning::Нет scripts/telegram-alert.sh, сообщение не отправлено"; fi
+
+      - name: Скриншоты падения
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prod-smoke-screenshots
+          path: e2e/artifacts
+          if-no-files-found: ignore

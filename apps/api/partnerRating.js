@@ -3,6 +3,7 @@
  * Админ StP и его компания в рейтинг не входят. Обучение читается тем же журналом, что и вкладка «Обучение».
  */
 import { buildPartnerRating } from '../../packages/shared/partnerRating.js';
+import { checkAccountScope } from '../../packages/shared/checkAccount.js';
 import { STAFF_ROLES, trainingProgress } from '../../packages/shared/trainingService.js';
 import { readTrainingDocument } from './training.js';
 
@@ -17,8 +18,10 @@ function canonicalRole(role) {
 export async function buildPartnerRatingForPlatform(platform, allEvents, loginIndex, { from = null, to = null, now = Date.now() } = {}) {
   const nowMs = typeof now === 'number' ? now : Date.now();
   const admins = (platform?.users || []).filter((user) => user && canonicalRole(user.role) === 'admin');
-  const adminOrgIds = new Set(admins.map((user) => user.orgId).filter(Boolean));
-  const adminUserIds = new Set(admins.map((user) => user.id).filter(Boolean));
+  // Проверочный аккаунт «Проверка СТП» и его организация в рейтинг не попадают.
+  const check = checkAccountScope(platform);
+  const adminOrgIds = new Set([...admins.map((user) => user.orgId).filter(Boolean), ...check.orgIds]);
+  const adminUserIds = new Set([...admins.map((user) => user.id).filter(Boolean), ...check.userIds]);
   const ownerOrgIds = new Set(
     (platform?.users || []).filter((user) => canonicalRole(user.role) === 'owner' && user.orgId).map((user) => user.orgId),
   );

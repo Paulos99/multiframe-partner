@@ -171,6 +171,10 @@ export type SessionUser = {
   welcomeVideoPending?: boolean;
   /** Менеджер StP с доступом к сети партнёров. Остальным ролям поле не приходит. */
   networkAccess?: boolean;
+  /** Только у скрытого аккаунта «Проверка СТП»: можно переключать роль (POST /auth/check-role). */
+  checkAccount?: boolean;
+  /** Роли, доступные проверочному аккаунту. */
+  checkRoles?: string[];
 };
 
 /** @deprecated links replaced by staff login/password accounts */
