@@ -25,7 +25,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && vars.PROD_SMOKE_ENABLED == 'true')
-    runs-on: ubuntu-latest
+    # Ubuntu 24.04: Playwright 1.56.1 из e2e/ не поддерживает Ubuntu 26.04, на которую перешёл ubuntu-latest.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout
