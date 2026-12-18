@@ -50,20 +50,9 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--panel)
 footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 @media (max-width:480px){.wrap{padding:20px 14px 36px}.top h1{font-size:24px}.grid{grid-template-columns:1fr}.tally li{padding:5px 8px}}
 </style></head><body><div class="wrap">
-<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 14 декабря в 16:47 (МСК)</p></div>
-<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>4</b>в работе</li><li><b>8</b>готово</li></ul></div>
+<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 14 декабря в 21:45 (МСК)</p></div>
+<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>3</b>в работе</li><li><b>9</b>готово</li></ul></div>
 <div class="grid"><article class="chg s-progress">
-  <header><span class="badge">В работе</span><time>14 декабря в 16:46</time></header>
-  <h2>Автотест прода проходит шаг входа</h2>
-  <p class="id"><code>prod-smoke-login-label</code></p>
-  
-  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="now">Задачи</li><li class="">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:6"><i class="on"></i><i class="on"></i><i class=""></i><i class="on"></i><i class=""></i><i class=""></i></div><b>3<span> из 6 задач</span></b><em>50%</em></div>
-  <p class="next"><span>Дальше:</span> Прогнать e2e smoke (<code>e2e/tests/smoke.spec.ts</code>) локально или в CI «e2e smoke»: вход проходит</p>
-  <div class="mods"><h3>Graphify: затронуто 3 модуля</h3><ul><li><code>cabinet.ts</code></li><li><code>smoke.spec.ts</code></li><li><code>prod-smoke.spec.ts</code></li></ul></div>
-  <details open><summary>План задач</summary><div class="grp"><h4>Исправление</h4><ul><li class="ok"><code>e2e/src/cabinet.ts</code>: <code>page.getByLabel('Пароль', { exact: true })</code> в функции <code>login</code></li><li class="ok">Проверить, что других <code>getByLabel('Пароль')</code> без <code>exact: true</code> нет</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Прогнать e2e smoke (<code>e2e/tests/smoke.spec.ts</code>) локально или в CI «e2e smoke»: вход проходит</li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li><li class="">Ручной запуск «Prod smoke» после слияния и выкатки: тест проходит</li><li class="">Когда «Prod smoke» зелёный, отметить выполненной задачу 2.3 в архивной спеке <code>prod-smoke-runner</code></li></ul></div></details>
-</article>
-<article class="chg s-progress">
   <header><span class="badge">В работе</span><time>12 декабря в 15:15</time></header>
   <h2>Тест «мышь: медленный жест» не падает из-за прокрутки доски</h2>
   <p class="id"><code>kanban-mouse-test-stable</code></p>
@@ -97,6 +86,17 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   <details open><summary>План задач</summary><div class="grp"><h4>Замер</h4><ul><li class="ok">Убрать из телефонного теста ручную прокрутку и повтор, прогнать 20 раз (<code>--repeat-each=20</code>) на ширине 390 px и записать, срабатывает ли прокрутка у края</li><li class="">Проверить жест руками на телефоне на стенде</li></ul></div><div class="grp"><h4>Правка</h4><ul><li class="ok">Если прокрутка не работает: задать <code>autoScroll</code> у <code>DndContext</code> в <code>ProjectDesk.tsx</code> и прокручивать контейнер доски</li><li class="ok">Переписать жест в тесте: долгое касание, шаги к краю, ожидание колонки «Предложение», отпускание</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Телефонный тест проходит 20 из 20 локально и на сервере проверок</li><li class="ok">Прогнать <code>npm run check</code> и тесты доски: <code>kanban-drag-delete</code>, <code>motion-analytics-kanban</code>, <code>ui-package</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>) и приложить картинку к отчёту Павлу</li></ul></div></details>
 </article>
 <article class="chg s-done">
+  <header><span class="badge">Готово</span><time>14 декабря в 21:45</time></header>
+  <h2>Автотест прода проходит шаг входа</h2>
+  <p class="id"><code>prod-smoke-login-label</code></p>
+  
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>6<span> из 6 задач</span></b><em>100%</em></div>
+  
+  <div class="mods"><h3>Graphify: затронуто 3 модуля</h3><ul><li><code>cabinet.ts</code></li><li><code>smoke.spec.ts</code></li><li><code>prod-smoke.spec.ts</code></li></ul></div>
+  <details><summary>План задач</summary><div class="grp"><h4>Исправление</h4><ul><li class="ok"><code>e2e/src/cabinet.ts</code>: <code>page.getByLabel('Пароль', { exact: true })</code> в функции <code>login</code></li><li class="ok">Проверить, что других <code>getByLabel('Пароль')</code> без <code>exact: true</code> нет</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Прогнать e2e smoke (<code>e2e/tests/smoke.spec.ts</code>) локально или в CI «e2e smoke»: вход проходит</li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li><li class="ok">Ручной запуск «Prod smoke» после слияния и выкатки: тест проходит</li><li class="ok">Когда «Prod smoke» зелёный, отметить выполненной задачу 2.3 в архивной спеке <code>prod-smoke-runner</code></li></ul></div></details>
+</article>
+<article class="chg s-done">
   <header><span class="badge">Готово</span><time>14 декабря в 16:45</time></header>
   <h2>Плавающая кнопка выбора роли «Проверка СТП» вместо списка в шапке</h2>
   <p class="id"><code>check-switcher-mobile</code></p>
@@ -113,10 +113,10 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   <p class="id"><code>prod-smoke-runner</code></p>
   
   <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div><b>4<span> из 5 задач</span></b><em>80%</em></div>
-  <p class="next"><span>Дальше:</span> Ручной запуск «Prod smoke» после слияния</p>
+  <div class="meter"><div class="tiles" style="--n:5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>5<span> из 5 задач</span></b><em>100%</em></div>
+  
   <div class="mods"><h3>Graphify: затронуто 2 модуля</h3><ul><li><code>prod-smoke.yml</code></li><li><code>e2e-smoke.yml</code></li></ul></div>
-  <details><summary>План задач</summary><div class="grp"><h4>Исправление</h4><ul><li class="ok"><code>prod-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code></li><li class="ok"><code>e2e-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code> (тот же Playwright 1.56.1)</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok"><code>actionlint</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li><li class="">Ручной запуск «Prod smoke» после слияния</li></ul></div></details>
+  <details><summary>План задач</summary><div class="grp"><h4>Исправление</h4><ul><li class="ok"><code>prod-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code></li><li class="ok"><code>e2e-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code> (тот же Playwright 1.56.1)</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok"><code>actionlint</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li><li class="ok">Ручной запуск «Prod smoke» после слияния</li></ul></div></details>
 </article>
 <article class="chg s-done">
   <header><span class="badge">Готово</span><time>14 декабря в 14:56</time></header>

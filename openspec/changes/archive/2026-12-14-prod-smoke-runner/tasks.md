@@ -9,4 +9,4 @@
 
 - [x] 2.1 `actionlint`
 - [x] 2.2 Обновить доску SDD (`node tools/sdd-board.mjs`)
-- [ ] 2.3 Ручной запуск «Prod smoke» после слияния
+- [x] 2.3 Ручной запуск «Prod smoke» после слияния
