@@ -50,9 +50,20 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--panel)
 footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 @media (max-width:480px){.wrap{padding:20px 14px 36px}.top h1{font-size:24px}.grid{grid-template-columns:1fr}.tally li{padding:5px 8px}}
 </style></head><body><div class="wrap">
-<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 14 декабря в 21:45 (МСК)</p></div>
-<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>3</b>в работе</li><li><b>9</b>готово</li></ul></div>
+<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/multiframe-partner · обновлено 21 декабря в 08:22 (МСК)</p></div>
+<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>4</b>в работе</li><li><b>9</b>готово</li></ul></div>
 <div class="grid"><article class="chg s-progress">
+  <header><span class="badge">В работе</span><time>21 декабря в 06:10</time></header>
+  <h2>Сборка образов прода в GitHub Actions и скачивание из GHCR</h2>
+  <p class="id"><code>prod-pull-images</code></p>
+  
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="now">Задачи</li><li class="">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:7"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div><b>5<span> из 7 задач</span></b><em>71%</em></div>
+  <p class="next"><span>Дальше:</span> После слияния (по «да» Павла) проверить <code>deploy/.env</code> на <code>mfp-prod</code> (нет <code>BUILD_LOCAL=1</code>, сверить <code>VITE_*</code>) и прогнать выкладку текущей метки из GHCR, убедиться что <code>version.json</code>, <code>/cabinet-api/health</code> и <code>Prod smoke</code> зелёные</p>
+  <div class="mods"><h3>Graphify: затронуто 7 модулей</h3><ul><li><code>deploy-prod.yml</code></li><li><code>deploy/github-workflows/deploy-prod.yml</code></li><li><code>release.sh</code></li><li><code>rollback.sh</code></li><li><code>docker-compose.yml</code></li><li><code>.env.example</code></li><li><code>ssh-with-registry.sh</code></li></ul></div>
+  <details open><summary>План задач</summary><div class="grp"><h4>Перенос сборки в GitHub Actions и скрипты выкладки</h4><ul><li class="ok">Обновить <code>.github/workflows/deploy-prod.yml</code> и зеркало <code>deploy/github-workflows/deploy-prod.yml</code>: перенести сборку и публикацию <code>web</code>/<code>api</code> в GHCR из PR #190, сохранить <code>prod-backup-slim</code>, установку 30-минутного монитора (Telegram), <code>scripts/prune-backups.sh</code> и имя <code>Deploy production</code> для <code>Prod smoke</code>; добавить fallback <code>PROD_REGISTRY_TOKEN || GITHUB_TOKEN</code></li><li class="ok">Перенести <code>deploy/release.sh</code>, <code>deploy/rollback.sh</code>, <code>deploy/docker-compose.yml</code>, <code>deploy/.env.example</code>, <code>deploy/ssh-with-registry.sh</code> и <code>deploy/examples/deploy-over-ssh.yml</code></li><li class="ok">Добавить и прогнать тесты <code>node --test scripts/release-deploy.test.mjs</code> (плюс <code>shellcheck</code> / разбор YAML)</li></ul></div><div class="grp"><h4>Документация и проверка CI</h4><ul><li class="ok">Обновить <code>docs/handover/</code> (<code>ENV.md</code>, <code>PROD_YC.md</code> и остальные handover-файлы из PR #190), сохранив <code>VITE_CABINET_SWITCH</code>, <code>prod-backup-slim</code> и раздел оповещений AncyBot</li><li class="ok">Пересобрать доску SDD (<code>node tools/sdd-board.mjs</code>) и дождаться зелёного CI на PR</li></ul></div><div class="grp"><h4>Проверка на проде и снижение RAM ВМ (B2)</h4><ul><li class="">После слияния (по «да» Павла) проверить <code>deploy/.env</code> на <code>mfp-prod</code> (нет <code>BUILD_LOCAL=1</code>, сверить <code>VITE_*</code>) и прогнать выкладку текущей метки из GHCR, убедиться что <code>version.json</code>, <code>/cabinet-api/health</code> и <code>Prod smoke</code> зелёные</li><li class="">Проверить/настроить <code>API_HEAP_MB</code> и <code>API_MEM_LIMIT</code> на <code>mfp-prod</code> и снизить RAM ВМ с 4 ГБ до 2 ГБ (−482 ₽/мес, после отдельного «да» Павла)</li></ul></div></details>
+</article>
+<article class="chg s-progress">
   <header><span class="badge">В работе</span><time>12 декабря в 15:15</time></header>
   <h2>Тест «мышь: медленный жест» не падает из-за прокрутки доски</h2>
   <p class="id"><code>kanban-mouse-test-stable</code></p>
@@ -86,7 +97,7 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   <details open><summary>План задач</summary><div class="grp"><h4>Замер</h4><ul><li class="ok">Убрать из телефонного теста ручную прокрутку и повтор, прогнать 20 раз (<code>--repeat-each=20</code>) на ширине 390 px и записать, срабатывает ли прокрутка у края</li><li class="">Проверить жест руками на телефоне на стенде</li></ul></div><div class="grp"><h4>Правка</h4><ul><li class="ok">Если прокрутка не работает: задать <code>autoScroll</code> у <code>DndContext</code> в <code>ProjectDesk.tsx</code> и прокручивать контейнер доски</li><li class="ok">Переписать жест в тесте: долгое касание, шаги к краю, ожидание колонки «Предложение», отпускание</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Телефонный тест проходит 20 из 20 локально и на сервере проверок</li><li class="ok">Прогнать <code>npm run check</code> и тесты доски: <code>kanban-drag-delete</code>, <code>motion-analytics-kanban</code>, <code>ui-package</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>) и приложить картинку к отчёту Павлу</li></ul></div></details>
 </article>
 <article class="chg s-done">
-  <header><span class="badge">Готово</span><time>14 декабря в 21:45</time></header>
+  <header><span class="badge">Готово</span><time>18 декабря в 11:23</time></header>
   <h2>Автотест прода проходит шаг входа</h2>
   <p class="id"><code>prod-smoke-login-label</code></p>
   
@@ -95,6 +106,17 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   
   <div class="mods"><h3>Graphify: затронуто 3 модуля</h3><ul><li><code>cabinet.ts</code></li><li><code>smoke.spec.ts</code></li><li><code>prod-smoke.spec.ts</code></li></ul></div>
   <details><summary>План задач</summary><div class="grp"><h4>Исправление</h4><ul><li class="ok"><code>e2e/src/cabinet.ts</code>: <code>page.getByLabel('Пароль', { exact: true })</code> в функции <code>login</code></li><li class="ok">Проверить, что других <code>getByLabel('Пароль')</code> без <code>exact: true</code> нет</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Прогнать e2e smoke (<code>e2e/tests/smoke.spec.ts</code>) локально или в CI «e2e smoke»: вход проходит</li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li><li class="ok">Ручной запуск «Prod smoke» после слияния и выкатки: тест проходит</li><li class="ok">Когда «Prod smoke» зелёный, отметить выполненной задачу 2.3 в архивной спеке <code>prod-smoke-runner</code></li></ul></div></details>
+</article>
+<article class="chg s-done">
+  <header><span class="badge">Готово</span><time>18 декабря в 11:23</time></header>
+  <h2>Автотест прода снова запускается: закрепляем Ubuntu 24.04</h2>
+  <p class="id"><code>prod-smoke-runner</code></p>
+  
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>5<span> из 5 задач</span></b><em>100%</em></div>
+  
+  <div class="mods"><h3>Graphify: затронуто 2 модуля</h3><ul><li><code>prod-smoke.yml</code></li><li><code>e2e-smoke.yml</code></li></ul></div>
+  <details><summary>План задач</summary><div class="grp"><h4>Исправление</h4><ul><li class="ok"><code>prod-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code></li><li class="ok"><code>e2e-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code> (тот же Playwright 1.56.1)</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok"><code>actionlint</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li><li class="ok">Ручной запуск «Prod smoke» после слияния</li></ul></div></details>
 </article>
 <article class="chg s-done">
   <header><span class="badge">Готово</span><time>14 декабря в 16:45</time></header>
@@ -106,17 +128,6 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   
   <div class="mods"><h3>Graphify: затронуто 5 модулей</h3><ul><li><code>CabinetScreen.tsx</code></li></ul></div>
   <details><summary>План задач</summary><div class="grp"><h4>Интерфейс</h4><ul><li class="ok">Убрать <code>CheckRoleSwitcher</code> из шапки <code>CabinetChrome.tsx</code></li><li class="ok">Плавающая кнопка справа внизу: на ПК над плашкой «Установить», на телефоне над нижней панелью, с учётом safe-area</li><li class="ok">Окно со списком ролей: текущая роль выделена, закрытие по выбору, по фону и по Esc</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">e2e: нет горизонтальной прокрутки на 390 и 360 px у проверочного аккаунта во всех ролях</li><li class="ok">Обычные аккаунты на 390 px: проверить горизонтальную прокрутку</li><li class="ok">lint, typecheck, unit, e2e проверочного аккаунта, проверка боевой сборки</li><li class="ok">Скрины до/после на 390 px и один на 1440 px</li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li></ul></div></details>
-</article>
-<article class="chg s-done">
-  <header><span class="badge">Готово</span><time>14 декабря в 16:45</time></header>
-  <h2>Автотест прода снова запускается: закрепляем Ubuntu 24.04</h2>
-  <p class="id"><code>prod-smoke-runner</code></p>
-  
-  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>5<span> из 5 задач</span></b><em>100%</em></div>
-  
-  <div class="mods"><h3>Graphify: затронуто 2 модуля</h3><ul><li><code>prod-smoke.yml</code></li><li><code>e2e-smoke.yml</code></li></ul></div>
-  <details><summary>План задач</summary><div class="grp"><h4>Исправление</h4><ul><li class="ok"><code>prod-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code></li><li class="ok"><code>e2e-smoke.yml</code>: <code>runs-on: ubuntu-24.04</code> (тот же Playwright 1.56.1)</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok"><code>actionlint</code></li><li class="ok">Обновить доску SDD (<code>node tools/sdd-board.mjs</code>)</li><li class="ok">Ручной запуск «Prod smoke» после слияния</li></ul></div></details>
 </article>
 <article class="chg s-done">
   <header><span class="badge">Готово</span><time>14 декабря в 14:56</time></header>

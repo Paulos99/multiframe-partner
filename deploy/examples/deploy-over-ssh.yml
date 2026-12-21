@@ -2,6 +2,8 @@
 # Он не запускается из этого репозитория (лежит вне .github/workflows). Скопируйте в свой CI и подставьте значения.
 # Идея: по ручному запуску с номером выпуска зайти на сервер по SSH и выполнить ./deploy/release.sh <метка>.
 # Код не редактируется: на сервере лежит чистая копия репозитория владельца, скрипт сам берёт нужную метку.
+# BUILD_LOCAL=1 — образы собираются на вашем сервере (в них попадают ваши VITE_*).
+# Workflow владельца (Deploy production) так не делает: он скачивает уже собранные образы.
 name: Установка выпуска кабинета
 on:
   workflow_dispatch:
@@ -31,4 +33,4 @@ jobs:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]] || { echo "Неверное имя выпуска"; exit 1; }
-          ssh "$TARGET" "cd /opt/multiframe-cabinet && ./deploy/release.sh $TAG"
+          ssh "$TARGET" "cd /opt/multiframe-cabinet && BUILD_LOCAL=1 ./deploy/release.sh $TAG"
