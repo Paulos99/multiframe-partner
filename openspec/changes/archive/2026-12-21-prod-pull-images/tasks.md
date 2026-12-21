@@ -13,8 +13,8 @@
 
 ## 3. Проверка на проде и снижение RAM ВМ (B2)
 
-- [ ] 3.1 После слияния (по «да» Павла) проверить `deploy/.env` на `mfp-prod` (нет `BUILD_LOCAL=1`, сверить `VITE_*`) и прогнать выкладку текущей метки из GHCR, убедиться что `version.json`, `/cabinet-api/health` и `Prod smoke` зелёные
-- [ ] 3.2 Проверить/настроить `API_HEAP_MB` и `API_MEM_LIMIT` на `mfp-prod` и снизить RAM ВМ с 4 ГБ до 2 ГБ (−482 ₽/мес, после отдельного «да» Павла)
+- [x] 3.1 После слияния (по «да» Павла) проверить `deploy/.env` на `mfp-prod` (нет `BUILD_LOCAL=1`, сверить `VITE_*`) и прогнать выкладку текущей метки из GHCR, убедиться что `version.json`, `/cabinet-api/health` и `Prod smoke` зелёные
+- [x] 3.2 Проверить/настроить `API_HEAP_MB` и `API_MEM_LIMIT` на `mfp-prod` и снизить RAM ВМ с 4 ГБ до 2 ГБ (−482 ₽/мес, после отдельного «да» Павла)
 
 ## Workflow follow-up
 
